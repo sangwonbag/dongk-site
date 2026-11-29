@@ -591,16 +591,6 @@ const LX_JANGPAN_COLLECTION = [
 
 const PREVIEW_CASE_COUNT = 3;
 
-const QUICK_CATEGORIES = [
-  { key: "all", label: "전체 자재", path: "/materials?category=all&brand=all" },
-  { key: "데코타일", label: "데코타일", path: "/materials?category=%EB%8D%B0%EC%BD%94%ED%83%80%EC%9D%BC" },
-  { key: "장판", label: "장판", path: "/materials?category=%EC%9E%A5%ED%8C%90" },
-  { key: "마루", label: "마루", path: "/materials?category=%EB%A7%88%EB%A3%A8" },
-  { key: "벽지", label: "벽지", path: "/materials?category=%EB%B2%BD%EC%A7%80" },
-  { key: "카페트타일", label: "카페트타일", path: "/materials?category=%EC%B9%B4%ED%8E%98%ED%8A%B8%ED%83%80%EC%9D%BC" },
-  { key: "부자재", label: "부자재", path: "/materials?category=%EB%B6%80%EC%9E%90%EC%9E%AC" }
-];
-
 function getCaseSpaceIcon(item) {
   if (item?.title?.includes('헬스장') || item?.title?.includes('피트니스')) return Dumbbell;
   if (item?.category === '주거공간') return HomeIcon;
@@ -761,24 +751,6 @@ export default function Home() {
                 <Search size={18} />
               </button>
             </form>
-          </div>
-        </section>
-
-        {/* ================= 2. CATEGORY QUICK NAVIGATION ================= */}
-        <section className="home-category-quick-section" aria-label="카테고리 빠른 이동">
-          <div className="container">
-            <nav className="home-category-quick-nav">
-              {QUICK_CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.key}
-                  to={cat.path}
-                  className={`home-quick-cat-link ${cat.key === "all" ? "is-primary" : ""}`}
-                  onMouseEnter={() => preloadRoute('/materials')}
-                >
-                  {cat.label}
-                </Link>
-              ))}
-            </nav>
           </div>
         </section>
 
