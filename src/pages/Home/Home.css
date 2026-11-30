@@ -2038,3 +2038,49 @@
 .btn-home-buy:hover {
   opacity: 0.92;
 }
+
+
+/* Subtle bottom SEO internal link directory */
+.home-seo-directory-strip {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 28px 0 32px;
+}
+
+.home-seo-directory-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.home-seo-dir-col h3 {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.home-seo-dir-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.home-seo-dir-links a {
+  font-size: 12.5px;
+  color: #475569;
+  text-decoration: none;
+  padding: 2px 0;
+}
+
+.home-seo-dir-links a:hover {
+  color: #111827;
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .home-seo-directory-groups {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

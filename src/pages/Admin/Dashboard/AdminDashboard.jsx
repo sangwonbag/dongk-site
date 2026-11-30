@@ -347,6 +347,12 @@ export default function AdminDashboard() {
             <div className="card-title">방문자 통계</div>
             <div className="card-desc">접속 트래픽 집계 및 인기 페이지 실시간 분석</div>
           </button>
+
+          <button className="dashboard-card" onClick={() => navigate('/admin/seo')}>
+            <Eye size={32} className="card-icon text-emerald" />
+            <div className="card-title">SEO 점검 · 검색 관리</div>
+            <div className="card-desc">전체 공개 상품 메타 점검, 사이트맵 및 검색엔진 연동 확인</div>
+          </button>
         </div>
 
         {/* Action button */}

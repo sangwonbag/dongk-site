@@ -13,6 +13,83 @@ import {
   Check
 } from 'lucide-react';
 import { NOX_PRECAUTIONS } from '../../utils/noxDetailUtils';
+import ProductDetailImages from './ProductDetailImages';
+
+const NOX_DETAIL_IMAGE_BASE = '/images/자재 이미지/상세페이지/데코타일/녹수';
+
+const NOX_LINEUP_DETAIL_IMAGES = {
+  '프라임1500': {
+    description: [
+      {
+        id: 'nox-1500-desc-1',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/1500/NPT-1010_설명_1.png`),
+        alt_text: '녹수 프라임 1500 제품 소개 1',
+      },
+      {
+        id: 'nox-1500-desc-2',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/1500/NPT-1010_설명_2.png`),
+        alt_text: '녹수 프라임 1500 제품 특징 및 구조 안내 2',
+      },
+    ],
+    cautions: [
+      {
+        id: 'nox-1500-cautions',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/1500/NPT-1010_주의사항.png`),
+        alt_text: '녹수 프라임 1500 시공 시 주의사항 안내',
+      },
+    ],
+  },
+  '에코홈2000': {
+    description: [
+      {
+        id: 'nox-2000-desc-1',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/2000/NEH-2004_설명_1.png`),
+        alt_text: '녹수 에코홈 2000 제품 소개 1',
+      },
+      {
+        id: 'nox-2000-desc-2',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/2000/NEH-2004_설명_2.png`),
+        alt_text: '녹수 에코홈 2000 차별점 및 다층 구조 안내 2',
+      },
+    ],
+    cautions: [
+      {
+        id: 'nox-2000-cautions',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/2000/NEH-2004_주의사항.png`),
+        alt_text: '녹수 에코홈 2000 시공 시 주의사항 안내',
+      },
+    ],
+  },
+  '오키드3000': {
+    description: [
+      {
+        id: 'nox-3000-desc-1',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/3000/NOT-3021_설명_1.png`),
+        alt_text: '녹수 오키드 3000 제품 소개 1',
+      },
+      {
+        id: 'nox-3000-desc-2',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/3000/NOT-3021_설명_2.png`),
+        alt_text: '녹수 오키드 3000 제품 특징 및 구조 안내 2',
+      },
+    ],
+    cautions: [
+      {
+        id: 'nox-3000-cautions',
+        url: encodeURI(`${NOX_DETAIL_IMAGE_BASE}/3000/NOT-3021_주의사항.png`),
+        alt_text: '녹수 오키드 3000 시공 시 주의사항 안내',
+      },
+    ],
+  },
+};
+
+function getNoxLineupDetailImages(lineup = '') {
+  const norm = String(lineup || '').replace(/\s+/g, '');
+  if (norm.includes('1500') || norm.includes('프라임')) return NOX_LINEUP_DETAIL_IMAGES['프라임1500'];
+  if (norm.includes('2000') || norm.includes('에코홈')) return NOX_LINEUP_DETAIL_IMAGES['에코홈2000'];
+  if (norm.includes('3000') || norm.includes('오키드')) return NOX_LINEUP_DETAIL_IMAGES['오키드3000'];
+  return null;
+}
 
 export default function NoxDetailSection({ item, info }) {
   if (!info || !info.spec) return null;
@@ -37,6 +114,8 @@ export default function NoxDetailSection({ item, info }) {
     isParquet,
     isCrossInstall
   } = info;
+
+  const lineupImages = getNoxLineupDetailImages(lineup);
 
   return (
     <div className="kcc-trendy-detail-container nox-detail-container">
@@ -155,6 +234,17 @@ export default function NoxDetailSection({ item, info }) {
         </div>
       </section>
 
+      {/* 녹수 라인업별 공식 제품 상세 설명 이미지 */}
+      {lineupImages?.description && (
+        <ProductDetailImages
+          images={lineupImages.description}
+          productName={productName || `녹수 ${lineup}`}
+          sectionTitle="제품 상세 안내"
+          badgeText={`녹수 ${lineup}`}
+          leadText={`녹수 ${lineup}의 제품 소개, 핵심 공법 및 다층 구조를 공식 카탈로그 이미지로 확인하실 수 있습니다. (이미지 클릭 시 확대)`}
+        />
+      )}
+
       {/* ========================================================
           SECTION 02. 제품 특장점 (2x2 카드)
           ======================================================== */}
@@ -241,6 +331,17 @@ export default function NoxDetailSection({ item, info }) {
             </div>
           </div>
         </section>
+      )}
+
+      {/* 녹수 라인업별 공식 시공 시 주의사항 이미지 */}
+      {lineupImages?.cautions && (
+        <ProductDetailImages
+          images={lineupImages.cautions}
+          productName={productName || `녹수 ${lineup}`}
+          sectionTitle="시공 시 주의사항 안내"
+          badgeText="필수 확인"
+          leadText="접착제 종류, 시공 전·중·후 필수 준수사항을 확인해 주세요. (이미지 클릭 시 확대)"
+        />
       )}
 
       {/* ========================================================

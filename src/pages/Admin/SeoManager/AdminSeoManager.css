@@ -1,0 +1,219 @@
+/* src/pages/Admin/SeoManager/AdminSeoManager.css */
+.admin-seo-page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.admin-seo-header {
+  margin-bottom: 20px;
+}
+
+.admin-seo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-seo-title-row h1 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.admin-seo-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-seo-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.seo-stat-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seo-stat-card.safe {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+}
+
+.seo-stat-card span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.seo-stat-card strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.seo-stat-card small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.admin-seo-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.admin-seo-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.admin-seo-panel h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.admin-seo-link-list,
+.admin-seo-status-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.admin-seo-link-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-seo-link-list a:hover {
+  text-decoration: underline;
+}
+
+.admin-seo-status-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.admin-seo-status-list .ok {
+  color: #059669;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.admin-seo-status-list .warn {
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.admin-seo-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.admin-seo-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  min-width: 280px;
+}
+
+.admin-seo-search-box input {
+  border: none;
+  outline: none;
+  flex: 1;
+  font-size: 13.5px;
+}
+
+.admin-seo-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-seo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-seo-table th,
+.admin-seo-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-seo-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+}
+
+.admin-seo-table .sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 3px;
+}
+
+.admin-seo-open-link {
+  color: #2563eb;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 960px) {
+  .admin-seo-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-seo-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

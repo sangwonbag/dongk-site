@@ -1,7 +1,52 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /admin-orders
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-complete
+Disallow: /mypage
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Disallow: /api/
+
+User-agent: Yeti
+Allow: /
+Disallow: /admin
+Disallow: /admin-orders
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-complete
+Disallow: /mypage
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Disallow: /api/
+
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /mypage
+Disallow: /api/
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin-orders
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-complete
+Disallow: /mypage
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Disallow: /api/
 
 Sitemap: https://dkfloor.co.kr/sitemap.xml

@@ -33,6 +33,7 @@ import {
   formatProductTitle, 
   getProductUnit, 
   formatShapeOrPattern,
+  getKccLineup,
   isKccTrendyProduct,
   isKccDecotileProduct,
   getKccTrendyInfo,
@@ -748,6 +749,70 @@ const getKccTrendyCautionImages = (product) => {
   return list;
 };
 
+const KCC_PRO_DETAIL_BASE = '/images/자재 이미지/materials/데코타일/KCC/KCC_pro';
+
+const KCC_PRO_DESCRIPTION_IMAGES = [
+  {
+    id: 'kcc-pro-desc-1',
+    url: encodeURI(`${KCC_PRO_DETAIL_BASE}/설명_1.png`),
+    alt_text: 'KCC 센스타일 프로 제품 소개 및 핵심 특장점 안내',
+  },
+  {
+    id: 'kcc-pro-desc-2',
+    url: encodeURI(`${KCC_PRO_DETAIL_BASE}/설명_2.png`),
+    alt_text: 'KCC 센스타일 프로 5층 구조, 규격, 인증 및 용도 안내',
+  },
+];
+
+const KCC_PRO_CAUTION_IMAGES = [
+  {
+    id: 'kcc-pro-cautions-main',
+    url: encodeURI(`${KCC_PRO_DETAIL_BASE}/주의사항.png`),
+    alt_text: 'KCC 센스타일 프로 시공 시 주의사항, 접착제 사용 및 유지관리 안내',
+  },
+];
+
+const isKccProProduct = (product) => {
+  if (!product || isKccTrendyProduct(product)) return false;
+  if (!isKccDecotileProduct(product)) return false;
+  const lineup = String(getKccLineup(product) || '');
+  if (lineup.includes('프로')) return true;
+  const text = `${product.line || ''} ${product.name || ''} ${product.id || ''}`.toLowerCase();
+  return text.includes('프로') || text.includes('kcc_pro') || text.includes('pro-');
+};
+
+const KCC_SENSRAY_DETAIL_BASE = '/images/자재 이미지/materials/데코타일/KCC/센스레이';
+
+const KCC_SENSRAY_DESCRIPTION_IMAGES = [
+  {
+    id: 'kcc-sensray-desc-1',
+    url: encodeURI(`${KCC_SENSRAY_DETAIL_BASE}/설명_1.png`),
+    alt_text: 'KCC 센스레이 제품 소개 및 핵심 특장점 안내',
+  },
+  {
+    id: 'kcc-sensray-desc-2',
+    url: encodeURI(`${KCC_SENSRAY_DETAIL_BASE}/설명_2.png`),
+    alt_text: 'KCC 센스레이 구조, 규격 및 용도 안내',
+  },
+];
+
+const KCC_SENSRAY_CAUTION_IMAGES = [
+  {
+    id: 'kcc-sensray-cautions-main',
+    url: encodeURI(`${KCC_SENSRAY_DETAIL_BASE}/주의사항.png`),
+    alt_text: 'KCC 센스레이 시공 시 주의사항 및 유지관리 안내',
+  },
+];
+
+const isKccSensrayProduct = (product) => {
+  if (!product || isKccTrendyProduct(product)) return false;
+  if (!isKccDecotileProduct(product)) return false;
+  const lineup = String(getKccLineup(product) || '');
+  if (lineup.includes('센스레이')) return true;
+  const text = `${product.line || ''} ${product.name || ''} ${product.id || ''}`.toLowerCase();
+  return text.includes('센스레이') || text.includes('sensray') || text.includes('senselay');
+};
+
 export default function MaterialDetail() {
   const { id: rawId } = useParams();
   const navigate = useNavigate();
@@ -1380,6 +1445,7 @@ export default function MaterialDetail() {
           title="상품 정보 | 동경바닥재"
           description="현재 일시적으로 판매를 중단한 상품입니다."
           canonical="https://dkfloor.co.kr/materials"
+          noindex={true}
         />
         <div className="container" style={{ padding: "120px 0", textAlign: "center", color: "#6B6B6B" }}>
           <div style={{ fontSize: "48px", marginBottom: "16px" }}>📦</div>
@@ -1460,6 +1526,7 @@ export default function MaterialDetail() {
           title="상품 정보 | 동경바닥재"
           description="현재 일시적으로 판매를 중단한 상품입니다."
           canonical="https://dkfloor.co.kr/materials"
+          noindex={true}
         />
         <div className="container" style={{ padding: "120px 0", textAlign: "center", color: "#6B6B6B" }}>
           <div style={{ fontSize: "48px", marginBottom: "16px" }}>📦</div>
@@ -1752,6 +1819,8 @@ export default function MaterialDetail() {
   const isKccTrendy = isKccTrendyProduct(item);
   const kccTrendyInfo = isKccTrendy ? getKccTrendyInfo(item) : null;
   const kccTrendyCautionImages = isKccTrendy ? getKccTrendyCautionImages(item) : [];
+  const isKccPro = isKccProProduct(item);
+  const isKccSensray = isKccSensrayProduct(item);
   const isDongshinDeco = isDongshinDecoProduct(item);
   const dongshinInfo = isDongshinDeco ? getDongshinDetailInfo(item) : null;
   const isJaeyoungDeco = isJaeyoungDecoProduct(item);
@@ -1810,6 +1879,7 @@ export default function MaterialDetail() {
     "@context": "https://schema.org",
     "@type": "Product",
     "name": displayName || detailSeoTitle,
+    ...(item.code ? { "sku": String(item.code), "mpn": String(item.code) } : {}),
     "image": productImages && productImages.length > 0 ? productImages : [item.thumbnail || "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png"],
     "description": detailSeoDescription,
     "sku": item.code || String(item.id),
@@ -3149,6 +3219,28 @@ export default function MaterialDetail() {
                 />
               )}
 
+              {/* KCC 센스타일 프로 공식 상세 설명 이미지 */}
+              {isKccPro && (
+                <ProductDetailImages
+                  images={KCC_PRO_DESCRIPTION_IMAGES}
+                  productName={displayName || item.name}
+                  sectionTitle="제품 상세 안내"
+                  badgeText="KCC 센스타일 프로"
+                  leadText="KCC 센스타일 프로의 제품 특징, 5층 구조, 규격, 인증 및 용도를 확인하실 수 있습니다. (이미지 클릭 시 확대)"
+                />
+              )}
+
+              {/* KCC 센스레이 공식 상세 설명 이미지 */}
+              {isKccSensray && (
+                <ProductDetailImages
+                  images={KCC_SENSRAY_DESCRIPTION_IMAGES}
+                  productName={displayName || item.name}
+                  sectionTitle="제품 상세 안내"
+                  badgeText="KCC 센스레이"
+                  leadText="KCC 센스레이의 제품 특징, 구조, 규격 및 용도를 확인하실 수 있습니다. (이미지 클릭 시 확대)"
+                />
+              )}
+
               {/* Show actual published installations for this exact material first. */}
               <ConstructionCaseExamples material={item} fallback={
                 <>
@@ -3185,7 +3277,7 @@ export default function MaterialDetail() {
                 </>
               } />
 
-              {/* KCC 센스타일 트랜디 공식 시공 및 사용 시 주의사항 이미지 */}
+              {/* KCC 센스타일 트랜디 / 프로 공식 시공 및 사용 시 주의사항 이미지 */}
               {isKccTrendy && (
                 <ProductDetailImages
                   images={kccTrendyCautionImages}
@@ -3193,6 +3285,26 @@ export default function MaterialDetail() {
                   sectionTitle="시공 및 사용 시 주의사항"
                   badgeText="필수 확인"
                   leadText="시공 전 바닥 상태 확인, 교차 시공 안내, 접착제 사용 및 유지관리 주의사항을 꼭 확인해 주세요. (이미지 클릭 시 확대)"
+                />
+              )}
+
+              {isKccPro && (
+                <ProductDetailImages
+                  images={KCC_PRO_CAUTION_IMAGES}
+                  productName={displayName || item.name}
+                  sectionTitle="시공 및 사용 시 주의사항"
+                  badgeText="필수 확인"
+                  leadText="KCC 센스타일 프로 시공 전 바닥 상태, 패브릭·카펫 교차 시공, 권장 접착제 및 유지관리 주의사항을 꼭 확인해 주세요. (이미지 클릭 시 확대)"
+                />
+              )}
+
+              {isKccSensray && (
+                <ProductDetailImages
+                  images={KCC_SENSRAY_CAUTION_IMAGES}
+                  productName={displayName || item.name}
+                  sectionTitle="시공 및 사용 시 주의사항"
+                  badgeText="필수 확인"
+                  leadText="KCC 센스레이 시공 전 바닥 상태 확인, 시공 방법 및 유지관리 주의사항을 꼭 확인해 주세요. (이미지 클릭 시 확대)"
                 />
               )}
 

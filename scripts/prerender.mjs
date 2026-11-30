@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { SEO_LANDING_CONFIGS } from '../src/data/seoLandingData.js';
+import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -88,22 +90,34 @@ async function runPrerender() {
     {
       route: '/',
       outPath: path.join(distDir, 'index.html'),
-      title: '동경바닥재 | KCC·LX·동신 프리미엄 바닥재·데코타일·마루·장판 유통 전문',
-      description: '동경바닥재 - KCC, LX, 동신, 재영, 이건 등 정품 데코타일·마루·장판·벽지 제품코드와 규격 정보를 확인하고 자재 납품·시공 견적을 문의하세요.',
+      title: '동경바닥재 | 데코타일·장판·마루·벽지 도매 판매 및 시공',
+      description: 'KCC, 동신, LX, 재영 등 다양한 브랜드의 데코타일, 장판, 마루, 벽지를 비교하고 구매할 수 있는 바닥재 전문업체. 자재 납품, 배송 및 전문 시공업체 연계 서비스를 제공합니다.',
       canonical: `${BASE_URL}/`,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'LocalBusiness',
-        'name': '동경바닥재 (DK Floor)',
-        'alternateName': 'DK Floor',
-        'url': BASE_URL,
-        'logo': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
-        'image': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
-        'description': '국내 주요 브랜드(KCC, LX, 동신, 재영, 이건 등) 데코타일, 마루, 장판, 벽지 등 프리미엄 바닥재 전문 유통 브랜드',
-        'telephone': '1668-5244',
-        'priceRange': '₩₩',
-        'address': { '@type': 'PostalAddress', 'addressCountry': 'KR' }
-      }
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'LocalBusiness',
+          'name': '동경바닥재 (DK Floor)',
+          'alternateName': 'DK Floor',
+          'url': BASE_URL,
+          'logo': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
+          'image': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
+          'description': '국내 주요 브랜드(KCC, LX, 동신, 재영, 이건 등) 데코타일, 마루, 장판, 벽지 등 프리미엄 바닥재 전문 유통 브랜드',
+          'telephone': '02-487-9775',
+          'address': { '@type': 'PostalAddress', 'addressRegion': '경기도 하남시', 'addressCountry': 'KR' }
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          'name': '동경바닥재',
+          'url': BASE_URL,
+          'potentialAction': {
+            '@type': 'SearchAction',
+            'target': `${BASE_URL}/materials?q={search_term_string}`,
+            'query-input': 'required name=search_term_string'
+          }
+        }
+      ]
     },
     {
       route: '/materials',
@@ -204,6 +218,32 @@ async function runPrerender() {
       description: '데코타일 1박스 면적(1평=3.31㎡) 기준, 재단 로스율(5~10%)을 고려한 정확한 데코타일 박스 수 수량 계산 공식과 실시간 계산기를 제공합니다.',
       canonical: `${BASE_URL}/guide/decotile-quantity`
     },
+    // 신규 17개 카테고리·브랜드·시공 SEO 랜딩페이지 자동 프리렌더
+    ...Object.values(SEO_LANDING_CONFIGS).map((cfg) => ({
+      route: cfg.path,
+      outPath: path.join(distDir, ...cfg.path.replace(/^\//, '').split('/'), 'index.html'),
+      title: cfg.title,
+      description: cfg.description,
+      canonical: `${BASE_URL}${cfg.path}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: `${BASE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: cfg.h1, item: `${BASE_URL}${cfg.path}` },
+        ],
+      },
+    })),
+    // 신규 가이드 페이지 자동 프리렌더
+    ...Object.values(GUIDE_ARTICLES)
+      .filter((g) => !['flooring-types', 'vinyl-vs-decotile', 'flooring-price', 'apartment-flooring', 'commercial-flooring', 'pet-flooring', 'vinyl-thickness', 'decotile-quantity'].includes(g.slug))
+      .map((g) => ({
+        route: `/guide/${g.slug}`,
+        outPath: path.join(distDir, 'guide', g.slug, 'index.html'),
+        title: g.metaTitle || `${g.title} | 동경바닥재`,
+        description: g.metaDescription || g.aiSummary || g.subtitle,
+        canonical: `${BASE_URL}/guide/${g.slug}`,
+      })),
     {
       route: '/privacy-policy',
       outPath: path.join(distDir, 'privacy-policy', 'index.html'),

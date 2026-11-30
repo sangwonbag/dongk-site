@@ -3,11 +3,15 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/materials/:id",
-      "destination": "/"
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap?type=index"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "source": "/sitemap-:type.xml",
+      "destination": "/api/sitemap?type=:type"
+    },
+    {
+      "source": "/((?!api/|images/|assets/|samplebook-assets/|favicon|sitemap|robots.txt|.*\\..*).*)",
       "destination": "/"
     }
   ],

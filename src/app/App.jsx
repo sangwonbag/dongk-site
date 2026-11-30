@@ -45,6 +45,10 @@ const AdminMaterials = React.lazy(() => import("../pages/AdminMaterials/AdminMat
 const AdminProducts = React.lazy(() => import("../pages/AdminProducts/AdminProducts"));
 const AdminOrders = React.lazy(() => import("../pages/Admin/Orders/AdminOrders"));
 const AdminBusinessMembers = React.lazy(() => import("../pages/Admin/BusinessMembers/AdminBusinessMembers"));
+const AdminSeoManager = React.lazy(() => import("../pages/Admin/SeoManager/AdminSeoManager"));
+const SeoLandingPage = React.lazy(() => import("../pages/SeoLanding/SeoLandingPage"));
+const NotFound = React.lazy(() => import("../pages/NotFound/NotFound"));
+import { SEO_LANDING_PATHS } from "../data/seoLandingData";
 
 // Global Components
 import IntroSplash from "../components/layout/IntroSplash";
@@ -149,6 +153,15 @@ export default function App() {
             <Route path="/cookies" element={<CookiePolicy />} />
             <Route path="/cookie-policy" element={<CookiePolicy />} />
             
+            {/* Dedicated SEO Category, Brand & Installation Landing Routes */}
+            {SEO_LANDING_PATHS.map((landingPath) => (
+              <Route
+                key={landingPath}
+                path={landingPath}
+                element={<SeoLandingPage routePath={landingPath} />}
+              />
+            ))}
+
             {/* Admin Protected Routes */}
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
             <Route path="/admin/inquiries" element={<AdminRoute><Inquiries /></AdminRoute>} />
@@ -162,6 +175,7 @@ export default function App() {
             <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
             <Route path="/admin/materials" element={<AdminRoute><AdminMaterials /></AdminRoute>} />
             <Route path="/admin/business-members" element={<AdminRoute><AdminBusinessMembers /></AdminRoute>} />
+            <Route path="/admin/seo" element={<AdminRoute><AdminSeoManager /></AdminRoute>} />
             
             {/* Actual Ordering Routes */}
             <Route path="/checkout" element={<Checkout />} />
@@ -170,7 +184,7 @@ export default function App() {
             <Route path="/admin-orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
             <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
             
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </React.Suspense>
       </LazyErrorBoundary>

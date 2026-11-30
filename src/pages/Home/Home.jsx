@@ -34,22 +34,52 @@ import { getRegisteredProductPrice, isLoggedInUser } from "../../utils/purchaseP
 import { getProductUnit } from "../../utils/brandUtils";
 import "./Home.css";
 
-const HOME_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "동경바닥재 (DK Floor)",
-  "alternateName": "DK Floor",
-  "url": "https://dkfloor.co.kr",
-  "logo": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
-  "image": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
-  "description": "국내 주요 브랜드(KCC, LX, 동신, 재영, 이건 등) 데코타일, 마루, 장판, 벽지 전문 유통. 자재 선택부터 시공 상담까지 한곳에서 진행하는 프리미엄 원스톱 바닥재 서비스",
-  "telephone": "02-487-9775",
-  "priceRange": "₩₩",
-  "address": {
-    "@type": "PostalAddress",
-    "addressCountry": "KR"
+const HOME_JSON_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "동경바닥재",
+    "alternateName": "DK Floor",
+    "url": "https://dkfloor.co.kr",
+    "logo": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "telephone": "+82-2-487-9775",
+      "contactType": "sales",
+      "areaServed": "KR",
+      "availableLanguage": "Korean"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "동경바닥재 (DK Floor)",
+    "alternateName": "DK Floor",
+    "url": "https://dkfloor.co.kr",
+    "logo": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
+    "image": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
+    "description": "KCC, 동신, LX, 재영, 녹수, 현대, 이건마루, 동화마루 등 국내 주요 브랜드 데코타일, 장판, 마루, 벽지, 카페트타일 도소매 판매 및 전문 시공업체 연계.",
+    "telephone": "02-487-9775",
+    "areaServed": "KR",
+    "address": {
+      "@type": "PostalAddress",
+      "addressRegion": "경기도 하남시",
+      "addressCountry": "KR"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "동경바닥재",
+    "alternateName": "DK Floor",
+    "url": "https://dkfloor.co.kr",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://dkfloor.co.kr/materials?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
   }
-};
+];
 
 // Lightweight homepage snapshot of registered KCC Trendy products in materials.db.js.
 // Keep each product's image, specification and canonical detail ID together.
@@ -823,8 +853,8 @@ export default function Home() {
   return (
     <MainLayout>
       <SEO 
-        title="동경바닥재 | KCC·LX 바닥재 통합검색 쇼핑몰 · 데코타일·마루·장판 유통 및 시공"
-        description="동경바닥재 - 상품번호, 브랜드, 색상별 통합 자재 검색. KCC 센스타일, LX하우시스, 동신, 동화 등 바닥재 유통부터 실제 시공사례 확인·견적 상담까지."
+        title="동경바닥재 | 데코타일·장판·마루·벽지 도매 판매 및 시공"
+        description="KCC, 동신, LX, 재영 등 다양한 브랜드의 데코타일, 장판, 마루, 벽지를 비교하고 구매할 수 있는 바닥재 전문업체. 자재 납품, 배송 및 전문 시공업체 연계 서비스를 제공합니다."
         canonical="https://dkfloor.co.kr/"
         jsonLd={HOME_JSON_LD}
       />
@@ -1385,6 +1415,51 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        {/* SEO 내부 링크 디렉토리 (카테고리·브랜드·시공·핵심 가이드 연결) */}
+        <section className="home-seo-directory-strip" aria-label="바닥재 카테고리 및 브랜드 바로가기">
+          <div className="container">
+            <div className="home-seo-directory-groups">
+              <div className="home-seo-dir-col">
+                <h3>자재 카테고리</h3>
+                <div className="home-seo-dir-links">
+                  <Link to="/flooring">바닥재 전체</Link>
+                  <Link to="/decotile">데코타일</Link>
+                  <Link to="/vinyl">장판·바닥장판</Link>
+                  <Link to="/wood-flooring">마루·강마루</Link>
+                  <Link to="/wallpaper">벽지</Link>
+                  <Link to="/carpet-tile">카페트타일</Link>
+                  <Link to="/accessories">바닥재 부자재</Link>
+                </div>
+              </div>
+              <div className="home-seo-dir-col">
+                <h3>취급 주요 브랜드</h3>
+                <div className="home-seo-dir-links">
+                  <Link to="/brands/kcc">KCC 데코타일</Link>
+                  <Link to="/brands/dongshin">동신 데코타일</Link>
+                  <Link to="/brands/lx">LX하우시스</Link>
+                  <Link to="/brands/jaeyoung">재영 데코타일</Link>
+                  <Link to="/brands/nox">녹수 데코타일</Link>
+                  <Link to="/brands/hyundai">현대L&amp;C</Link>
+                  <Link to="/brands/eagon">이건마루</Link>
+                  <Link to="/brands/dongwha">동화마루</Link>
+                </div>
+              </div>
+              <div className="home-seo-dir-col">
+                <h3>시공 · 선택 가이드</h3>
+                <div className="home-seo-dir-links">
+                  <Link to="/installation/decotile">데코타일 시공 안내</Link>
+                  <Link to="/installation/vinyl">장판 시공 안내</Link>
+                  <Link to="/guide/entrance-decotile">현관 데코타일 가이드</Link>
+                  <Link to="/guide/diy-flooring">바닥 셀프 시공</Link>
+                  <Link to="/guide/vinyl-thickness">장판 두께 비교</Link>
+                  <Link to="/guide/decotile-price">데코타일 수량·무료배송</Link>
+                  <Link to="/guide/wholesale-guide">도매 구매 안내</Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
       </div>
     </MainLayout>
