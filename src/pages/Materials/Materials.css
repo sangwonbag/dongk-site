@@ -924,3 +924,63 @@
     min-height: 30px;
   }
 }
+
+
+/* Compact gallery storefront layout, inspired by reference without copying branding */
+@media (min-width: 1024px) {
+  .materials-container.materials-showcase-layout {
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    max-width: 1560px;
+    padding-top: 16px;
+  }
+  .materials-showcase-sidebar {
+    position: sticky;
+    top: 18px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .materials-sidebar-heading {
+    background: #17212e;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 750;
+    padding: 15px 14px;
+  }
+  .materials-sidebar-nav { display: flex; flex-direction: column; padding: 6px 0; }
+  .materials-sidebar-category {
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: #344054;
+    font-size: 13px;
+    padding: 13px 15px;
+    cursor: pointer;
+  }
+  .materials-sidebar-category:hover { background: #f3f5f7; }
+  .materials-sidebar-category.active {
+    background: #f4f0e6;
+    color: #8a6519;
+    font-weight: 750;
+    box-shadow: inset 3px 0 #b78e39;
+  }
+  .materials-showcase-layout .materials-main-filters > .materials-filter-row:first-child { display: none; }
+  .materials-showcase-layout .materials-description { display: none; }
+  .materials-showcase-layout .materials-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .materials-showcase-layout .materials-sticky-area { padding-top: 0; }
+}
+@media (min-width: 1440px) {
+  .materials-showcase-layout .materials-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .materials-showcase-sidebar { display: none; }
+}
