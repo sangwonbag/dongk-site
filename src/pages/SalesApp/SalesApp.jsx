@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, Heart, Menu, Minus, PackageCheck,
+  ArrowRight, Check, ChevronRight, Menu, Minus, PackageCheck,
   Plus, Search, ShoppingBag, ShoppingCart, SlidersHorizontal, Trash2,
   Truck, UserRound, X, Layers3, Home, ClipboardList, LoaderCircle
 } from "lucide-react";
