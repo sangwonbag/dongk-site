@@ -28,6 +28,10 @@ import { formatCaseSlashTitle } from "../../utils/caseTitleUtils";
 import { fetchPublishedCases } from "../../utils/constructionCasesService";
 import { fetchPublishedNotices, STATIC_OPERATIONAL_NOTICES } from "../../utils/noticesService";
 import { FALLBACK_CASES } from "../../data/fallbackCases";
+import { useAuth } from "../../contexts/AuthContext";
+import { useEstimateCart } from "../../contexts/EstimateCartContext";
+import { getRegisteredProductPrice, isLoggedInUser } from "../../utils/purchasePolicy";
+import { getProductUnit } from "../../utils/brandUtils";
 import "./Home.css";
 
 const HOME_JSON_LD = {
@@ -661,7 +665,112 @@ export default function Home() {
   }, []);
 
   // Use deterministic initial markup for prerendering; randomize once per home visit.
+  const { user: currentUser, isBusinessVerified, openLoginModal, openBusinessModal } = useAuth();
+  const { addToCart, setPendingDirectOrder } = useEstimateCart();
+  const [homePriceMap, setHomePriceMap] = useState({});
   const [trendyProducts, setTrendyProducts] = useState(() => KCC_COLLECTION.slice(0, TRENDY_DISPLAY_COUNT));
+
+  // Lazy-load registered product prices for Home recommended items without bloating initial bundle
+  useEffect(() => {
+    let mounted = true;
+    import("../../data/materials.db.js")
+      .then((mod) => {
+        if (!mounted) return;
+        const list = mod.materials || mod.default || [];
+        const map = {};
+        for (const m of list) {
+          const price = getRegisteredProductPrice(m);
+          if (price > 0) {
+            if (m.id) map[m.id] = { price, product: m };
+            if (m.code) map[String(m.code).replace(/\s+/g, "").toUpperCase()] = { price, product: m };
+          }
+        }
+        setHomePriceMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const resolveHomeItemInfo = (item) => {
+    const byId = homePriceMap[item.id];
+    const normCode = String(item.code || "").replace(/\s+/g, "").toUpperCase();
+    const byCode = normCode ? homePriceMap[normCode] : null;
+    const matched = byId || byCode || null;
+    const price = matched?.price || 0;
+    const category = matched?.product?.category || (recommendedCategory === "jangpan" ? "장판" : "데코타일");
+    const unit = getProductUnit({ category, brand: item.brand, ...(matched?.product || {}) });
+    return { price, category, unit, product: matched?.product || null };
+  };
+
+  const buildHomeCartItem = (item, info) => ({
+    id: info.product?.id || item.id,
+    product_id: info.product?.id || item.id,
+    productId: info.product?.id || item.id,
+    brand: item.brand || info.product?.brand || "KCC",
+    category: info.category,
+    line: info.product?.line || item.subLine || "",
+    name: item.lineup,
+    product_name: item.lineup,
+    code: item.code || info.product?.code || null,
+    product_code: item.code || info.product?.code || null,
+    spec: item.spec || info.product?.specs?.size || "표준규격",
+    packing: item.packaging || info.product?.specs?.packing || "1박스 단위 판매",
+    price: info.price,
+    unit_price: info.price,
+    unit: info.unit,
+    quantity: 1,
+    amount: info.price,
+    thumbnail: item.image || "/images/no-image.svg",
+    image: item.image || "/images/no-image.svg",
+  });
+
+  const handleHomeAddToCart = (e, item) => {
+    e.stopPropagation();
+    const info = resolveHomeItemInfo(item);
+    if (!isLoggedInUser(currentUser)) {
+      openLoginModal();
+      return;
+    }
+    if (info.price <= 0) {
+      navigate("/estimate/request", { state: { selectedMaterial: buildHomeCartItem(item, info) } });
+      return;
+    }
+    addToCart(buildHomeCartItem(item, info));
+  };
+
+  const handleHomeDirectBuy = (e, item) => {
+    e.stopPropagation();
+    const info = resolveHomeItemInfo(item);
+    if (info.price <= 0) {
+      navigate("/estimate/request", { state: { selectedMaterial: buildHomeCartItem(item, info) } });
+      return;
+    }
+    const directItem = buildHomeCartItem(item, info);
+    setPendingDirectOrder(directItem);
+
+    if (!isLoggedInUser(currentUser)) {
+      openLoginModal();
+      return;
+    }
+    if (!isBusinessVerified) {
+      openBusinessModal({
+        mode: "buyNow",
+        item: directItem,
+        returnTo: "/checkout",
+      });
+      return;
+    }
+    navigate("/checkout", {
+      state: {
+        purchaseMode: "buyNow",
+        isDirect: true,
+        directOrderItem: directItem,
+        buyNowItem: directItem,
+      },
+    });
+  };
   const trendyInitializedRef = useRef(false);
   useEffect(() => {
     if (trendyInitializedRef.current) return;
@@ -873,15 +982,51 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div className="card-action-bar" onClick={(e) => e.stopPropagation()}>
-                      <Link 
-                        to={item.detailUrl} 
-                        className="btn-card-detail"
-                        onMouseEnter={() => preloadRoute(item.detailUrl)}
-                      >
-                        자세히 보기 <ArrowRight size={15} />
-                      </Link>
-                    </div>
+                    {(() => {
+                      const info = resolveHomeItemInfo(item);
+                      const canShowHomePrice = isLoggedInUser(currentUser) && info.price > 0;
+                      const isHomePurchasable = info.price > 0;
+                      return (
+                        <>
+                          <div className="home-card-price-row" data-nosnippet="">
+                            <span className="home-card-price">
+                              {canShowHomePrice ? `${info.price.toLocaleString("ko-KR")}원` : "가격문의"}
+                            </span>
+                            {canShowHomePrice && (
+                              <span className="home-card-price-unit">/{info.unit}</span>
+                            )}
+                          </div>
+                          <div className="card-action-bar home-card-purchase-actions" onClick={(e) => e.stopPropagation()}>
+                            {isHomePurchasable ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-home-cart"
+                                  onClick={(e) => handleHomeAddToCart(e, item)}
+                                >
+                                  장바구니 담기
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-home-buy"
+                                  onClick={(e) => handleHomeDirectBuy(e, item)}
+                                >
+                                  바로구매
+                                </button>
+                              </>
+                            ) : (
+                              <Link
+                                to={item.detailUrl}
+                                className="btn-card-detail"
+                                onMouseEnter={() => preloadRoute(item.detailUrl)}
+                              >
+                                견적문의 <ArrowRight size={15} />
+                              </Link>
+                            )}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </article>
               ))}

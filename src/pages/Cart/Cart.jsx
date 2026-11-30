@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
@@ -13,13 +13,38 @@ import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
 import { isProductSoldOut } from "../../utils/soldOutUtils";
 import { getProductImageUrl } from "../../utils/productImageResolver";
+import {
+  saveSelectedCartIds,
+  clearSelectedCartIds,
+} from "../../utils/businessVerificationUtils";
 import "./Cart.css";
 
 export default function Cart() {
   const nav = useNavigate();
-  const { cartItems, updateQuantity, removeFromCart, clearCart } = useEstimateCart();
-  const { user: currentUser, openLoginModal } = useAuth();
+  const { cartItems, updateQuantity, removeFromCart, clearCart, removePendingDirectOrder } = useEstimateCart();
+  const { user: currentUser, isBusinessVerified, openLoginModal, openBusinessModal } = useAuth();
   const showPrice = Boolean(currentUser?.isLoggedIn);
+  const [deselectedIds, setDeselectedIds] = useState([]);
+
+  const selectedIds = useMemo(
+    () => cartItems.map((i) => i.id).filter((id) => !deselectedIds.includes(id)),
+    [cartItems, deselectedIds]
+  );
+
+  const toggleSelectItem = (id) => {
+    setDeselectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const isAllSelected = cartItems.length > 0 && selectedIds.length === cartItems.length;
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setDeselectedIds(cartItems.map((i) => i.id));
+    } else {
+      setDeselectedIds([]);
+    }
+  };
 
   // Utilized common getProductPyeong from shippingUtils
 
@@ -92,32 +117,70 @@ export default function Cart() {
     return price <= 0;
   });
 
-  // Action handlers
-  const handleProceedOrder = () => {
+  // Action handlers (선택상품 구매하기 / 전체상품 구매하기 공통 검증 + 사업자 인증 게이트)
+  const startCartPurchase = (mode = "all") => {
     if (!currentUser) {
       openLoginModal();
       return;
     }
 
-    if (payableCartItems.length === 0) {
-      alert("장바구니에 담긴 상품이 현재 판매 중단(부자재)되었거나 구매 가능한 자재가 없습니다.");
+    const targetList =
+      mode === "selected"
+        ? payableCartItems.filter((item) => selectedIds.includes(item.id))
+        : payableCartItems;
+
+    if (targetList.length === 0) {
+      alert(
+        mode === "selected"
+          ? "구매할 상품을 1개 이상 선택해 주세요."
+          : "장바구니에 담긴 상품이 현재 판매 중단(부자재)되었거나 구매 가능한 자재가 없습니다."
+      );
       return;
     }
 
-    const soldOutItems = cartItems.filter(isProductSoldOut);
+    const soldOutItems = targetList.filter(isProductSoldOut);
     if (soldOutItems.length > 0) {
       const names = soldOutItems.map(i => i.name || i.product_name).join(', ');
-      alert(`장바구니에 현재 일시 품절된 자재가 포함되어 있어 주문을 진행할 수 없습니다.\n[품절 자재: ${names}]\n품절 상품을 삭제하신 후 주문을 진행해 주시거나, '견적문의'로 접수해 주세요.`);
+      alert(`선택한 상품에 현재 일시 품절된 자재가 포함되어 있어 주문을 진행할 수 없습니다.\n[품절 자재: ${names}]\n품절 상품을 제외하거나 삭제한 후 진행해 주세요.`);
       return;
     }
 
-    if (hasUnpricedItems) {
-      alert("장바구니에 가격 확인이 필요한 자재가 포함되어 있습니다.\n고객센터로 문의하시거나 견적 요청을 진행해 주세요.");
+    const unpricedInTarget = targetList.some((item) => parsePrice(item.price) <= 0);
+    if (unpricedInTarget) {
+      alert("선택한 상품에 가격 확인이 필요한 자재가 포함되어 있습니다.\n해당 상품을 제외하시거나 견적 요청을 진행해 주세요.");
       return;
     }
 
-    nav("/checkout");
+    // 장바구니 주문이므로 이전 바로구매 임시 데이터는 정리
+    removePendingDirectOrder();
+
+    const targetIds = targetList.map((i) => i.id);
+    if (mode === "selected" && targetIds.length < payableCartItems.length) {
+      saveSelectedCartIds(targetIds);
+    } else {
+      clearSelectedCartIds();
+    }
+
+    // 구매 단계에서 사업자 인증 확인
+    if (!isBusinessVerified) {
+      openBusinessModal({
+        mode: mode === "selected" ? "cartSelected" : "cartAll",
+        selectedIds: targetIds,
+        returnTo: "/checkout",
+      });
+      return;
+    }
+
+    nav("/checkout", {
+      state: {
+        purchaseMode: "cart",
+        selectedCartIds: mode === "selected" ? targetIds : null,
+      },
+    });
   };
+
+  const handleProceedOrder = () => startCartPurchase("all");
+  const handleProceedSelectedOrder = () => startCartPurchase("selected");
 
   const handleProceedEstimate = () => {
     if (!currentUser) {
@@ -163,11 +226,18 @@ export default function Cart() {
             {/* 상단 요약 바 */}
             <div className="cart-header-summary">
               <div className="summary-stats">
-                선택 상품 <strong>{totalItemsCount}개</strong>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', marginRight: '8px', fontWeight: 700 }}>
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected}
+                    onChange={toggleSelectAll}
+                  />
+                  <span>전체 선택 ({selectedIds.length}/{totalItemsCount})</span>
+                </label>
                 <span className="divider-bar">|</span>
                 총 수량 <strong>{getDisplayTotalQtyText()}</strong>
                 <span className="divider-bar">|</span>
-                상품금액 <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
+                상품금액 <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '가격문의'}</strong>
               </div>
               <div className="summary-actions-top">
                 <button className="btn-shopping-continue" onClick={() => nav("/materials")}>
@@ -223,6 +293,16 @@ export default function Cart() {
 
                     return (
                       <div key={item.id} className="cart-item-card" style={isSubMat ? { opacity: 0.7, background: '#fcfcfc' } : {}}>
+                        {/* 상품 선택 체크박스 */}
+                        <div style={{ display: 'flex', alignItems: 'center', paddingRight: '4px' }}>
+                          <input
+                            type="checkbox"
+                            aria-label={`${formatFlooringProductName(item)} 선택`}
+                            checked={selectedIds.includes(item.id)}
+                            onChange={() => toggleSelectItem(item.id)}
+                            style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                          />
+                        </div>
                         {/* 상품 이미지 */}
                         <div className="cart-item-img-wrapper">
                           <img 
@@ -395,13 +475,24 @@ export default function Cart() {
 
                   <div className="summary-buttons">
                     <button 
+                      type="button"
+                      className="btn-proceed-order"
+                      onClick={handleProceedSelectedOrder}
+                      disabled={selectedIds.length === 0}
+                      style={{ backgroundColor: '#1e293b', borderColor: '#1e293b' }}
+                    >
+                      선택상품 구매하기 ({selectedIds.length}개)
+                    </button>
+                    <button 
+                      type="button"
                       className="btn-proceed-order"
                       onClick={handleProceedOrder}
                       disabled={totalItemsCount === 0}
                     >
-                      주문 진행하기
+                      전체상품 구매하기
                     </button>
                     <button 
+                      type="button"
                       className="btn-proceed-estimate"
                       onClick={handleProceedEstimate}
                       disabled={totalItemsCount === 0}

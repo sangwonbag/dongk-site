@@ -22,6 +22,8 @@ import {
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
 import { isProductSoldOut } from "../../utils/soldOutUtils";
+import { isBusinessVerifiedUser } from "../../utils/purchasePolicy";
+import { getSelectedCartIds, clearSelectedCartIds } from "../../utils/businessVerificationUtils";
 import "./Checkout.css";
 
 const DELIVERY_TIME_OPTIONS = [
@@ -42,9 +44,10 @@ export default function Checkout() {
     removeFromCart,
     updateQuantity
   } = useEstimateCart();
-  const { user, loading: authLoading, openLoginModal } = useAuth();
+  const { user, loading: authLoading, isBusinessVerified, openLoginModal, openBusinessModal } = useAuth();
 
   const hasAutoOpened = useRef(false);
+  const hasAutoOpenedBusiness = useRef(false);
 
   // 바로구매용 임시 품목 상태 결정
   const [checkoutItems, setCheckoutItems] = useState([]);
@@ -320,7 +323,13 @@ export default function Checkout() {
     }
     
     if (!isDirect) {
-      targetItems = globalCartItems;
+      const selectedIds = location.state?.selectedCartIds || getSelectedCartIds();
+      if (Array.isArray(selectedIds) && selectedIds.length > 0) {
+        const idSet = new Set(selectedIds);
+        targetItems = globalCartItems.filter((item) => idSet.has(item.id));
+      } else {
+        targetItems = globalCartItems;
+      }
       isDirect = false;
     }
 
@@ -356,6 +365,16 @@ export default function Checkout() {
       if (!hasAutoOpened.current) {
         hasAutoOpened.current = true;
         openLoginModal();
+      }
+    } else if (activeUser && !authLoading && !isBusinessVerifiedUser(activeUser)) {
+      // URL 직접 접근을 통한 사업자 인증 우회 차단
+      if (!hasAutoOpenedBusiness.current) {
+        hasAutoOpenedBusiness.current = true;
+        openBusinessModal({
+          mode: isDirect ? "buyNow" : "cartAll",
+          item: isDirect ? targetItems[0] : null,
+          returnTo: "/checkout",
+        });
       }
     }
   }, [globalCartItems, navigate, openLoginModal, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading]);
@@ -559,6 +578,22 @@ export default function Checkout() {
       }
     }
 
+    // 사업자 인증 여부 최종 확인 (직접 접근/우회 차단)
+    const activeUserForSubmit = user || getCurrentUser();
+    if (!activeUserForSubmit) {
+      openLoginModal();
+      return;
+    }
+    if (!isBusinessVerified && !isBusinessVerifiedUser(activeUserForSubmit)) {
+      setErrorMsg("사업자 인증이 완료된 회원만 주문을 진행할 수 있습니다. 사업자 정보를 먼저 인증해 주세요.");
+      openBusinessModal({
+        mode: isDirectOrder ? "buyNow" : "cartAll",
+        item: isDirectOrder ? checkoutItems[0] : null,
+        returnTo: "/checkout",
+      });
+      return;
+    }
+
     // 가격 미정 상품 재검사
     const hasUnpriced = checkoutItems.some(item => {
       const price = parsePrice(item.price || item.unit_price);
@@ -676,8 +711,14 @@ export default function Checkout() {
       }
 
       if (!isDirectOrder) {
-        await clearCart({ clearAll: true });
+        const orderedSelectedIds = location.state?.selectedCartIds || getSelectedCartIds();
+        if (Array.isArray(orderedSelectedIds) && orderedSelectedIds.length > 0 && orderedSelectedIds.length < globalCartItems.length) {
+          orderedSelectedIds.forEach((id) => removeFromCart(id));
+        } else {
+          await clearCart({ clearAll: true });
+        }
       }
+      clearSelectedCartIds();
 
       // Clear session storage values
       sessionStorage.removeItem("checkout_delivery_method");

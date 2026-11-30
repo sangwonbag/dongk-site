@@ -51,6 +51,12 @@ import { getProductDetailImages } from "../../services/productDetailImageService
 import { normalizeImagePath, getUniqueProductImages } from "../../utils/galleryNormalizer";
 import { fetchProductDetailBySlugOrId, getCachedProduct, productDetailMemoryCache } from "../../utils/supabaseFetcher";
 import { isProductSoldOut } from "../../utils/soldOutUtils";
+import {
+  getRegisteredProductPrice,
+  canDisplayProductPrice,
+  canPurchaseProduct,
+  isLoggedInUser,
+} from "../../utils/purchasePolicy";
 
 import { imageManifest as cachedImageManifest } from "../../data/materialImageManifest.generated";
 async function getLocalImageManifestData() {
@@ -693,11 +699,53 @@ const enrichProduct = (raw) => {
   return enriched;
 };
 
-const isDirectPricingCategory = (product) => {
-  if (!product) return false;
-  if (isNoxConsultingProduct(product)) return false;
-  // KCC 데코타일만 가격 노출 및 바로구매 지원
-  return isKccDecotileProduct(product);
+const isDirectPricingCategory = (product) => canPurchaseProduct(product);
+
+const KCC_TRENDY_DETAIL_BASE = '/images/자재 이미지/상세페이지/데코타일/KCC/트렌디';
+
+const KCC_TRENDY_DESCRIPTION_IMAGES = [
+  {
+    id: 'kcc-trendy-desc-1',
+    url: encodeURI(`${KCC_TRENDY_DETAIL_BASE}/03_description/ChatGPT 이미지 2026년 11월 30일 오전 09_55_43-1.png`),
+    alt_text: 'KCC 센스타일 트랜디 제품 특징 및 다층 구조 안내',
+  },
+  {
+    id: 'kcc-trendy-desc-2',
+    url: encodeURI(`${KCC_TRENDY_DETAIL_BASE}/03_description/ChatGPT 이미지 2026년 11월 30일 오전 09_55_44-2.png`),
+    alt_text: 'KCC 센스타일 트랜디 LVT 소개, 제품 규격 및 용도 안내',
+  },
+];
+
+const getKccTrendyCautionImages = (product) => {
+  if (!product) return [];
+  const normCode = String(product.code || product.product_code || '').replace(/\s+/g, '').toUpperCase();
+  const patternText = `${product.pattern || ''} ${product.name || ''} ${product.product_name || ''}`;
+
+  const list = [
+    {
+      id: 'kcc-trendy-cautions-main',
+      url: encodeURI(`${KCC_TRENDY_DETAIL_BASE}/04_cautions/KCC_trendy_cautions.png`),
+      alt_text: 'KCC 센스타일 트랜디 시공 시 주의사항, 접착제 사용 및 유지관리 안내',
+    },
+  ];
+
+  if (['TS5502P', 'TS5503P'].includes(normCode) || patternText.includes('우븐')) {
+    list.push({
+      id: 'kcc-trendy-cautions-woven',
+      url: encodeURI(`${KCC_TRENDY_DETAIL_BASE}/04_cautions/woven_cross_installation.png`),
+      alt_text: 'KCC 센스타일 트랜디 우븐 패턴 교차 시공 주의사항',
+    });
+  }
+
+  if (['TS5508P', 'TS5508'].includes(normCode) || patternText.includes('브러쉬')) {
+    list.push({
+      id: 'kcc-trendy-cautions-brush-carpet',
+      url: encodeURI(`${KCC_TRENDY_DETAIL_BASE}/04_cautions/brush_carpet_cross_installation.png`),
+      alt_text: 'KCC 센스타일 트랜디 브러쉬 카펫 교차 시공 주의사항',
+    });
+  }
+
+  return list;
 };
 
 export default function MaterialDetail() {
@@ -705,7 +753,7 @@ export default function MaterialDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { addToCart, setPendingDirectOrder } = useEstimateCart();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, isBusinessVerified, openLoginModal, openBusinessModal } = useAuth();
 
   const id = decodeURIComponent(rawId || "");
 
@@ -714,15 +762,10 @@ export default function MaterialDetail() {
 
   const [item, setItem] = useState(() => enrichProduct(initialData));
   const isSoldOut = useMemo(() => isProductSoldOut(item), [item]);
-  // 관리자·직원은 DB에 등록된 상품 매출가를 볼 수 있다. 다른 고객의 가격 노출은 기존 KCC 정책만 유지한다.
-  const isKccDeco = isKccDecotileProduct(item);
+  // 비로그인: 가격문의 / 로그인: 등록된 판매가격 표시 (전 브랜드 공통 정책)
+  const displayedPrice = getRegisteredProductPrice(item);
+  const showPrice = canDisplayProductPrice(item, currentUser);
   const isPrivilegedViewer = currentUser?.role === 'admin' || currentUser?.role === 'staff';
-  const parseDisplayPrice = (v) => {
-    const n = Number(String(v ?? 0).replace(/,/g, ''));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  };
-  const displayedPrice = parseDisplayPrice(item?.price) || parseDisplayPrice(item?.rawPrice);
-  const showPrice = (isPrivilegedViewer || isKccDeco) && displayedPrice > 0;
   const [loading, setLoading] = useState(() => !initialData);
   const [error, setError] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -1513,14 +1556,11 @@ export default function MaterialDetail() {
       alert("현재 본 제품은 제조사/공급사 사정으로 일시 품절되었습니다. 견적문의를 이용해 주시기 바랍니다.");
       return;
     }
-    let itemPrice = isDirectPricingCategory(item) ? item.price : 0;
-    if (typeof itemPrice === 'string') {
-      itemPrice = parseInt(itemPrice.replace(/[^0-9]/g, ""), 10) || 0;
-    } else if (typeof itemPrice === 'number') {
-      itemPrice = Math.max(0, itemPrice);
-    } else {
-      itemPrice = 0;
+    if (!isLoggedInUser(currentUser)) {
+      openLoginModal();
+      return;
     }
+    const itemPrice = getRegisteredProductPrice(item);
 
     if (itemPrice <= 0) {
       alert("가격 확인이 필요한 자재입니다. 견적 요청을 이용해 주세요.");
@@ -1609,14 +1649,7 @@ export default function MaterialDetail() {
       alert("현재 본 제품은 제조사/공급사 사정으로 일시 품절되었습니다. 견적문의를 이용해 주시기 바랍니다.");
       return;
     }
-    let itemPrice = isDirectPricingCategory(item) ? item.price : 0;
-    if (typeof itemPrice === 'string') {
-      itemPrice = parseInt(itemPrice.replace(/[^0-9]/g, ""), 10) || 0;
-    } else if (typeof itemPrice === 'number') {
-      itemPrice = Math.max(0, itemPrice);
-    } else {
-      itemPrice = 0;
-    }
+    const itemPrice = getRegisteredProductPrice(item);
 
     if (itemPrice <= 0) {
       alert("가격 확인이 필요한 자재입니다. 견적 요청을 이용해 주세요.");
@@ -1668,6 +1701,20 @@ export default function MaterialDetail() {
       console.error('Failed to save buyNowItem to localStorage', e);
     }
 
+    if (!isLoggedInUser(currentUser)) {
+      openLoginModal();
+      return;
+    }
+
+    if (!isBusinessVerified) {
+      openBusinessModal({
+        mode: 'buyNow',
+        item: directOrderItem,
+        returnTo: '/checkout',
+      });
+      return;
+    }
+
     navigate("/checkout", { 
       state: { 
         purchaseMode: "buyNow", 
@@ -1704,6 +1751,7 @@ export default function MaterialDetail() {
   const eagonInfo = item?.brand === '이건' ? getEagonInfo(item.line) : null;
   const isKccTrendy = isKccTrendyProduct(item);
   const kccTrendyInfo = isKccTrendy ? getKccTrendyInfo(item) : null;
+  const kccTrendyCautionImages = isKccTrendy ? getKccTrendyCautionImages(item) : [];
   const isDongshinDeco = isDongshinDecoProduct(item);
   const dongshinInfo = isDongshinDeco ? getDongshinDetailInfo(item) : null;
   const isJaeyoungDeco = isJaeyoungDecoProduct(item);
@@ -2125,50 +2173,28 @@ export default function MaterialDetail() {
                 </div>
               )}
 
-              {/* Price display (visible to admin or shows consulting guide) */}
+              {/* Price display (logged-in: registered price / logged-out or unpriced: 가격문의) */}
               <div className="showroom-price-card">
                 {!showPrice ? (
                   <div className="client-consulting-box">
                     <strong className="consulting-title">가격문의</strong>
-                    <p className="consulting-guide-text">제품 코드와 규격을 확인하고 견적문의를 남겨주세요. 공급가 및 시공 조건은 상담 후 안내합니다.</p>
-                  </div>
-                ) : isDirectPricingCategory(item) ? (
-                  <div className="client-consulting-box kcc-price-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "12px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "12px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
-                      <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {item.price ? `₩${item.price.toLocaleString()}원 / ${getProductUnit(item)}` : "가격문의"}
-                      </strong>
-                    </div>
-                    <span className="price-tag-label" style={{ fontSize: '12px', color: 'var(--text-light-gray)', display: 'block', marginBottom: '4px' }}>판매 단위</span>
-                    <strong className="price-num" style={{ fontSize: '18px', color: 'var(--text)', display: 'block', marginBottom: '8px' }}>1 {getProductUnit(item)}</strong>
-                    <span className="price-vat" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({getProductUnit(item)} 단위 판매 / VAT 10% 포함)</span>
-                  </div>
-                ) : isPrivilegedViewer ? (
-                  <div className="admin-price-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
-                      <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {displayedPrice > 0 ? `₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}` : "가격문의"}
-                      </strong>
-                    </div>
-                    <span className="price-tag-label">등록 판매가</span>
-                    <strong className="price-num">{displayedPrice > 0 ? `${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}` : "단가 문의"}</strong>
-                    <span className="price-vat">(판매 단위: {getProductUnit(item)})</span>
+                    <p className="consulting-guide-text">
+                      {!isLoggedInUser(currentUser)
+                        ? "로그인 후 등록된 판매가격 확인 및 장바구니·바로구매가 가능합니다."
+                        : "제품 코드와 규격을 확인하고 견적문의를 남겨주세요. 공급가 및 시공 조건은 상담 후 안내합니다."}
+                    </p>
                   </div>
                 ) : (
-                  <div className="client-consulting-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
+                  <div className="client-consulting-box kcc-price-box">
+                    <div className="showroom-detail-price" style={{ marginBottom: "12px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "12px" }}>
+                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>판매가격:</span>
                       <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
                         {`₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}`}
                       </strong>
                     </div>
-                    <span className="consulting-title">시공 견적 및 공급가 문의</span>
-                    <p className="consulting-guide-text">
-                      현장 조건(평수, 기존 바닥 상태, 철거 범위) 및 시공 여부에 따라 자재 공급가와 단가가 상이하게 적용됩니다. 
-                      아래 견적 요청서를 작성해주시면 1:1 맞춤 견적서를 산출해 드립니다.
-                    </p>
+                    <span className="price-tag-label" style={{ fontSize: '12px', color: 'var(--text-light-gray)', display: 'block', marginBottom: '4px' }}>판매 단위</span>
+                    <strong className="price-num" style={{ fontSize: '18px', color: 'var(--text)', display: 'block', marginBottom: '8px' }}>1 {getProductUnit(item)}</strong>
+                    <span className="price-vat" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({getProductUnit(item)} 단위 판매 / 부가세 별도)</span>
                   </div>
                 )}
               </div>
@@ -2505,8 +2531,8 @@ export default function MaterialDetail() {
                           <span style={{ fontWeight: '600' }}>총 상품금액:</span>
                           <strong style={{ color: 'var(--point-orange)', fontSize: '16px' }}>
                             {showPrice ? `${(activeQty * (
-                              item.brand === '서울' && (item.line || '').includes('소폭') && activeQty >= 10 ? 73000 : (item.price || 0)
-                            )).toLocaleString()}원` : '견적문의'}
+                              item.brand === '서울' && (item.line || '').includes('소폭') && activeQty >= 10 ? 73000 : (displayedPrice || 0)
+                            )).toLocaleString()}원` : '가격문의'}
                           </strong>
                         </div>
                       </div>
@@ -2748,6 +2774,15 @@ export default function MaterialDetail() {
                     images={supplementaryDetailImages} 
                     productName={displayName || item.name} 
                     sectionTitle="제품 상세 이미지"
+                  />
+
+                  {/* C-2. KCC 센스타일 트랜디 공식 상세 설명 이미지 */}
+                  <ProductDetailImages
+                    images={KCC_TRENDY_DESCRIPTION_IMAGES}
+                    productName={displayName || item.name}
+                    sectionTitle="제품 상세 안내"
+                    badgeText="KCC 공식"
+                    leadText="KCC 센스타일 트랜디의 제품 특징, 5층 구조, 규격 및 용도를 확인하실 수 있습니다. (이미지 클릭 시 확대)"
                   />
 
                   {/* D. 제품 특장점 */}
@@ -3149,6 +3184,17 @@ export default function MaterialDetail() {
                                 )}
                 </>
               } />
+
+              {/* KCC 센스타일 트랜디 공식 시공 및 사용 시 주의사항 이미지 */}
+              {isKccTrendy && (
+                <ProductDetailImages
+                  images={kccTrendyCautionImages}
+                  productName={displayName || item.name}
+                  sectionTitle="시공 및 사용 시 주의사항"
+                  badgeText="필수 확인"
+                  leadText="시공 전 바닥 상태 확인, 교차 시공 안내, 접착제 사용 및 유지관리 주의사항을 꼭 확인해 주세요. (이미지 클릭 시 확대)"
+                />
+              )}
 
               {/* Guidelines Section */}
               {!isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (

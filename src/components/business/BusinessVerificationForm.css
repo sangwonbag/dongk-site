@@ -1,0 +1,388 @@
+/* src/components/business/BusinessVerificationForm.css */
+.biz-verify-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.biz-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.biz-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.biz-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.biz-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.biz-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.biz-req {
+  color: #dc2626;
+}
+
+.biz-type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.biz-type-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.biz-type-btn.active {
+  border-color: #3a2a1e;
+  background: #3a2a1e;
+  color: #ffffff;
+}
+
+.biz-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #0f172a;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.biz-input:focus {
+  outline: none;
+  border-color: #8b5e3c;
+  box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+.biz-mt-6 {
+  margin-top: 6px;
+}
+
+.biz-hint {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.biz-hint.valid {
+  color: #059669;
+}
+
+.biz-hint.invalid {
+  color: #dc2626;
+}
+
+.biz-date-combo {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  gap: 6px;
+}
+
+.biz-date-picker {
+  width: 44px;
+  height: 42px;
+  padding: 0 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.biz-address-row,
+.biz-tag-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.biz-addr-search-btn,
+.biz-tag-add-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid #3a2a1e;
+  background: #ffffff;
+  color: #3a2a1e;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.biz-addr-search-btn:hover,
+.biz-tag-add-btn:hover {
+  background: #faf6f1;
+}
+
+.biz-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.biz-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.biz-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.biz-tag-chip button {
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.biz-file-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  flex-wrap: wrap;
+}
+
+.biz-file-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.biz-file-meta {
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.biz-file-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.biz-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.biz-privacy-box {
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.biz-privacy-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+  cursor: pointer;
+}
+
+.biz-privacy-check input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.biz-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.biz-alert-box.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.biz-alert-box.success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.biz-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.biz-btn-cancel {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.biz-btn-submit {
+  flex: 1;
+  max-width: 280px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  border: none;
+  background: var(--point-orange, #8b5e3c);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.biz-btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.biz-postcode-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 100050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.biz-postcode-box {
+  width: 100%;
+  max-width: 480px;
+  height: 520px;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.biz-postcode-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.biz-postcode-header button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #475569;
+}
+
+.biz-postcode-embed {
+  flex: 1;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .biz-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .biz-form-actions {
+    flex-direction: column-reverse;
+  }
+  .biz-btn-submit {
+    max-width: none;
+    width: 100%;
+  }
+}

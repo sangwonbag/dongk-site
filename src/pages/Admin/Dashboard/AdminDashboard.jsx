@@ -294,6 +294,12 @@ export default function AdminDashboard() {
             <div className="card-desc">고객이 접수한 주문 목록 조회 및 상태 변경</div>
           </button>
 
+          <button className="dashboard-card" onClick={() => navigate('/admin/business-members')}>
+            <Users size={32} className="card-icon text-emerald" />
+            <div className="card-title">사업자 회원 관리</div>
+            <div className="card-desc">사업자등록증 확인, 인증 대기 심사, 승인·반려 및 이력 관리</div>
+          </button>
+
           <button className="dashboard-card" onClick={() => navigate('/admin/estimates')}>
             <FileText size={32} className="card-icon text-sky" />
             <div className="card-title">견적문의 관리</div>

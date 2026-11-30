@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { getCurrentUser } from '../lib/auth.js';
 import { formatFlooringProductName, getProductUnit } from '../utils/brandUtils.js';
+import { buildAuthHeaders } from './businessVerificationService.js';
 
 /**
  * 실제 주문 접수 기능을 담당하는 서비스입니다.
@@ -549,6 +550,39 @@ const checkOrderTableSchema = async () => {
  * - 상세 품목 저장 실패 시, 이미 생성된 주문을 'cancelled'(취소) 상태로 업데이트
  */
 export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
+  if (!cartItems || cartItems.length === 0) {
+    throw new Error('장바구니가 비어 있어 주문을 생성할 수 없습니다.');
+  }
+
+  const user = getCurrentUser();
+  if (!user || !user.isLoggedIn) {
+    throw new Error('로그인이 필요합니다.');
+  }
+
+  // 서버 측 사업자 인증 확인 및 판매가격 재검증 API(/api/orders) 호출
+  const headers = await buildAuthHeaders();
+  const response = await fetch('/api/orders', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      cartItems,
+      customer,
+      paymentMethod,
+    }),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success || !result.order) {
+    const err = new Error(result.error || '주문 생성에 실패했습니다. 사업자 인증 상태 및 상품 정보를 확인해 주세요.');
+    err.code = result.code || null;
+    throw err;
+  }
+
+  return mapOrderToKo(result.order);
+};
+
+// (레거시 직접 삽입 로직은 서버 측 사업자 인증/단가 재검증 보안을 위해 /api/orders로 이관됨)
+export const _legacyCreateOrderUnused = async ({ cartItems, customer, paymentMethod }) => {
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다. 환경변수 설정을 확인하세요.');
   }

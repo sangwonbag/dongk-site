@@ -5,35 +5,32 @@ import { useEstimateCart } from '../../contexts/EstimateCartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getProductImageCandidates, prefetchProductImage } from '../../utils/productImageResolver';
 import { prefetchProductDetail } from '../../utils/supabaseFetcher';
-import { getComputedBrand, getNormalizedThickness, formatProductTitle, getProductUnit, getKccLineup, isNoxConsultingProduct, isKccDecotileProduct } from '../../utils/brandUtils';
+import { getComputedBrand, getNormalizedThickness, formatProductTitle, getProductUnit, getKccLineup } from '../../utils/brandUtils';
 import { isDecoTile } from '../../utils/decotileUtils';
 import { getDongshinMajorCategory, getDongshinDetailedLineup } from '../../utils/dongshinUtils';
 import { isLxPrestigeProduct, hasLxPrestigeEir } from '../../utils/lxPrestigeUtils';
 import { Skeleton, ImagePlaceholder, ProductImage } from '../ui';
 import { isProductRecommended, getDisplayBrandName } from '../../constants/brandPriority';
 import { isProductSoldOut } from '../../utils/soldOutUtils';
+import {
+    getRegisteredProductPrice,
+    canDisplayProductPrice,
+    canPurchaseProduct,
+    isLoggedInUser,
+} from '../../utils/purchasePolicy';
 import './MaterialCard.css';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
-
-
-const isDirectPricingCategory = (product) => {
-    if (!product) return false;
-    // KCC 데코타일만 가격 노출 및 바로구매 지원
-    return isKccDecotileProduct(product);
-};
 
 const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const currentQuery = (searchParams.get('q') || searchParams.get('search') || '').trim();
-    const { addToCart } = useEstimateCart();
-    const { user: currentUser, openLoginModal } = useAuth();
-    // 관리자·직원은 등록된 모든 상품 매출가를 조회할 수 있다.
-    // 기존 KCC 데코타일 공개 가격 정책은 유지하며, 다른 고객에게는 단가를 공개하지 않는다.
-    const isKccDeco = isKccDecotileProduct(material);
-    const isPrivilegedViewer = currentUser?.role === 'admin' || currentUser?.role === 'staff';
+    const { addToCart, setPendingDirectOrder } = useEstimateCart();
+    const { user: currentUser, isBusinessVerified, openLoginModal, openBusinessModal } = useAuth();
     const isSoldOut = isProductSoldOut(material);
-    const hidePublicPrice = hidePrice || (!isKccDeco && !isPrivilegedViewer);
+    const registeredPrice = getRegisteredProductPrice(material);
+    const canDisplayPrice = canDisplayProductPrice(material, currentUser, hidePrice);
+    const isPurchasable = canPurchaseProduct(material);
     
     const [qty, setQty] = useState(1);
 
@@ -78,53 +75,40 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
         return formatProductTitle(material);
     })();
 
-    const parsePrice = (priceVal) => {
-        if (priceVal === undefined || priceVal === null) return null;
-        if (typeof priceVal === 'number') return priceVal;
-        
-        const cleanStr = String(priceVal).replace(/[^\d]/g, '');
-        const parsed = parseInt(cleanStr, 10);
-        return isNaN(parsed) ? null : parsed;
-    };
-    const registeredPrice = parsePrice(material.price) || (isPrivilegedViewer ? parsePrice(material.rawPrice) : 0) || 0;
-    const canDisplayPrice = !hidePublicPrice && registeredPrice > 0 && (isPrivilegedViewer || !isNoxConsultingProduct(material));
+    const buildCartItem = (price) => ({
+        id: selectedOption ? `${material.id}-${selectedOption.label}` : material.id,
+        product_id: material.id,
+        productId: material.id,
+        brand: getComputedBrand(material),
+        thickness: material.thickness || getNormalizedThickness(material),
+        category: material.category || null,
+        line: material.line || "",
+        name: displayName || "",
+        product_name: displayName || "",
+        code: material.code || null,
+        product_code: material.code || null,
+        spec: selectedOption ? selectedOption.spec : (material.specs?.size || material.spec || "표준규격"),
+        specs: selectedOption ? {
+            thickness: selectedOption.thickness,
+            size: selectedOption.spec,
+            packing: selectedOption.package || ""
+        } : (material.specs || null),
+        packing: selectedOption ? (selectedOption.package || "") : (material.specs?.packing || material.package || "1박스 단위 판매"),
+        price: price,
+        unit_price: price,
+        unit: getProductUnit(material),
+        quantity: qty,
+        amount: price * qty,
+        selectedSize: selectedOption ? selectedOption.label : undefined,
+        thumbnail: coverUrl || "/images/no-image.svg",
+        image: coverUrl || "/images/no-image.svg"
+    });
 
     const handleInquiry = (e) => {
         if (e) e.stopPropagation();
-        const price = isKccDeco ? (parsePrice(material.price) || 0) : 0;
-        
-        const cartItem = {
-            id: selectedOption ? `${material.id}-${selectedOption.label}` : material.id,
-            product_id: material.id,
-            productId: material.id,
-            brand: getComputedBrand(material),
-            thickness: material.thickness || getNormalizedThickness(material),
-            category: material.category || null,
-            line: material.line || "",
-            name: displayName || "",
-            product_name: displayName || "",
-            code: material.code || null,
-            product_code: material.code || null,
-            spec: selectedOption ? selectedOption.spec : (material.specs?.size || material.spec || "표준규격"),
-            specs: selectedOption ? {
-                thickness: selectedOption.thickness,
-                size: selectedOption.spec,
-                packing: selectedOption.package || ""
-            } : (material.specs || null),
-            packing: selectedOption ? (selectedOption.package || "") : (material.specs?.packing || material.package || "1박스 단위 판매"),
-            price: price,
-            unit_price: price,
-            unit: getProductUnit(material),
-            quantity: qty,
-            amount: price * qty,
-            selectedSize: selectedOption ? selectedOption.label : undefined,
-            thumbnail: coverUrl || "/images/no-image.svg",
-            image: coverUrl || "/images/no-image.svg"
-        };
+        const price = isLoggedInUser(currentUser) ? registeredPrice : 0;
+        const cartItem = buildCartItem(price);
 
-        if (price > 0) {
-            addToCart(cartItem);
-        }
         navigate("/estimate/request", {
             state: {
                 selectedProduct: cartItem,
@@ -140,47 +124,18 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
             alert("본 자재는 현재 일시 품절 상태입니다. 견적문의를 이용해 주시기 바랍니다.");
             return;
         }
-        if (!currentUser) {
+        if (!isLoggedInUser(currentUser)) {
             openLoginModal();
             return;
         }
         
-        const price = isKccDeco ? (parsePrice(material.price) || 0) : 0;
-        if (price <= 0) {
+        if (registeredPrice <= 0) {
             alert("가격 확인이 필요한 자재입니다. 견적문의를 통해 문의해 주세요.");
             return;
         }
 
-        const cartItem = {
-            id: selectedOption ? `${material.id}-${selectedOption.label}` : material.id,
-            product_id: material.id,
-            productId: material.id,
-            brand: getComputedBrand(material),
-            thickness: material.thickness || getNormalizedThickness(material),
-            category: material.category || null,
-            line: material.line || "",
-            name: displayName || "",
-            product_name: displayName || "",
-            code: material.code || null,
-            product_code: material.code || null,
-            spec: selectedOption ? selectedOption.spec : (material.specs?.size || material.spec || "표준규격"),
-            specs: selectedOption ? {
-                thickness: selectedOption.thickness,
-                size: selectedOption.spec,
-                packing: selectedOption.package || ""
-            } : (material.specs || null),
-            packing: selectedOption ? (selectedOption.package || "") : (material.specs?.packing || material.package || "1박스 단위 판매"),
-            price: price,
-            unit_price: price,
-            unit: getProductUnit(material),
-            quantity: qty,
-            amount: price * qty,
-            selectedSize: selectedOption ? selectedOption.label : undefined,
-            thumbnail: coverUrl || "/images/no-image.svg",
-            image: coverUrl || "/images/no-image.svg"
-        };
-
-        addToCart(cartItem);
+        // 사업자 인증 여부와 관계없이 장바구니 담기 가능
+        addToCart(buildCartItem(registeredPrice));
     };
 
     const handleDirectBuy = (e) => {
@@ -189,48 +144,37 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
             alert("본 자재는 현재 일시 품절 상태입니다. 견적문의를 이용해 주시기 바랍니다.");
             return;
         }
-        if (!currentUser) {
-            openLoginModal();
-            return;
-        }
-        
-        const price = isKccDeco ? (parsePrice(material.price) || 0) : 0;
-        if (price <= 0) {
+        if (registeredPrice <= 0) {
             alert("가격 확인이 필요한 자재입니다. 견적문의를 통해 문의해 주세요.");
             return;
         }
 
-        const cartItem = {
-            id: selectedOption ? `${material.id}-${selectedOption.label}` : material.id,
-            product_id: material.id,
-            productId: material.id,
-            brand: getComputedBrand(material),
-            thickness: material.thickness || getNormalizedThickness(material),
-            category: material.category || null,
-            line: material.line || "",
-            name: displayName || "",
-            product_name: displayName || "",
-            code: material.code || null,
-            product_code: material.code || null,
-            spec: selectedOption ? selectedOption.spec : (material.specs?.size || material.spec || "표준규격"),
-            specs: selectedOption ? {
-                thickness: selectedOption.thickness,
-                size: selectedOption.spec,
-                packing: selectedOption.package || ""
-            } : (material.specs || null),
-            packing: selectedOption ? (selectedOption.package || "") : (material.specs?.packing || material.package || "1박스 단위 판매"),
-            price: price,
-            unit_price: price,
-            unit: getProductUnit(material),
-            quantity: qty,
-            amount: price * qty,
-            selectedSize: selectedOption ? selectedOption.label : undefined,
-            thumbnail: coverUrl || "/images/no-image.svg",
-            image: coverUrl || "/images/no-image.svg"
-        };
+        const directOrderItem = buildCartItem(registeredPrice);
+        setPendingDirectOrder(directOrderItem);
 
-        addToCart(cartItem);
-        navigate("/checkout");
+        if (!isLoggedInUser(currentUser)) {
+            openLoginModal();
+            return;
+        }
+
+        // 바로구매 단계에서 사업자 인증 확인
+        if (!isBusinessVerified) {
+            openBusinessModal({
+                mode: 'buyNow',
+                item: directOrderItem,
+                returnTo: '/checkout',
+            });
+            return;
+        }
+
+        navigate("/checkout", {
+            state: {
+                purchaseMode: "buyNow",
+                isDirect: true,
+                directOrderItem,
+                buyNowItem: directOrderItem,
+            },
+        });
     };
 
     const prefetchTimerRef = React.useRef(null);
@@ -524,7 +468,7 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
 
                 </div>
 
-                {isDirectPricingCategory(material) && material.category === '부자재' && (
+                {isPurchasable && material.category === '부자재' && (
                     <div className="card-qty-selector" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', padding: '4px 8px', border: '1px solid #E6E2D8', borderRadius: '4px', background: '#FAF8F2' }}>
                         <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-light-gray)' }}>수량 선택</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -566,17 +510,17 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
                                 견적문의
                             </button>
                         </>
-                    ) : isDirectPricingCategory(material) ? (
+                    ) : isPurchasable ? (
                         <>
-                            <button className="btn-detail btn-cart-add" onClick={handleAddToCart}>
+                            <button type="button" className="btn-detail btn-cart-add" onClick={handleAddToCart}>
                                 장바구니 담기
                             </button>
-                            <button className="btn-quote" onClick={handleDirectBuy} style={{ backgroundColor: 'var(--point-orange)', borderColor: 'var(--point-orange)', color: '#fff' }}>
+                            <button type="button" className="btn-quote" onClick={handleDirectBuy} style={{ backgroundColor: 'var(--point-orange)', borderColor: 'var(--point-orange)', color: '#fff' }}>
                                 바로구매
                             </button>
                         </>
                     ) : (
-                        <button className="btn-quote" onClick={handleInquiry} style={{ width: '100%' }}>
+                        <button type="button" className="btn-quote" onClick={handleInquiry} style={{ width: '100%' }}>
                             견적문의
                         </button>
                     )}

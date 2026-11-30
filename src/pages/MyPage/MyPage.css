@@ -323,3 +323,163 @@
     padding: 20px;
 }
 
+
+
+/* MyPage business management tabs & status styles */
+.mypage-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.mypage-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mypage-tab-btn.active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #ffffff;
+}
+
+.mypage-biz-dot,
+.mypage-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mypage-biz-dot.tone-neutral,
+.mypage-status-badge.tone-neutral {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.mypage-biz-dot.tone-warning,
+.mypage-status-badge.tone-warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.mypage-biz-dot.tone-success,
+.mypage-status-badge.tone-success {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.mypage-biz-dot.tone-danger,
+.mypage-status-badge.tone-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.mypage-biz-summary-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.mypage-biz-summary-banner p {
+  margin: 4px 0 0;
+}
+
+.mypage-biz-summary-banner.tone-neutral {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.mypage-biz-summary-banner.tone-warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.mypage-biz-summary-banner.tone-success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.mypage-biz-summary-banner.tone-danger {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.mypage-rejection-text {
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.mypage-biz-form-wrap {
+  padding: 20px;
+}
+
+.mypage-biz-card-actions {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-mypage-edit-biz {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid #1e293b;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mypage-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mypage-quick-order-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -1975,3 +1975,66 @@
     font-size: 14px;
   }
 }
+
+
+/* Home recommended card unified price & purchase actions */
+.home-card-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 10px 0 10px;
+}
+
+.home-card-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.02em;
+}
+
+.home-card-price-unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.home-card-purchase-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.btn-home-cart,
+.btn-home-buy {
+  height: 38px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-home-cart {
+  background-color: #1e293b;
+  color: #ffffff;
+  border: 1px solid #1e293b;
+}
+
+.btn-home-cart:hover {
+  background-color: #0f172a;
+}
+
+.btn-home-buy {
+  background-color: var(--point-orange, #8b5e3c);
+  color: #ffffff;
+  border: 1px solid var(--point-orange, #8b5e3c);
+}
+
+.btn-home-buy:hover {
+  opacity: 0.92;
+}

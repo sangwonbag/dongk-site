@@ -1,0 +1,160 @@
+/* src/components/business/BusinessVerificationModal.css */
+.biz-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(2px);
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.biz-modal-container {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.biz-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #faf8f5;
+}
+
+.biz-modal-badge-row {
+  margin-bottom: 6px;
+}
+
+.biz-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.biz-status-pill.tone-neutral {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.biz-status-pill.tone-warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.biz-status-pill.tone-success {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.biz-status-pill.tone-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.biz-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.biz-modal-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.biz-modal-close-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.biz-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.biz-modal-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.biz-modal-status-banner p {
+  margin: 4px 0 0;
+}
+
+.biz-modal-status-banner.warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.biz-modal-status-banner.danger {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.biz-modal-mypage-link {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .biz-modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .biz-modal-container {
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+  }
+  .biz-modal-header {
+    padding: 16px 16px 12px;
+  }
+  .biz-modal-body {
+    padding: 16px 16px 24px;
+  }
+}

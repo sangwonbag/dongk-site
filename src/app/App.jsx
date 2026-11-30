@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-
 import { useEstimateCart } from "../contexts/EstimateCartContext";
 import { useAuth } from "../contexts/AuthContext";
 import AuthModal from "../components/auth/AuthModal";
+import BusinessVerificationModal from "../components/business/BusinessVerificationModal";
 import LazyErrorBoundary from "../components/ui/LazyErrorBoundary";
 import MaterialsPageSkeleton from "../pages/Materials/MaterialsPageSkeleton";
 import AdminRoute from "../components/auth/AdminRoute";
@@ -43,15 +44,18 @@ const AdminConstructionCases = React.lazy(() => import("../pages/AdminConstructi
 const AdminMaterials = React.lazy(() => import("../pages/AdminMaterials/AdminMaterials"));
 const AdminProducts = React.lazy(() => import("../pages/AdminProducts/AdminProducts"));
 const AdminOrders = React.lazy(() => import("../pages/Admin/Orders/AdminOrders"));
+const AdminBusinessMembers = React.lazy(() => import("../pages/Admin/BusinessMembers/AdminBusinessMembers"));
 
 // Global Components
 import IntroSplash from "../components/layout/IntroSplash";
 import CookieConsentBanner from "../components/common/CookieConsentBanner";
 import { logPageView } from "../lib/analytics";
 
+import { isBusinessVerifiedUser } from "../utils/purchasePolicy";
+
 export default function App() {
   const { toast, hideToast, getPendingDirectOrder } = useEstimateCart();
-  const { isLoginModalOpen, closeLoginModal } = useAuth();
+  const { isLoginModalOpen, closeLoginModal, openBusinessModal } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showIntro, setShowIntro] = useState(false);
@@ -77,10 +81,17 @@ export default function App() {
   }, [navigate]);
 
   const handleAuthSuccess = (u) => {
-    console.log('Auth success', u);
     const pending = getPendingDirectOrder();
     if (pending) {
-      navigate("/checkout");
+      if (isBusinessVerifiedUser(u)) {
+        navigate("/checkout");
+      } else {
+        openBusinessModal({
+          mode: "buyNow",
+          item: pending,
+          returnTo: "/checkout",
+        });
+      }
     } else if (u?.role === 'admin' || u?.role === 'staff') {
       navigate('/admin');
     }
@@ -90,6 +101,7 @@ export default function App() {
     <>
       {showIntro && <IntroSplash onFinish={() => setShowIntro(false)} />}
       <AuthModal isOpen={isLoginModalOpen} onClose={closeLoginModal} onSuccess={handleAuthSuccess} />
+      <BusinessVerificationModal />
       <CookieConsentBanner />
       {toast.visible && (
         <div className="estimate-toast">
@@ -149,6 +161,7 @@ export default function App() {
             {/* Placeholder for products and materials */}
             <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
             <Route path="/admin/materials" element={<AdminRoute><AdminMaterials /></AdminRoute>} />
+            <Route path="/admin/business-members" element={<AdminRoute><AdminBusinessMembers /></AdminRoute>} />
             
             {/* Actual Ordering Routes */}
             <Route path="/checkout" element={<Checkout />} />

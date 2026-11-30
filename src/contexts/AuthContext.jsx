@@ -2,13 +2,69 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getCurrentUser, login as authLogin, logout as authLogout, signup as authSignup, findUsernameByEmail, requestPasswordReset, updatePasswordWithSession } from '../lib/auth';
 import { supabase } from '../lib/supabaseClient';
+import { isBusinessVerifiedUser } from '../utils/purchasePolicy';
+import { savePendingPurchaseFlow } from '../utils/businessVerificationUtils';
 
 const AuthContext = createContext(null);
+
+const PROFILE_SELECT_FIELDS = [
+  'id',
+  'username',
+  'name',
+  'phone',
+  'company_name',
+  'user_type',
+  'role',
+  'business_type',
+  'business_number',
+  'business_name',
+  'representative_name',
+  'opening_date',
+  'corporate_registration_number',
+  'business_address',
+  'business_address_detail',
+  'head_office_address',
+  'head_office_address_detail',
+  'business_category',
+  'business_item',
+  'business_license_path',
+  'business_license_filename',
+  'business_verification_status',
+  'business_verified_at',
+  'business_rejection_reason',
+].join(', ');
+
+const BASIC_PROFILE_SELECT_FIELDS = 'id, username, name, phone, company_name, user_type, role';
+
+async function fetchProfileSafe(filterCol, filterVal) {
+  if (!supabase || !filterVal) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(PROFILE_SELECT_FIELDS)
+    .eq(filterCol, filterVal)
+    .limit(1)
+    .maybeSingle();
+
+  if (!error && data) return data;
+
+  // Fallback if migration columns are not yet applied in Supabase
+  const { data: basicData, error: basicErr } = await supabase
+    .from('profiles')
+    .select(BASIC_PROFILE_SELECT_FIELDS)
+    .eq(filterCol, filterVal)
+    .limit(1)
+    .maybeSingle();
+
+  if (!basicErr && basicData) return basicData;
+  return null;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getCurrentUser());
   const [authStatus, setAuthStatus] = useState('checking'); // 'checking' | 'authenticated' | 'unauthenticated'
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
+  const [pendingBusinessAction, setPendingBusinessAction] = useState(null);
 
   const checkSession = useCallback(async () => {
     try {
@@ -18,16 +74,11 @@ export function AuthProvider({ children }) {
         setUser(localUser);
         setAuthStatus('authenticated');
 
-        // 백그라운드에서 계정 유효성 비차단 확인 (화면 정지 없음)
+        // 백그라운드에서 계정 유효성 및 사업자 인증 상태 비차단 확인 (화면 정지 없음)
         if (supabase) {
-          supabase
-            .from('profiles')
-            .select('id, username, name, phone, company_name, user_type, role')
-            .eq('username', localUser.username)
-            .limit(1)
-            .maybeSingle()
-            .then(({ data: profile, error: profileErr }) => {
-              if (!profileErr && profile) {
+          fetchProfileSafe('username', localUser.username)
+            .then((profile) => {
+              if (profile) {
                 const updatedUser = { ...localUser, ...profile, isLoggedIn: true };
                 localStorage.setItem('dk_auth_user', JSON.stringify(updatedUser));
                 setUser(updatedUser);
@@ -48,12 +99,7 @@ export function AuthProvider({ children }) {
         if (session && session.user) {
           const sUser = session.user;
           try {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('id, username, name, phone, company_name, user_type, role')
-              .eq('id', sUser.id)
-              .limit(1)
-              .maybeSingle();
+            const profile = await fetchProfileSafe('id', sUser.id);
 
             const authData = {
               id: sUser.id,
@@ -63,6 +109,14 @@ export function AuthProvider({ children }) {
               company_name: profile?.company_name || null,
               user_type: profile?.user_type || '일반',
               role: profile?.role || 'user',
+              business_verification_status: profile?.business_verification_status || 'unregistered',
+              business_number: profile?.business_number || null,
+              business_name: profile?.business_name || profile?.company_name || null,
+              business_type: profile?.business_type || null,
+              representative_name: profile?.representative_name || null,
+              opening_date: profile?.opening_date || null,
+              business_verified_at: profile?.business_verified_at || null,
+              business_rejection_reason: profile?.business_rejection_reason || null,
               email: sUser.email || null,
               isLoggedIn: true
             };
@@ -188,11 +242,60 @@ export function AuthProvider({ children }) {
 
   const closeLoginModal = useCallback(() => setIsLoginModalOpen(false), []);
 
+  const openBusinessModal = useCallback((pendingFlow = null) => {
+    if (pendingFlow) {
+      savePendingPurchaseFlow(pendingFlow);
+      setPendingBusinessAction(pendingFlow);
+    }
+    setIsBusinessModalOpen(true);
+  }, []);
+
+  const closeBusinessModal = useCallback(() => {
+    setIsBusinessModalOpen(false);
+  }, []);
+
+  const updateUserBusinessProfile = useCallback((businessData) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const merged = { ...prev, ...businessData, isLoggedIn: true };
+      try {
+        localStorage.setItem('dk_auth_user', JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
+      return merged;
+    });
+  }, []);
+
+  const refreshBusinessStatus = useCallback(async () => {
+    const current = getCurrentUser();
+    if (!current || !current.isLoggedIn) return null;
+    try {
+      const profile = current.id
+        ? await fetchProfileSafe('id', current.id)
+        : await fetchProfileSafe('username', current.username);
+      if (profile) {
+        const updatedUser = { ...current, ...profile, isLoggedIn: true };
+        localStorage.setItem('dk_auth_user', JSON.stringify(updatedUser));
+        setUser(updatedUser);
+        return updatedUser;
+      }
+    } catch {
+      // ignore
+    }
+    return current;
+  }, []);
+
+  const isBusinessVerified = isBusinessVerifiedUser(user);
+
   const value = {
     user,
     authStatus,
     loading: authStatus === 'checking',
     isLoginModalOpen,
+    isBusinessModalOpen,
+    pendingBusinessAction,
+    isBusinessVerified,
     login,
     logout,
     signup,
@@ -201,6 +304,11 @@ export function AuthProvider({ children }) {
     updatePasswordWithSession,
     openLoginModal,
     closeLoginModal,
+    openBusinessModal,
+    closeBusinessModal,
+    setPendingBusinessAction,
+    updateUserBusinessProfile,
+    refreshBusinessStatus,
     setUser,
     checkSession
   };
