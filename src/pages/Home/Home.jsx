@@ -738,6 +738,7 @@ export default function Home() {
                 <option value="마루">마루</option>
                 <option value="벽지">벽지</option>
                 <option value="카페트타일">카페트타일</option>
+                <option value="러버타일">러버타일</option>
                 <option value="부자재">부자재</option>
               </select>
               <input
