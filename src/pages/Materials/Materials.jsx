@@ -36,7 +36,7 @@ import { HIDE_SUB_MATERIALS, getVisibleCategories } from "../../config/categoryC
 const SHOW_ADVANCED_FILTERS = false;
 
 // 1. Categories specified by the user
-const ALL_CATEGORIES = ["데코타일", "장판", "마루", "벽지", "카페트타일", "부자재"];
+const ALL_CATEGORIES = ["데코타일", "장판", "마루", "벽지", "카페트타일", "러버타일", "부자재"];
 const CATEGORIES = getVisibleCategories(ALL_CATEGORIES);
 
 // 2. Brands specified by the user (데코타일: KCC 우선, 장판: LX 우선)
@@ -46,6 +46,7 @@ const BRANDS_BY_CATEGORY = {
   마루: ["동화", "이건마루", "구정", "한솔홈데코"],
   벽지: ["LX", "개나리", "서울", "제일", "신한", "현대벽지"],
   카페트타일: ["스완", "어반"],
+  러버타일: ["아이바닥"],
   부자재: []
 };
 
@@ -56,6 +57,7 @@ const DEFAULT_BRAND_BY_CATEGORY = {
   마루: "동화",
   벽지: "LX",
   카페트타일: "스완",
+  러버타일: "아이바닥",
   부자재: "all"
 };
 
@@ -959,6 +961,7 @@ export default function Materials() {
     
     let result = materialsList.filter((m) => {
       if (!m || m.active === false || m.is_active === false) return false;
+      if (m.category === "러버타일" && String(m.brand || "").includes("현대")) return false;
 
       // When searching, match score must be > 0 (global search without category/brand restriction)
       if (searching) {
