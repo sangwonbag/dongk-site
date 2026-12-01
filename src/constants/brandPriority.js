@@ -121,7 +121,6 @@ export function getDisplayBrandName(brandOrItem, category = '') {
   if (norm === 'LX') {
     return 'LX하우시스';
   }
-  if (norm === '우성' || norm === '유성') {
   if (rawBrand.includes('유성')) {
     return '유성';
   }
