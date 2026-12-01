@@ -406,3 +406,37 @@
     color: #868e96 !important;
     border-color: #dee2e6 !important;
 }
+
+
+/* Authenticated case image replaces the swatch only while desktop pointer is over it. */
+.material-construction-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .material-construction-preview.is-visible { opacity: 1; }
+}
+@media (min-width: 1024px) {
+  .materials-showcase-layout .material-card {
+    border-radius: 5px;
+    box-shadow: none;
+    transform: none;
+  }
+  .materials-showcase-layout .material-card:hover {
+    transform: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  }
+  .materials-showcase-layout .material-thumb { padding: 0; }
+  .materials-showcase-layout .card-info { padding: 9px 10px; gap: 4px; }
+  .materials-showcase-layout .card-name { font-size: 12px; min-height: 0; }
+  .materials-showcase-layout .card-brand-cat { font-size: 10px; }
+  .materials-showcase-layout .card-meta { font-size: 11px; }
+  .materials-showcase-layout .card-tags-list { display: none; }
+}

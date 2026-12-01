@@ -1197,7 +1197,23 @@ export default function Materials() {
         canonical="https://dkfloor.co.kr/materials"
         jsonLd={materialsBreadcrumbJsonLd}
       />
-      <div className="materials-container container">
+      <div className="materials-container container materials-showcase-layout">
+        <aside className="materials-showcase-sidebar" aria-label="자재 카테고리">
+          <div className="materials-sidebar-heading">자재 카테고리</div>
+          <nav className="materials-sidebar-nav">
+            {CATEGORIES.map((category) => (
+              <button
+                type="button"
+                key={category}
+                className={`materials-sidebar-category ${activeTab === category ? 'active' : ''}`}
+                aria-current={activeTab === category ? 'page' : undefined}
+                onClick={() => handleCategoryChange(category)}
+              >
+                {category === 'all' ? '전체 자재' : category}
+              </button>
+            ))}
+          </nav>
+        </aside>
         <main className="materials-content full">
           
           {/* ✅ Section A. Sticky Area (자재찾기 제목 ~ 카테고리/브랜드/형태분류 - PC Sticky) */}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { supabase } from '../../lib/supabaseClient';
 import { ShoppingCart } from 'lucide-react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useEstimateCart } from '../../contexts/EstimateCartContext';
@@ -22,6 +23,8 @@ const isDirectPricingCategory = (product) => {
     return isKccDecotileProduct(product);
 };
 
+// Cache only verified published examples matched by product ID. No generic/incorrect room imagery.
+const constructionPreviewCache = new Map();
 const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -36,6 +39,42 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     const hidePublicPrice = hidePrice || (!isKccDeco && !isPrivilegedViewer);
     
     const [qty, setQty] = useState(1);
+    const [previewUrl, setPreviewUrl] = useState(null);
+    const [previewReady, setPreviewReady] = useState(false);
+    const [previewHovered, setPreviewHovered] = useState(false);
+    const previewRequestRef = React.useRef(null);
+    const materialId = String(material?.id || '');
+    React.useEffect(() => {
+        setPreviewUrl(constructionPreviewCache.get(materialId) || null);
+        setPreviewReady(false);
+        setPreviewHovered(false);
+    }, [materialId]);
+    const loadConstructionPreview = async () => {
+        if (!materialId || !supabase) return;
+        if (constructionPreviewCache.has(materialId)) {
+            setPreviewUrl(constructionPreviewCache.get(materialId));
+            return;
+        }
+        if (previewRequestRef.current === materialId) return;
+        previewRequestRef.current = materialId;
+        try {
+            const { data, error } = await supabase
+                .from('construction_cases')
+                .select('main_image_url')
+                .eq('product_id', materialId)
+                .eq('is_published', true)
+                .not('main_image_url', 'is', null)
+                .limit(1);
+            if (error) return;
+            const url = data?.[0]?.main_image_url || null;
+            constructionPreviewCache.set(materialId, url);
+            setPreviewUrl(url);
+        } catch {
+            // Hover preview is optional; never interrupt product browsing.
+        } finally {
+            previewRequestRef.current = null;
+        }
+    };
 
     const meta = useMemo(() => {
         const codeKey = (material?.code || material?.product_code || '').trim().toUpperCase();
@@ -264,8 +303,8 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
         <div 
             className="material-card" 
             onClick={(e) => handleGoDetail(e)}
-            onMouseEnter={handlePrefetch}
-            onMouseLeave={handleCancelPrefetch}
+            onMouseEnter={() => { handlePrefetch(); setPreviewHovered(true); void loadConstructionPreview(); }}
+            onMouseLeave={() => { handleCancelPrefetch(); setPreviewHovered(false); }}
             onFocus={handlePrefetch}
         >
             <Link 
@@ -283,6 +322,17 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
                     fit={material.category === "부자재" ? "contain" : "cover"}
                     priority={priority}
                 />
+                {previewUrl && (
+                    <img
+                        src={previewUrl}
+                        alt={`${displayName || material.code} 실제 시공사례`}
+                        className={`material-construction-preview ${previewHovered && previewReady ? 'is-visible' : ''}`}
+                        loading="lazy"
+                        decoding="async"
+                        onLoad={() => setPreviewReady(true)}
+                        onError={() => { setPreviewUrl(null); setPreviewReady(false); }}
+                    />
+                )}
                 {material.isNew && <span className="badge-new">NEW</span>}
                 {isSoldOut && <span className="badge-sold-out-card">일시 품절</span>}
             </Link>
