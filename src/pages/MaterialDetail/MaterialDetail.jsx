@@ -3107,11 +3107,27 @@ export default function MaterialDetail() {
 
               {/* 전체 자재 카테고리 공통 쇼핑몰형 상세 이미지 (갤러리에 없는 추가 상세 설명 이미지만 표시) */}
               {!isKccTrendy && !isDongshinDeco && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
-                <ProductDetailImages 
-                  images={supplementaryDetailImages} 
-                  productName={displayName || item.name} 
-                  sectionTitle="제품 상세 이미지"
-                />
+                <>
+                  <ProductDetailImages 
+                    images={supplementaryDetailImages.length > 0 ? supplementaryDetailImages : (item.detailImages || [])} 
+                    productName={displayName || item.name} 
+                    sectionTitle="제품 상세 이미지"
+                  />
+                  {Array.isArray(item.descriptionImages) && item.descriptionImages.length > 0 && (
+                    <ProductDetailImages
+                      images={item.descriptionImages}
+                      productName={displayName || item.name}
+                      sectionTitle="제품 상세 설명 및 규격"
+                    />
+                  )}
+                  {Array.isArray(item.cautionImages) && item.cautionImages.length > 0 && (
+                    <ProductDetailImages
+                      images={item.cautionImages}
+                      productName={displayName || item.name}
+                      sectionTitle="시공 및 취급 주의사항"
+                    />
+                  )}
+                </>
               )}
 
               {/* Show actual published installations for this exact material first. */}

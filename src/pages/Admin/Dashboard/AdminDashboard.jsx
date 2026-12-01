@@ -318,6 +318,12 @@ export default function AdminDashboard() {
             <div className="card-desc">전체 자재 DB 규격, 단가, 브랜드, 카테고리 관리</div>
           </button>
 
+          <button className="dashboard-card" onClick={() => navigate('/admin/catalog-ingest')}>
+            <FileText size={32} className="card-icon text-emerald" />
+            <div className="card-title">카탈로그 자동등록</div>
+            <div className="card-desc">PDF·ZIP 직접 업로드(TUS), 자동 분석·미리보기·승인 및 샘플북 등록</div>
+          </button>
+
           <button className="dashboard-card" onClick={() => navigate('/admin/inquiries')}>
             <MessageSquare size={32} className="card-icon text-orange" />
             <div className="card-title">견적문의 관리</div>

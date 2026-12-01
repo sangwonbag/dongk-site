@@ -116,15 +116,16 @@ export const getSampleBookTarget = (book) => {
         };
     }
 
-    // 1. 검증된 제조사 공식 E-카탈로그
+    // 1. 검증된 제조사 공식 E-카탈로그 또는 공식 PDF
     if (book.catalogStatus === 'verified' && book.catalogUrl) {
+        const isPdf = book.catalogType === 'pdf' || String(book.catalogUrl).toLowerCase().endsWith('.pdf');
         return {
             isVerified: true,
             status: 'verified',
             url: book.catalogUrl,
-            type: book.catalogType || 'external_viewer',
+            type: book.catalogType || (isPdf ? 'pdf' : 'external_viewer'),
             provider: book.catalogProvider || book.brand,
-            buttonText: '공식 카탈로그 보기 ↗',
+            buttonText: isPdf ? 'PDF 카탈로그 보기 ↗' : '공식 카탈로그 보기 ↗',
             reason: null
         };
     }

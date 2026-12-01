@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { sampleBooks } from "../../data/samplebooks.db";
+import { supabase } from "../../lib/supabaseClient";
 import { BRANDS_BY_CATEGORY } from "../../data/categoryMap";
 import { getComputedBrand } from "../../utils/brandUtils";
 import { getSampleBookTarget, openCatalogWindow } from "../../utils/samplebookResolver";
@@ -35,15 +36,62 @@ export default function SampleBooks() {
   const [selectedMaterialType, setSelectedMaterialType] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState(null);
+  const [dynamicBooks, setDynamicBooks] = useState([]);
+
+  // 자동등록된 Supabase catalog_samplebooks 로드 및 병합
+  useEffect(() => {
+    let active = true;
+    async function loadDynamicSamplebooks() {
+      if (!supabase) return;
+      try {
+        const { data, error } = await supabase
+          .from("catalog_samplebooks")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!active || error || !Array.isArray(data)) return;
+        const mapped = data.map((row) => ({
+          id: row.slug || row.id,
+          title: row.title,
+          brand: row.brand,
+          category: row.category || "데코타일",
+          cover: row.cover_url || null,
+          pdf: row.pdf_url || null,
+          catalogUrl: row.pdf_url || null,
+          catalogType: row.pdf_url ? "pdf" : "none",
+          catalogProvider: row.brand,
+          catalogStatus: row.pdf_url ? "verified" : "unverified",
+          description: `${row.brand || ""} ${row.series || row.title || ""} 공식 카탈로그`.trim(),
+          isRecommended: false,
+        }));
+        setDynamicBooks(mapped);
+      } catch {
+        // catalog_samplebooks 미생성 환경에서도 정적 샘플북 정상 유지
+      }
+    }
+    loadDynamicSamplebooks();
+    return () => { active = false; };
+  }, []);
+
+  const allSampleBooks = useMemo(() => {
+    if (!dynamicBooks.length) return sampleBooks;
+    const byId = new Map(sampleBooks.map((b) => [b.id, b]));
+    for (const dbBook of dynamicBooks) {
+      const existing = byId.get(dbBook.id);
+      if (!existing || (dbBook.catalogStatus === "verified" && existing.catalogStatus !== "verified")) {
+        byId.set(dbBook.id, { ...(existing || {}), ...dbBook });
+      }
+    }
+    return Array.from(byId.values());
+  }, [dynamicBooks]);
 
   useEffect(() => {
     // Check for deep-linked book
     const bookId = query.get("bookId");
     if (bookId) {
-      const book = sampleBooks.find(b => b.id === bookId);
+      const book = allSampleBooks.find(b => b.id === bookId);
       if (book) setSelectedBook(book);
     }
-  }, [query]);
+  }, [query, allSampleBooks]);
 
   // 카테고리 이동 시 브랜드/재질 필터 초기화
   useEffect(() => {
@@ -94,7 +142,7 @@ export default function SampleBooks() {
       });
     };
 
-    return sampleBooks.filter(sb => {
+    return allSampleBooks.filter(sb => {
       let sbComputedBrand = getComputedBrand(sb);
 
       // KCC 러버타일 샘플북 비노출 처리
@@ -132,7 +180,7 @@ export default function SampleBooks() {
       } else {
         if (queryTerm) {
           // 특정 탭에서 검색 시 해당 탭 내 결과가 있으면 탭 우선, 없으면 전 카테고리 결과 지원
-          const hasMatchesInActiveTab = sampleBooks.some(item => 
+          const hasMatchesInActiveTab = allSampleBooks.some(item => 
             item.category === activeTab && matchesSearch(item)
           );
           categoryOk = hasMatchesInActiveTab ? sb.category === activeTab : true;
@@ -159,7 +207,7 @@ export default function SampleBooks() {
           brandOk = brandMatches;
         } else if (queryTerm) {
           // 검색어가 있는 경우 선택된 브랜드 내 일치 항목 유무 확인
-          const hasMatchesInBrand = sampleBooks.some(item => 
+          const hasMatchesInBrand = allSampleBooks.some(item => 
             (getComputedBrand(item) === selectedBrand || item.brand === selectedBrand) && matchesSearch(item)
           );
           brandOk = hasMatchesInBrand ? brandMatches : true;
@@ -182,7 +230,7 @@ export default function SampleBooks() {
 
       return categoryOk && brandOk && materialOk;
     });
-  }, [activeTab, selectedBrand, selectedMaterialType, searchQuery]);
+  }, [allSampleBooks, activeTab, selectedBrand, selectedMaterialType, searchQuery]);
 
   /** ✅ 최종 정렬: 카테고리별 우선순위 반영 (데코타일: KCC 트랜디->프로->센스레이 / 장판: LX->KCC->현대) */
   const sortedSampleBooks = useMemo(() => {

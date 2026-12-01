@@ -122,6 +122,10 @@ export function getDisplayBrandName(brandOrItem, category = '') {
     return 'LX하우시스';
   }
   if (norm === '우성' || norm === '유성') {
+  if (rawBrand.includes('유성')) {
+    return '유성';
+  }
+  if (norm === '우성') {
     return '우성';
   }
   if (norm === '이건' || norm === '이건마루') {

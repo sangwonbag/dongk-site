@@ -24,7 +24,29 @@ async function getLocalMaterials() {
   if (localMaterialsCache) return localMaterialsCache;
   try {
     const mod = await import('../data/materials.db.js');
-    localMaterialsCache = mod.materials || [];
+    const baseMaterials = mod.materials || [];
+    let extraCatalogMaterials = [];
+    try {
+      const fineoMod = await import('../data/fineoUniqueMaterials.generated.js');
+      extraCatalogMaterials = fineoMod.fineoUniqueMaterials || [];
+    } catch {
+      // optional generated catalog
+    }
+    const baseKeys = new Set(
+      baseMaterials.flatMap((m) => [
+        String(m.id || '').toUpperCase(),
+        String(m.code || '').toUpperCase(),
+        String(m.slug || '').toUpperCase(),
+      ]).filter(Boolean)
+    );
+    localMaterialsCache = [
+      ...baseMaterials,
+      ...extraCatalogMaterials.filter((m) => {
+        const idKey = String(m.id || '').toUpperCase();
+        const codeKey = String(m.code || '').toUpperCase();
+        return !baseKeys.has(idKey) && !baseKeys.has(codeKey);
+      }),
+    ];
     localMaterialsMap = new Map();
     for (const m of localMaterialsCache) {
       const k = getMaterialMatchKey(m);
@@ -663,6 +685,11 @@ async function getMappedLocalMaterials() {
     if (m.hasEir !== undefined) mapped.hasEir = m.hasEir;
     if (m.isPriceInquiry !== undefined) mapped.isPriceInquiry = m.isPriceInquiry;
     if (m.subLine) mapped.subLine = m.subLine;
+    if (m.slug) mapped.slug = m.slug;
+    if (m.price_status) mapped.price_status = m.price_status;
+    if (m.detailImages) mapped.detailImages = m.detailImages;
+    if (m.descriptionImages) mapped.descriptionImages = m.descriptionImages;
+    if (m.cautionImages) mapped.cautionImages = m.cautionImages;
     if (m.cautions) mapped.cautions = m.cautions;
     if (m.structure) mapped.structure = m.structure;
     if (m.keywords) mapped.keywords = m.keywords;

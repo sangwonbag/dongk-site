@@ -43,6 +43,7 @@ const AdminConstructionCases = React.lazy(() => import("../pages/AdminConstructi
 const AdminMaterials = React.lazy(() => import("../pages/AdminMaterials/AdminMaterials"));
 const AdminProducts = React.lazy(() => import("../pages/AdminProducts/AdminProducts"));
 const AdminOrders = React.lazy(() => import("../pages/Admin/Orders/AdminOrders"));
+const AdminCatalogIngest = React.lazy(() => import("../pages/Admin/CatalogIngest/AdminCatalogIngest"));
 
 // Global Components
 import IntroSplash from "../components/layout/IntroSplash";
@@ -149,6 +150,7 @@ export default function App() {
             {/* Placeholder for products and materials */}
             <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
             <Route path="/admin/materials" element={<AdminRoute><AdminMaterials /></AdminRoute>} />
+            <Route path="/admin/catalog-ingest" element={<AdminRoute><AdminCatalogIngest /></AdminRoute>} />
             
             {/* Actual Ordering Routes */}
             <Route path="/checkout" element={<Checkout />} />
