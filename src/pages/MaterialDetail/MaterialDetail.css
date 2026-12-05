@@ -290,6 +290,10 @@
   gap: 4px;
 }
 
+.tech-spec-item--shipping {
+  grid-column: 1 / -1;
+}
+
 .tech-label {
   font-size: 11px;
   color: var(--text-light);
