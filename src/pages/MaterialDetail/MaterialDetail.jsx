@@ -2257,10 +2257,11 @@ export default function MaterialDetail() {
                     </span>
                   </div>
                 )}
-                <div className="tech-spec-item">
+                <div className="tech-spec-item tech-spec-item--shipping">
                   <span className="tech-label">배송 조건</span>
+                  <span className="tech-value">대신화물·경동화물·택배·퀵 서비스 배송비는 기본 착불입니다.</span>
                   <span className="tech-value">
-                    {isDecoTile(item) ? "50평 이상 주문 시 무료배송" : (item.category === '장판' ? "m 단위 절단 배송" : "화물/택배 배송")}
+                    {isDecoTile(item) ? "동일 브랜드 데코타일 50평 이상 주문 시 무료배송" : (item.category === '장판' ? "m 단위 절단 배송" : "화물/택배 배송")}
                   </span>
                 </div>
               </div>
