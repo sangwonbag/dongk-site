@@ -2257,9 +2257,8 @@ export default function MaterialDetail() {
                     </span>
                   </div>
                 )}
-                <div className="tech-spec-item tech-spec-item--shipping">
+                <div className="tech-spec-item">
                   <span className="tech-label">배송 조건</span>
-                  <span className="tech-value">대신화물·경동화물·택배·퀵 서비스 배송비는 기본 착불입니다.</span>
                   <span className="tech-value">
                     {isDecoTile(item) ? "동일 브랜드 데코타일 50평 이상 주문 시 무료배송" : (item.category === '장판' ? "m 단위 절단 배송" : "화물/택배 배송")}
                   </span>
@@ -2642,6 +2641,12 @@ export default function MaterialDetail() {
             
             {/* Left Content Area (Features, Guidelines, Space examples) */}
             <div className="showroom-detailed-content">
+              <section className="detail-doc-section detail-shipping-notice" aria-labelledby="detail-shipping-heading">
+                <h2 id="detail-shipping-heading" className="detail-shipping-notice-title">배송비는 기본 착불입니다</h2>
+                <p className="detail-shipping-notice-methods">대신화물 · 경동화물 · 택배 · 퀵 서비스</p>
+                {isDecoTile(item) && <p className="detail-shipping-notice-free">{DECOTILE_NOTICE_TEXT}</p>}
+              </section>
+
               {isKccTrendy ? (
                 <>
                   {/* B. 제품 상세 규격 */}
