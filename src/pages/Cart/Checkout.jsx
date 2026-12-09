@@ -10,8 +10,15 @@ import { OFFICE_ADDRESS, OFFICE_PHONE } from "../../constants/contact";
 import { fetchAllProducts } from "../../utils/supabaseFetcher";
 import { formatFlooringProductName } from "../../utils/brandUtils";
 import { ImagePlaceholder } from "../../components/ui";
-import { getProductPyeong, calculateDecorTilePyeong } from "../../utils/shippingUtils";
-import { isDecoTile } from "../../utils/decotileUtils";
+import {
+  calculateDecorTilePyeong,
+  getShippingQuote,
+  getShippingOrderFields,
+  resolveDeliveryPreference,
+  DELIVERY_PREFERENCE_STORAGE_KEY,
+  SHIPPING_COD_NOTICE_TEXT
+} from "../../utils/shippingUtils.js";
+import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES } from "../../utils/decotileUtils.js";
 import { 
   isAccessoryItem, 
   isMaterialItem, 
@@ -91,8 +98,11 @@ export default function Checkout() {
   const [accessoryQuantities, setAccessoryQuantities] = useState({});
   
   // sessionStorage-backed states for persistence on refresh
-  const [deliveryMethod, setDeliveryMethod] = useState(() => {
-    return sessionStorage.getItem("checkout_delivery_method") || "cargo";
+  const [preferredDeliveryMethod, setDeliveryMethod] = useState(() => {
+    return resolveDeliveryPreference(
+      sessionStorage.getItem(DELIVERY_PREFERENCE_STORAGE_KEY),
+      sessionStorage.getItem("checkout_delivery_method")
+    );
   });
   const [freightBranch, setFreightBranch] = useState(() => {
     const saved = sessionStorage.getItem("checkout_freight_branch");
@@ -106,10 +116,6 @@ export default function Checkout() {
       return { name: "", address: "", phone: "" };
     }
   });
-  const isFreightDelivery = deliveryMethod === "cargo" || deliveryMethod === "kyungdong";
-  const freightCarrierLabel = deliveryMethod === "kyungdong" ? "경동화물" : "대신화물";
-  const selectedFreightBranch = deliveryMethod === "kyungdong" ? kyungdongBranch : freightBranch;
-  const updateSelectedFreightBranch = deliveryMethod === "kyungdong" ? setKyungdongBranch : setFreightBranch;
 
   const [customAccessories, setCustomAccessories] = useState(() => {
     const saved = sessionStorage.getItem("checkout_custom_accessories");
@@ -121,8 +127,8 @@ export default function Checkout() {
 
   // Sync sessionStorage whenever state changes
   useEffect(() => {
-    sessionStorage.setItem("checkout_delivery_method", deliveryMethod);
-  }, [deliveryMethod]);
+    sessionStorage.setItem(DELIVERY_PREFERENCE_STORAGE_KEY, preferredDeliveryMethod);
+  }, [preferredDeliveryMethod]);
 
   useEffect(() => {
     sessionStorage.setItem("checkout_freight_branch", JSON.stringify(freightBranch));
@@ -170,29 +176,19 @@ export default function Checkout() {
     return calculateDecorTilePyeong(materialItems);
   }, [materialItems]);
 
-  const decotilePyeong = materialPyeongSum;
-  const freeShippingInfo = useMemo(() => {
-    return {
-      eligible: decotilePyeong >= 50,
-      eligibleBrand: "데코타일",
-      eligibleArea: decotilePyeong
-    };
-  }, [decotilePyeong]);
-
-  // 무료배송 자격 변경 시 자동 배송 방식 전환
-  useEffect(() => {
-    if (freeShippingInfo.eligible) {
-      // If free shipping eligible, set to free shipping if not already set to custom options
-      const current = sessionStorage.getItem("checkout_delivery_method");
-      if (!current || current === "cargo") {
-        setDeliveryMethod("free_shipping");
-      }
-    } else {
-      if (deliveryMethod === "free_shipping") {
-        setDeliveryMethod("cargo");
-      }
-    }
-  }, [freeShippingInfo.eligible, deliveryMethod]);
+  // Keep an explicit customer choice; derive a valid method for this order on every render.
+  // The full checkoutItems array also handles direct orders without borrowing the global cart.
+  const shippingQuote = useMemo(
+    () => getShippingQuote(checkoutItems, preferredDeliveryMethod),
+    [checkoutItems, preferredDeliveryMethod]
+  );
+  const defaultShippingQuote = useMemo(() => getShippingQuote(checkoutItems), [checkoutItems]);
+  const freightGroups = shippingQuote.groups.filter(group => group.method === "cargo" || group.method === "kyungdong");
+  const isFreightDelivery = freightGroups.length > 0;
+  const isKyungdongDelivery = freightGroups.some(group => group.method === "kyungdong");
+  const freightCarrierLabel = isKyungdongDelivery ? "경동화물" : "대신화물";
+  const selectedFreightBranch = isKyungdongDelivery ? kyungdongBranch : freightBranch;
+  const updateSelectedFreightBranch = isKyungdongDelivery ? setKyungdongBranch : setFreightBranch;
 
   // 2. 부자재 목록 및 동적 매칭 유틸리티
   const allAccessories = useMemo(() => {
@@ -570,6 +566,9 @@ export default function Checkout() {
       return;
     }
 
+    // Re-evaluate the actual order immediately before submission, including restored sessions.
+    const orderShippingFields = getShippingOrderFields(checkoutItems, preferredDeliveryMethod);
+
     isSubmittingRef.current = true;
     sessionStorage.setItem("order_submitting_lock", Date.now().toString());
     setLoading(true);
@@ -585,29 +584,6 @@ export default function Checkout() {
     }, 15000);
 
     try {
-      // Calculate delivery labels and metadata
-      let deliveryLabel = "대신화물 지점 배송";
-      let deliveryFee = "별도 안내";
-      let deliveryFeeStatus = "unconfirmed";
-
-      if (deliveryMethod === "free_shipping") {
-        deliveryLabel = "무료배송";
-        deliveryFee = "0원";
-        deliveryFeeStatus = "free";
-      } else if (deliveryMethod === "kyungdong") {
-        deliveryLabel = "경동화물 지점 배송";
-        deliveryFee = "착불 (별도 안내)";
-        deliveryFeeStatus = "cod";
-      } else if (deliveryMethod === "quick") {
-        deliveryLabel = "퀵 배송";
-        deliveryFee = "착불 (거리비례)";
-        deliveryFeeStatus = "cod";
-      } else if (deliveryMethod === "pickup") {
-        deliveryLabel = "직접 수령";
-        deliveryFee = "0원";
-        deliveryFeeStatus = "free";
-      }
-
       // Check accessory recommendation shown/skipped
       const hasDeco = checkoutItems.some(item => item.category === "데코타일");
       const hasJangpan = checkoutItems.some(item => item.category === "장판");
@@ -630,26 +606,15 @@ export default function Checkout() {
         ...customer,
         memo: finalMemo,
         
-        // Shipping fields
-        delivery_method: deliveryMethod,
-        delivery_method_label: deliveryLabel,
-        delivery_fee: deliveryFee,
-        delivery_fee_status: deliveryFeeStatus,
+        // Every brand keeps its own shipment and fee decision.
+        shipping_preference: preferredDeliveryMethod,
+        ...orderShippingFields,
         shipping_address: `${customer.address} ${customer.address_detail || ""}`.trim(),
         
         // Freight branch details
         freight_branch_name: isFreightDelivery ? (selectedFreightBranch.name || null) : null,
         freight_branch_address: isFreightDelivery ? (selectedFreightBranch.address || null) : null,
         freight_branch_phone: isFreightDelivery ? (selectedFreightBranch.phone || null) : null,
-
-        // Free shipping details
-        free_shipping_eligible: freeShippingInfo.eligible,
-        free_shipping_brand: freeShippingInfo.eligibleBrand || null,
-        free_shipping_area: freeShippingInfo.eligibleArea || 0,
-
-        // Quick / Pickup flags
-        quick_delivery_requested: deliveryMethod === "quick",
-        office_pickup_requested: deliveryMethod === "pickup",
 
         // Accessory flags
         accessory_recommendation_shown: accShown,
@@ -680,6 +645,7 @@ export default function Checkout() {
       }
 
       // Clear session storage values
+      sessionStorage.removeItem(DELIVERY_PREFERENCE_STORAGE_KEY);
       sessionStorage.removeItem("checkout_delivery_method");
       sessionStorage.removeItem("checkout_freight_branch");
       sessionStorage.removeItem("checkout_kyungdong_branch");
@@ -1260,62 +1226,53 @@ export default function Checkout() {
             {/* [단계 4] 배송 방식 선택 */}
             <div className="checkout-card">
               <h3>4. 배송 방식 선택</h3>
+              <p className="delivery-status-note">{SHIPPING_COD_NOTICE_TEXT}</p>
               <div className="delivery-methods-grid">
                 
-                {/* 무료배송 카드 */}
-                <div 
-                  className={`delivery-method-card ${deliveryMethod === "free_shipping" ? "active" : ""} ${!freeShippingInfo.eligible ? "disabled" : ""}`}
-                  onClick={() => freeShippingInfo.eligible && setDeliveryMethod("free_shipping")}
+                {/* 브랜드별로 무료/착불을 독립 적용하는 기본 배송 */}
+                <div
+                  className={`delivery-method-card ${preferredDeliveryMethod === "auto" ? "active" : ""}`}
+                  onClick={() => setDeliveryMethod("auto")}
                 >
                   <div className="delivery-card-header">
-                    <input 
-                      type="radio" 
-                      name="delivery_method_select" 
-                      checked={deliveryMethod === "free_shipping"}
-                      disabled={!freeShippingInfo.eligible}
-                      onChange={() => freeShippingInfo.eligible && setDeliveryMethod("free_shipping")}
+                    <input
+                      type="radio"
+                      name="delivery_method_select"
+                      checked={preferredDeliveryMethod === "auto"}
+                      onChange={() => setDeliveryMethod("auto")}
                     />
-                    <strong>무료배송 (현장 배송)</strong>
+                    <strong>브랜드별 기본배송</strong>
                   </div>
                   <div className="delivery-card-body">
-                    <div className="delivery-card-desc">데코타일 50평 이상 주문 시 배송지 주소로 직접 배송됩니다.</div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">수령 방식:</span>
-                      <span className="info-val">입력하신 배송지에서 직접 수령</span>
-                    </div>
+                    <div className="delivery-card-desc">{DECOTILE_NOTICE_TEXT}</div>
+                    <p className="delivery-status-note">같은 브랜드 상품만 함께 배송됩니다. 조건을 충족한 브랜드는 무료배송, 나머지 브랜드는 대신화물 착불로 각각 배송됩니다.</p>
                     <div className="delivery-info-item">
                       <span className="info-label">배송비:</span>
-                      <span className="info-val text-free">0원 (무료)</span>
+                      <span className="info-val">{defaultShippingQuote.feeLabel}</span>
                     </div>
-                    {freeShippingInfo.eligible ? (
-                      <div className="free-shipping-badge-box">
-                        <span className="badge-title">무료배송 적용</span>
-                        <span className="badge-text">데코타일 합계 {freeShippingInfo.eligibleArea}박스 ({freeShippingInfo.eligibleArea}평)</span>
-                        <span className="badge-text text-address">배송지: {customer.address ? `${customer.address} ${customer.address_detail || ""}`.trim() : "배송지 주소 미입력"}</span>
-                      </div>
-                    ) : (
-                      <span className="delivery-disabled-reason">
-                        {checkoutItems.some(item => isDecoTile(item)) ? (
-                          `* 선택 불가 (데코타일 50평 미만, 무료배송까지 ${50 - decotilePyeong}박스 남음)`
-                        ) : (
-                          "* 선택 불가 (데코타일 50평 이상 주문 시 적용)"
+                    {defaultShippingQuote.groups.map(group => (
+                      <div key={group.id} className="delivery-status-note">
+                        <strong>{group.brandLabel}</strong>
+                        {group.decotileBoxes > 0 && <span> · 데코타일 {group.decotileBoxes}평</span>}
+                        <div>{group.methodLabel} · {group.feeLabel}</div>
+                        {!group.eligible && group.brand && group.decotileBoxes > 0 && (
+                          <div>{Math.max(0, DECOTILE_FREE_SHIPPING_BOXES - group.decotileBoxes)}박스 추가 시 이 브랜드 배송 무료</div>
                         )}
-                      </span>
-                    )}
-
+                      </div>
+                    ))}
                   </div>
                 </div>
 
                 {/* 대신화물 배송 카드 */}
                 <div 
-                  className={`delivery-method-card ${deliveryMethod === "cargo" ? "active" : ""}`}
+                  className={`delivery-method-card ${preferredDeliveryMethod === "cargo" ? "active" : ""}`}
                   onClick={() => setDeliveryMethod("cargo")}
                 >
                   <div className="delivery-card-header">
                     <input 
                       type="radio" 
                       name="delivery_method_select" 
-                      checked={deliveryMethod === "cargo"}
+                      checked={preferredDeliveryMethod === "cargo"}
                       onChange={() => setDeliveryMethod("cargo")}
                     />
                     <strong>대신화물 지점 배송</strong>
@@ -1328,36 +1285,36 @@ export default function Checkout() {
                     </div>
                     <div className="delivery-info-item">
                       <span className="info-label">배송비:</span>
-                      <span className="info-val text-warning">화물 비용 착불 (별도 안내)</span>
+                      <span className="info-val text-warning">{getShippingQuote(checkoutItems, "cargo").feeLabel}</span>
                     </div>
                     <span className="delivery-status-note">* 주문 확인 후 주소와 가장 가까운 지점으로 발송됩니다.</span>
                   </div>
                 </div>
 
                 {/* 경동화물 배송 카드 */}
-                <div className={`delivery-method-card ${deliveryMethod === "kyungdong" ? "active" : ""}`} onClick={() => setDeliveryMethod("kyungdong")}>
+                <div className={`delivery-method-card ${preferredDeliveryMethod === "kyungdong" ? "active" : ""}`} onClick={() => setDeliveryMethod("kyungdong")}>
                   <div className="delivery-card-header">
-                    <input type="radio" name="delivery_method_select" checked={deliveryMethod === "kyungdong"} onChange={() => setDeliveryMethod("kyungdong")} />
+                    <input type="radio" name="delivery_method_select" checked={preferredDeliveryMethod === "kyungdong"} onChange={() => setDeliveryMethod("kyungdong")} />
                     <strong>경동화물 지점 배송</strong>
                   </div>
                   <div className="delivery-card-body">
                     <div className="delivery-card-desc">인근 경동화물 영업소에서 직접 수령합니다.</div>
                     <div className="delivery-info-item"><span className="info-label">수령 방식:</span><span className="info-val">경동화물 지점 직접 내방 수령</span></div>
-                    <div className="delivery-info-item"><span className="info-label">배송비:</span><span className="info-val text-warning">화물 비용 착불 (별도 안내)</span></div>
+                    <div className="delivery-info-item"><span className="info-label">배송비:</span><span className="info-val text-warning">{getShippingQuote(checkoutItems, "kyungdong").feeLabel}</span></div>
                     <span className="delivery-status-note">* 주문 확인 후 수령 지점과 운임을 안내드립니다.</span>
                   </div>
                 </div>
 
                 {/* 퀵 배송 카드 */}
                 <div 
-                  className={`delivery-method-card ${deliveryMethod === "quick" ? "active" : ""}`}
+                  className={`delivery-method-card ${preferredDeliveryMethod === "quick" ? "active" : ""}`}
                   onClick={() => setDeliveryMethod("quick")}
                 >
                   <div className="delivery-card-header">
                     <input 
                       type="radio" 
                       name="delivery_method_select" 
-                      checked={deliveryMethod === "quick"}
+                      checked={preferredDeliveryMethod === "quick"}
                       onChange={() => setDeliveryMethod("quick")}
                     />
                     <strong>퀵 배송 (용달 화물)</strong>
@@ -1370,7 +1327,7 @@ export default function Checkout() {
                     </div>
                     <div className="delivery-info-item">
                       <span className="info-label">배송비:</span>
-                      <span className="info-val text-warning">운임비 착불 (배송 거리 및 차종에 따라 책정)</span>
+                      <span className="info-val text-warning">{getShippingQuote(checkoutItems, "quick").feeLabel}</span>
                     </div>
                     <span className="delivery-status-note">* 당일 발송 여부는 주문 확인 후 해피콜로 안내드립니다.</span>
                   </div>
@@ -1378,14 +1335,14 @@ export default function Checkout() {
 
                 {/* 직접 수령 카드 */}
                 <div 
-                  className={`delivery-method-card ${deliveryMethod === "pickup" ? "active" : ""}`}
+                  className={`delivery-method-card ${preferredDeliveryMethod === "pickup" ? "active" : ""}`}
                   onClick={() => setDeliveryMethod("pickup")}
                 >
                   <div className="delivery-card-header">
                     <input 
                       type="radio" 
                       name="delivery_method_select" 
-                      checked={deliveryMethod === "pickup"}
+                      checked={preferredDeliveryMethod === "pickup"}
                       onChange={() => setDeliveryMethod("pickup")}
                     />
                     <strong>사무실 직접 수령</strong>
@@ -1398,7 +1355,7 @@ export default function Checkout() {
                     </div>
                     <div className="delivery-info-item">
                       <span className="info-label">배송비:</span>
-                      <span className="info-val text-free">0원 (없음)</span>
+                      <span className="info-val text-free">{getShippingQuote(checkoutItems, "pickup").feeLabel}</span>
                     </div>
                     <span className="delivery-status-note" style={{ color: 'var(--primary)', fontWeight: '600' }}>* 방문 전 상품 준비 완료 여부 확인이 반드시 필요합니다.</span>
                   </div>
@@ -1409,6 +1366,7 @@ export default function Checkout() {
               {isFreightDelivery && (
                 <div className="freight-branch-selector-box">
                   <label>{freightCarrierLabel} 수령 지점 지정 <span className="opt">(선택)</span></label>
+                  <p className="delivery-status-note">적용 브랜드: {freightGroups.map(group => group.brandLabel).join(" · ")}</p>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input 
                       type="text" 
@@ -1417,7 +1375,7 @@ export default function Checkout() {
                       onChange={(e) => updateSelectedFreightBranch({ name: e.target.value, address: "", phone: "" })}
                       style={{ flex: 1, height: '42px', padding: '0 12px', fontSize: '13.5px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', outline: 'none' }}
                     />
-                    {deliveryMethod === "cargo" ? (<button 
+                    {!isKyungdongDelivery ? (<button
                       type="button" 
                       className="btn-select-branch-trigger"
                       onClick={() => setShowBranchModal(true)}
@@ -1522,10 +1480,17 @@ export default function Checkout() {
 
                 <div className="summary-detail-row shipping-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
                   <span>배송비</span>
-                  <span style={{ color: (deliveryMethod === "free_shipping" || deliveryMethod === "pickup") ? 'var(--success)' : 'var(--danger)', fontWeight: 'bold' }}>
-                    {deliveryMethod === "free_shipping" || deliveryMethod === "pickup" ? "0원 (무료)" : "별도 협의 (화물 착불)"}
+                  <span style={{ color: shippingQuote.feeStatus === "free" ? 'var(--success)' : 'var(--danger)', fontWeight: 'bold' }}>
+                    {shippingQuote.feeLabel}
                   </span>
                 </div>
+                {shippingQuote.groups.map(group => (
+                  <div key={group.id} className="summary-detail-row">
+                    <span>{group.brandLabel}<br /><small>{group.methodLabel}{group.decotileBoxes > 0 ? ` · 데코타일 ${group.decotileBoxes}평` : ""}</small></span>
+                    <span>{group.feeLabel}</span>
+                  </div>
+                ))}
+                {shippingQuote.isSplit && preferredDeliveryMethod !== "pickup" && <p className="delivery-status-note">브랜드별로 각각 출고·배송됩니다. 착불 운임도 브랜드별 배송에 따로 적용됩니다.</p>}
               </div>
 
               <div className="summary-total-section">
@@ -1533,7 +1498,10 @@ export default function Checkout() {
                   <span>최종 주문금액</span>
                   <strong>{calculateTotal().toLocaleString()}원</strong>
                 </div>
-                <p className="vat-notice">* 배송비 및 부가세는 별도로 안내됩니다.</p>
+                <p className="vat-notice">
+                  * 부가세는 별도로 안내됩니다.
+                  {shippingQuote.hasCod && <><br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</>}
+                </p>
               </div>
 
               {/* 결제 수단별 상세 안내 카드박스 */}

@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { getCurrentUser } from '../lib/auth.js';
 import { formatFlooringProductName, getProductUnit } from '../utils/brandUtils.js';
+import { getShippingOrderFields } from '../utils/shippingUtils.js';
+import { packShippingMemo, readShippingMemo, getStoredShippingGroups, getStoredShippingSummary } from '../utils/shippingSnapshot.js';
 
 /**
  * 실제 주문 접수 기능을 담당하는 서비스입니다.
@@ -238,7 +240,19 @@ export const mapOrderToKo = (order) => {
   
   const { cleanText: parsedAdminMemo, tags } = parseAdminMemoTags(order.admin_memo || '');
   let adminMemoText = parsedAdminMemo;
-  let memoText = order.memo || '';
+  let shippingSnapshot = readShippingMemo(order.memo || '');
+  if (!shippingSnapshot.hasSnapshot) {
+    // mapOrderToKo may receive an already mapped order whose internal memo tag
+    // has been removed; preserve the validated group decisions on a second pass.
+    const savedGroups = getStoredShippingGroups(order);
+    if (savedGroups.length > 0) {
+      shippingSnapshot = { ...shippingSnapshot, hasSnapshot: true, valid: true, groups: savedGroups };
+    } else if (order.shipping_snapshot_status === 'invalid' ||
+      (order.shipping_groups != null && (!Array.isArray(order.shipping_groups) || order.shipping_groups.length > 0))) {
+      shippingSnapshot = { ...shippingSnapshot, hasSnapshot: true, valid: false };
+    }
+  }
+  let memoText = shippingSnapshot.cleanMemo;
 
   // Extract from memo fallback if columns are missing
   let delivery_method = order.delivery_method || 'cargo';
@@ -258,7 +272,11 @@ export const mapOrderToKo = (order) => {
   let accessory_recommendation_skipped = order.accessory_recommendation_skipped ?? false;
 
   if (memoText && !order.delivery_method) {
-    const methodMatch = memoText.match(/\[배송방식\]\s*([^\n|]+)\s*\|\s*배송비:\s*([^\n(]+)\s*\(([^)]+)\)/);
+    // New snapshots record the original memo boundary, so customer-written tags
+    // and whitespace cannot be mistaken for the system-generated fallback suffix.
+    const fallbackMemoText = shippingSnapshot.valid && typeof shippingSnapshot.originalMemo === 'string'
+      ? shippingSnapshot.trailingMemo : memoText;
+    const methodMatch = fallbackMemoText.match(/\[배송방식\]\s*([^\n|]+)\s*\|\s*배송비:\s*([^\n(]+)\s*\(([^)]+)\)/);
     if (methodMatch) {
       delivery_method_label = methodMatch[1].trim();
       delivery_fee = methodMatch[2].trim();
@@ -271,14 +289,22 @@ export const mapOrderToKo = (order) => {
       else delivery_method = "cargo";
     }
 
-    const branchMatch = memoText.match(/\[(?:대신|경동)화물지점\]\s*([^\n(]+)\s*\(([^,]+),\s*([^)]+)\)/);
+    const branchMatch = fallbackMemoText.match(/\[(?:대신|경동)화물지점\]\s*([^\n(]+)\s*\(([^\n]*)\)/);
     if (branchMatch) {
-      freight_branch_name = branchMatch[1].trim();
-      freight_branch_address = branchMatch[2].trim();
-      freight_branch_phone = branchMatch[3].trim();
+      const branchName = branchMatch[1].trim();
+      freight_branch_name = branchName === '없음' ? null : branchName;
+      // Current writer uses "address / phone"; older rows used a comma.
+      const detail = branchMatch[2];
+      const slashIndex = detail.lastIndexOf(' / ');
+      const separatorIndex = slashIndex >= 0 ? slashIndex : detail.lastIndexOf(',');
+      const separatorLength = slashIndex >= 0 ? 3 : 1;
+      if (separatorIndex >= 0) {
+        freight_branch_address = detail.slice(0, separatorIndex).trim() || null;
+        freight_branch_phone = detail.slice(separatorIndex + separatorLength).trim() || null;
+      }
     }
 
-    const freeMatch = memoText.match(/\[무료배송여부\]\s*([^\n(]+)\s*\(적용브랜드:\s*([^,]+),\s*합계평수:\s*([^평]+)평\)/);
+    const freeMatch = fallbackMemoText.match(/\[무료배송여부\]\s*([^\n(]+)\s*\(적용브랜드:\s*([^,]+),\s*합계평수:\s*([^평]+)평\)/);
     if (freeMatch) {
       free_shipping_eligible = freeMatch[1].trim() === '대상';
       free_shipping_brand = freeMatch[2].trim();
@@ -286,7 +312,7 @@ export const mapOrderToKo = (order) => {
       free_shipping_area = parseFloat(freeMatch[3]) || 0;
     }
 
-    const accessoryMatch = memoText.match(/\[부자재안내\]\s*노출여부:\s*([^,]+),\s*건너뜀여부:\s*(.*)$/m);
+    const accessoryMatch = fallbackMemoText.match(/\[부자재안내\]\s*노출여부:\s*([^,]+),\s*건너뜀여부:\s*(.*)$/m);
     if (accessoryMatch) {
       accessory_recommendation_shown = accessoryMatch[1].trim() === '노출됨';
       accessory_recommendation_skipped = accessoryMatch[2].trim() === '건너뜀';
@@ -296,12 +322,47 @@ export const mapOrderToKo = (order) => {
     if (delivery_method === "pickup") office_pickup_requested = true;
 
     // Clean memo text from the fallback tags for cleaner display
-    memoText = memoText
-      .replace(/\[배송방식\].*$/m, "")
-      .replace(/\[(?:대신|경동)화물지점\].*$/m, "")
-      .replace(/\[무료배송여부\].*$/m, "")
-      .replace(/\[부자재안내\].*$/m, "")
-      .trim();
+    if (shippingSnapshot.valid && typeof shippingSnapshot.originalMemo === 'string') {
+      const remainingSuffix = fallbackMemoText
+        .replace(/(?:\r?\n|^)\[배송방식\][^\r\n]*/gm, "")
+        .replace(/(?:\r?\n|^)\[(?:대신|경동)화물지점\][^\r\n]*/gm, "")
+        .replace(/(?:\r?\n|^)\[무료배송여부\][^\r\n]*/gm, "")
+        .replace(/(?:\r?\n|^)\[부자재안내\][^\r\n]*/gm, "");
+      memoText = shippingSnapshot.originalMemo + remainingSuffix;
+    } else {
+      memoText = memoText
+        .replace(/\[배송방식\].*$/m, "")
+        .replace(/\[(?:대신|경동)화물지점\].*$/m, "")
+        .replace(/\[무료배송여부\].*$/m, "")
+        .replace(/\[부자재안내\].*$/m, "")
+        .trim();
+    }
+  }
+
+  // Stored group decisions are authoritative for both modern and legacy schemas.
+  // Unknown/corrupt metadata must not fall back to an inaccurate all-free scalar.
+  if (shippingSnapshot.hasSnapshot) {
+    if (shippingSnapshot.valid) {
+      const savedGroups = shippingSnapshot.groups;
+      const summary = getStoredShippingSummary({ shipping_groups: savedGroups });
+      delivery_method = summary.method === 'split' ? 'cargo' : summary.method;
+      delivery_method_label = summary.methodLabel;
+      delivery_fee_status = summary.hasCod ? 'cod' : 'free';
+      delivery_fee = summary.feeStatus === 'partial_cod' ? '일부 착불' : summary.hasCod ? '착불' : '0원';
+      free_shipping_eligible = savedGroups.every(group => group.eligible);
+      free_shipping_brand = savedGroups.length === 1 && savedGroups[0].eligible ? savedGroups[0].brand : null;
+      free_shipping_area = savedGroups.length === 1 && savedGroups[0].eligible ? savedGroups[0].decotileBoxes : 0;
+      quick_delivery_requested = savedGroups.some(group => group.method === 'quick');
+      office_pickup_requested = savedGroups.every(group => group.method === 'pickup');
+    } else {
+      delivery_method = 'cargo';
+      delivery_method_label = '브랜드별 배송 확인 필요';
+      delivery_fee = '배송비 확인 필요';
+      delivery_fee_status = 'unconfirmed';
+      free_shipping_eligible = false;
+      free_shipping_brand = null;
+      free_shipping_area = 0;
+    }
   }
 
   // 만약 admin_memo 컬럼이 없어서 memo에 [관리자 메모]를 합쳐서 보관한 경우, 이를 분리해서 노출
@@ -423,6 +484,8 @@ export const mapOrderToKo = (order) => {
     free_shipping_area,
     quick_delivery_requested,
     office_pickup_requested,
+    shipping_groups: shippingSnapshot.groups,
+    shipping_snapshot_status: shippingSnapshot.hasSnapshot ? (shippingSnapshot.valid ? 'valid' : 'invalid') : 'missing',
     accessory_recommendation_shown,
     accessory_recommendation_skipped
   };
@@ -557,6 +620,14 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
     throw new Error('장바구니가 비어 있어 주문을 생성할 수 없습니다.');
   }
 
+  // Recompute from the actual order rows at the persistence boundary. Do not trust
+  // caller-supplied group snapshots or an old global free-shipping decision.
+  const shippingFields = getShippingOrderFields(
+    cartItems,
+    customer?.shipping_preference ?? customer?.delivery_method ?? 'auto'
+  );
+  customer = { ...(customer || {}), ...shippingFields };
+
   const user = getCurrentUser();
   const validUserId = await resolveValidUserId(user, customer?.email);
 
@@ -593,6 +664,10 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   if (isStorePayment && !finalMemo.includes('[결제방식: 동경바닥재 매장 방문결제]')) {
     finalMemo = `[결제방식: 동경바닥재 매장 방문결제] ${finalMemo}`.trim();
   }
+
+  // Persist the full per-brand plan in the existing memo in either schema path.
+  // Only whitelisted item references are serialized; no new DB columns are used.
+  finalMemo = packShippingMemo(finalMemo, customer.shipping_groups);
 
   // 1회성 스키마 확인
   await checkOrderTableSchema();

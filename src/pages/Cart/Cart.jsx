@@ -6,8 +6,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import { Trash2, Plus, Minus, ArrowLeft, ShoppingBag } from "lucide-react";
 import { EmptyState } from "../../components/ui";
 import { formatFlooringProductName } from "../../utils/brandUtils";
-import { getProductPyeong, calculateDecorTilePyeong } from "../../utils/shippingUtils";
-import { isDecoTile } from "../../utils/decotileUtils";
+import { getProductPyeong, getShippingQuote, SHIPPING_COD_NOTICE_TEXT } from "../../utils/shippingUtils.js";
+import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES } from "../../utils/decotileUtils.js";
 import { isMaterialItem, isAccessoryItem } from "../../utils/productClassification";
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
@@ -38,6 +38,9 @@ export default function Cart() {
     ? cartItems.filter(item => !isSubMaterialCategory(item)) 
     : cartItems;
   const hasHiddenSubMaterialsInCart = HIDE_SUB_MATERIALS && cartItems.some(item => isSubMaterialCategory(item));
+
+  // Preview the default delivery choice using only items that can be ordered.
+  const shippingQuote = getShippingQuote(payableCartItems);
 
   const totalItemsCount = cartItems.length;
   
@@ -333,7 +336,8 @@ export default function Cart() {
                   <h4>🚚 자재 화물 및 배송 조건 안내</h4>
                   <ul>
                     <li><strong>출고지 기준:</strong> 모든 바닥재 및 벽지 자재는 <strong>경기 하남 물류창고</strong>에서 직출고됩니다.</li>
-                    <li><strong>배송 운임:</strong> 자재의 무게 및 거리에 따라 운임비가 상이하므로, <strong>화물 착불(대신화물 또는 경동화물, 용달배송)</strong>을 기본 원칙으로 합니다.</li>
+                    <li><strong>배송 운임:</strong> {SHIPPING_COD_NOTICE_TEXT} 운임은 자재의 무게 및 거리에 따라 달라집니다.</li>
+                    <li><strong>묶음 배송:</strong> 동일 브랜드 상품만 함께 배송됩니다. 브랜드마다 무료배송 기준과 운임이 별도로 적용됩니다.</li>
                     <li><strong>현장 하차 기준:</strong> 화물 차량 운송은 1층 하차가 기준이며, 현장 양중 작업 및 고층 엘리베이터 이동이 필요한 경우 시공팀 또는 현장 인력을 사전에 확보해 주셔야 합니다.</li>
                   </ul>
                 </div>
@@ -353,38 +357,33 @@ export default function Cart() {
                       <strong>{getDisplayTotalQtyText()}</strong>
                     </div>
                     <div className="summary-row-item">
-                      <span>배송비</span>
+                      <span>예상 배송비</span>
                       <strong>
-                        {calculateDecorTilePyeong(cartItems) >= 50 ? "0원 (무료배송)" : "별도 착불 청구"}
+                        {shippingQuote.feeLabel}
                       </strong>
                     </div>
-                    {/* 데코타일 무료배송 D-day 안내 */}
-                    {(() => {
-                      const decotileBoxes = calculateDecorTilePyeong(cartItems);
-                      const hasDecotile = cartItems.some(item => isDecoTile(item));
-                      const remaining = 50 - decotileBoxes;
-                      return (
-                        <div className="cart-decotile-shipping-banner">
-                          <span className="banner-title">데코타일 50평(50박스) 이상 무료배송</span>
-                          {hasDecotile ? (
-                            decotileBoxes >= 50 ? (
-                              <span className="banner-status success">50평(50박스) 이상 무료배송이 적용되었습니다.</span>
-                            ) : (
-                              <span className="banner-status warning">무료배송까지 {remaining}박스({remaining}평) 남았습니다.</span>
-                            )
-                          ) : (
-                            <span className="banner-status info">장바구니에 데코타일을 추가해 보세요.</span>
+                    <div className="cart-decotile-shipping-banner">
+                      <span className="banner-title">{DECOTILE_NOTICE_TEXT}</span>
+                      <span className="banner-status info">같은 브랜드 상품만 함께 배송되며, 다른 브랜드는 각각 배송됩니다.</span>
+                      {shippingQuote.groups.map(group => (
+                        <div key={group.id} className={`banner-status ${group.feeStatus === "free" ? "success" : "warning"}`}>
+                          <strong>{group.brandLabel}</strong>
+                          {group.decotileBoxes > 0 && <span> · 데코타일 {group.decotileBoxes}박스({group.decotileBoxes}평)</span>}
+                          <div>{group.feeLabel}</div>
+                          {!group.eligible && group.brand && group.decotileBoxes > 0 && (
+                            <div>{Math.max(0, DECOTILE_FREE_SHIPPING_BOXES - group.decotileBoxes)}박스 추가 시 이 브랜드 배송 무료</div>
                           )}
                         </div>
-                      );
-                    })()}
+                      ))}
+                      <span className="banner-status info">최종 배송비는 결제 단계에서 선택한 배송 방식에 따라 적용됩니다.</span>
+                    </div>
 
                     <div className="summary-divider"></div>
                     <div className="summary-row-total">
                       <span>최종 예상금액</span>
                       <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
                     </div>
-                    <p className="summary-vat-notice">* 부가세(VAT) 10% 별도 청구됩니다.<br />* 현장 거리 및 물량에 따라 화물 운임비가 책정됩니다.</p>
+                    <p className="summary-vat-notice">* 부가세(VAT) 10% 별도 청구됩니다.<br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</p>
                   </div>
 
                   <div className="bank-transfer-info-box">
