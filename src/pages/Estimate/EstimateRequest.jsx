@@ -13,11 +13,8 @@ import {
   MapPin, 
   FileText, 
   X, 
-  AlertCircle,
   Truck,
   Layers,
-  Calendar,
-  Building,
   User
 } from 'lucide-react';
 import MaterialSearchModal from './MaterialSearchModal';
@@ -50,7 +47,6 @@ export default function EstimateRequest() {
   const { cartItems, updateQuantity, syncAutomaticQuantities, removeFromCart, clearCart } = useEstimateCart();
   const { user: currentUser } = useAuth();
   
-  const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submittedNo, setSubmittedNo] = useState("");
@@ -73,8 +69,8 @@ export default function EstimateRequest() {
     address: '',
     detailAddress: '',
     preferredDate: '',
-    type: '아파트',
-    workType: '시공',
+    type: '기타',
+    workType: '상담 후 결정',
     areaPyeong: '',
     hasElevator: false,
     parkingAvailable: false,
@@ -87,6 +83,10 @@ export default function EstimateRequest() {
   const [requestMemo, setRequestMemo] = useState('');
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [errors, setErrors] = useState([]);
+  const errorsRef = useRef(null);
+  useEffect(() => {
+    if (errors.length) errorsRef.current?.focus();
+  }, [errors]);
   const detailAddressRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('전화 상담');
@@ -105,7 +105,6 @@ export default function EstimateRequest() {
         accessories,
         extraAccessory,
         requestMemo,
-        step,
         draftSavedAt: Date.now()
       };
       sessionStorage.setItem(ESTIMATE_DRAFT_KEY, JSON.stringify(draft));
@@ -138,7 +137,6 @@ export default function EstimateRequest() {
           if (Array.isArray(parsed.accessories)) setAccessories(parsed.accessories);
           if (parsed.extraAccessory !== undefined) setExtraAccessory(parsed.extraAccessory);
           if (parsed.requestMemo !== undefined) setRequestMemo(parsed.requestMemo);
-          if (parsed.step) setStep(parsed.step);
         }
       }
     } catch (e) {
@@ -271,7 +269,9 @@ export default function EstimateRequest() {
 
       // Set state if query is still alive and not unselected by user
       if (found && alive && !isUnselectedRef.current) {
-        setSelectedMaterial(found);
+        setSelectedMaterial(prev => prev && (
+          String(prev.id) === String(found.id) || (prev.code && prev.code === found.code && prev.brand === found.brand)
+        ) ? { ...found, quantity: prev.quantity } : found);
       }
     }
 
@@ -365,6 +365,8 @@ export default function EstimateRequest() {
         updatedDemolition = '철거 불필요 (빈 바닥 / 덧방 시공)';
       } else if (newType === '철거만' || newType === '철거 후 시공') {
         updatedDemolition = '철거 필요 (시공 전 기존 바닥 철거)';
+      } else {
+        updatedDemolition = '상담 후 결정';
       }
       return {
         ...prev,
@@ -404,44 +406,10 @@ export default function EstimateRequest() {
     }
   };
 
-  const handleNext = () => {
-    const errs = [];
-    if (step === 1) {
-      if (!customer.name.trim()) errs.push('이름 또는 업체명을 입력해주세요.');
-      if (!customer.phone.trim()) errs.push('연락처를 입력해주세요.');
-    } else if (step === 2) {
-      if (!site.address.trim()) errs.push('현장 주소를 입력해주세요.');
-      
-      if (site.areaPyeong) {
-        const pyeongVal = parseFloat(site.areaPyeong);
-        if (isNaN(pyeongVal) || pyeongVal <= 0) {
-          errs.push('예상 평수는 0보다 큰 숫자여야 합니다.');
-        } else if (pyeongVal > 1000) {
-          errs.push('예상 평수는 최대 1000평까지만 입력 가능합니다.');
-        }
-      }
-    }
-    
-    if (errs.length > 0) {
-      setErrors(errs);
-      window.scrollTo(0, 0);
-      return;
-    }
-    setErrors([]);
-
-    // Step 2 -> 3 transition: Sync automatic quantities
-    if (step === 2 && site.areaPyeong) {
-      syncAutomaticQuantities(site.areaPyeong);
-      if (selectedMaterial) {
-        setSelectedMaterial(prev => ({
-          ...prev,
-          quantity: parseFloat(site.areaPyeong) || prev.quantity || 1
-        }));
-      }
-    }
-
-    setStep(s => s + 1);
-    window.scrollTo(0, 0);
+  const handleAreaChange = (value) => {
+    setSite(prev => ({ ...prev, areaPyeong: value }));
+    const area = Number(value);
+    if (area > 0 && area <= 1000) syncAutomaticQuantities(area);
   };
 
   const handleGoToLogin = () => {
@@ -450,23 +418,35 @@ export default function EstimateRequest() {
     navigate(`/login?redirect=${encodeURIComponent(currentPath)}`);
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (isSubmittingRef.current || isSubmitting) return;
 
-    if (!currentUser) {
-      saveEstimateDraft();
-      setShowLoginPrompt(true);
+    const errs = [];
+    if (!customer.name.trim()) errs.push('이름 또는 업체명을 입력해 주세요.');
+    if (!customer.phone.trim()) errs.push('연락처를 입력해 주세요.');
+    if (customer.email.trim() && !/^[^\s@]+@[^\s@]+$/.test(customer.email.trim())) {
+      errs.push('이메일 주소를 확인해 주세요.');
+    }
+    if (!site.address.trim()) errs.push('현장 지역을 입력해 주세요.');
+    const area = Number(site.areaPyeong);
+    if (site.areaPyeong && (!Number.isFinite(area) || area <= 0 || area > 1000)) {
+      errs.push('평수는 0보다 크고 1,000 이하로 입력해 주세요.');
+    }
+    if (currentUser && !agreePrivacy) errs.push('개인정보 수집 및 상담 목적 이용에 동의해 주세요.');
+    if (errs.length) {
+      setErrors(errs);
       return;
     }
+    setErrors([]);
 
-    if (!agreePrivacy) {
-      setErrors(['개인정보 수집 및 상담 목적 이용에 동의해야 합니다.']);
+    if (!currentUser) {
+      handleGoToLogin();
       return;
     }
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
-    setErrors([]);
 
     try {
       let finalPreferredDate = site.preferredDate;
@@ -499,10 +479,10 @@ export default function EstimateRequest() {
             code: selectedMaterial.code || null,
             product_name: selectedMaterial.name || "",
             spec: selectedMaterial.spec || null,
-            quantity: 1,
+            quantity: selectedMaterial.quantity || defaultQuantity,
             unit: selectedMaterial.unit || '평',
             unit_price: selectedMaterial.price || 0,
-            supply_amount: Math.round(selectedMaterial.price || 0)
+            supply_amount: Math.round((selectedMaterial.price || 0) * (selectedMaterial.quantity || defaultQuantity))
           });
         }
       }
@@ -520,10 +500,10 @@ export default function EstimateRequest() {
 
       const payload = {
         customer_type: null,
-        customer_name: customer.name,
-        phone: customer.phone,
-        email: customer.email || null,
-        site_address: site.address,
+        customer_name: customer.name.trim(),
+        phone: customer.phone.trim(),
+        email: customer.email.trim() || null,
+        site_address: site.address.trim(),
         site_detail_address: site.detailAddress || null,
         preferred_date: finalPreferredDate,
         consultation_type: mappedConsultation,
@@ -578,12 +558,7 @@ export default function EstimateRequest() {
       window.scrollTo(0, 0);
 
     } catch (err) {
-      console.error('[EstimateRequest Submit Error Details]:', {
-        message: err.message,
-        customer,
-        site,
-        cartItems
-      });
+      console.error('[EstimateRequest] 견적문의 저장 실패:', err.code || err.name);
 
       if (err.message && err.message.includes('UNAUTHORIZED')) {
         saveEstimateDraft();
@@ -767,7 +742,7 @@ export default function EstimateRequest() {
   if (selectedMaterial && !allDisplayItems.some(i => String(i.id) === String(selectedMaterial.id))) {
     allDisplayItems.unshift({
       ...selectedMaterial,
-      quantity: 1
+      quantity: selectedMaterial.quantity || defaultQuantity
     });
   }
 
@@ -782,7 +757,8 @@ export default function EstimateRequest() {
         {/* Page Header */}
         <div className="est-header">
           <h1>견적문의</h1>
-          <p>원하는 자재와 현장 정보를 입력해 주시면 동경바닥재 담당자가 확인 후 맞춤 견적을 안내해 드립니다.</p>
+          <p>이름, 연락처, 현장 지역만 적어 주세요. 자재나 평수를 몰라도 상담할 수 있어요.</p>
+          <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
         </div>
 
         {/* Selected Material Banner (if navigated from product detail) */}
@@ -826,238 +802,65 @@ export default function EstimateRequest() {
               </div>
             </div>
             <div className="selected-material-notice">
-              💡 선택하신 자재 정보가 견적문의에 자동으로 포함됩니다. 자재비, 시공비, 운반비는 현장 여건 확인 후 맞춤 안내해 드립니다.
+              💡 선택한 자재는 문의에 자동으로 포함돼요.
             </div>
           </div>
         )}
 
-        {/* 4-Step Stepper */}
-        <div className="est-stepper">
-          {[1, 2, 3, 4].map(num => (
-            <div key={num} className={`step ${step === num ? 'active' : step > num ? 'completed' : ''}`}>
-              <div className="step-circle">{step > num ? '✓' : num}</div>
-              <span>
-                {num === 1 ? '고객정보' : num === 2 ? '현장정보' : num === 3 ? '자재선택' : '요청 및 접수'}
-              </span>
+        <form className="est-form quote-quick-form" onSubmit={handleSubmit} noValidate>
+          <section className="form-section" aria-labelledby="quote-basic-heading">
+            <div className="section-title-wrap">
+              <User size={20} className="sec-icon" aria-hidden="true" />
+              <h2 id="quote-basic-heading">기본 정보</h2>
             </div>
-          ))}
-        </div>
-
-        {errors.length > 0 && (
-          <div className="est-errors">
-            <ul>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
-          </div>
-        )}
-
-        <div className="est-form">
-          {/* STEP 1: 고객 정보 */}
-          {step === 1 && (
-            <div className="form-section">
-              <div className="section-title-wrap">
-                <User size={20} className="sec-icon" />
-                <h3>STEP 1. 고객 정보</h3>
+            <div className="form-row">
+              <div className="form-group half">
+                <label htmlFor="quote-name">이름 또는 업체명 <span className="req">*</span></label>
+                <input id="quote-name" type="text" autoComplete="name" required value={customer.name}
+                  onChange={e => setCustomer({ ...customer, name: e.target.value })} placeholder="예: 홍길동" />
               </div>
-
-              <div className="form-group">
-                <label>이름 또는 업체명 <span className="req">*</span></label>
-                <input 
-                  type="text" 
-                  value={customer.name} 
-                  onChange={e => setCustomer({...customer, name: e.target.value})} 
-                  placeholder="예: 홍길동 / 동경인테리어" 
-                />
-              </div>
-
-              <div className="form-group">
-                <label>연락처 <span className="req">*</span></label>
-                <input 
-                  type="tel" 
-                  value={customer.phone} 
-                  onChange={e => setCustomer({...customer, phone: e.target.value})} 
-                  placeholder="010-0000-0000" 
-                />
-              </div>
-
-              <div className="form-group">
-                <label>이메일 (선택)</label>
-                <input 
-                  type="email" 
-                  value={customer.email} 
-                  onChange={e => setCustomer({...customer, email: e.target.value})} 
-                  placeholder="example@email.com" 
-                />
-              </div>
-
-              <div className="form-group">
-                <label>희망 상담 방식 <span className="req">*</span></label>
-                <div className="radio-group">
-                  {CONSULTATION_TYPES.map(t => (
-                    <label key={t} className="radio-label">
-                      <input 
-                        type="radio" 
-                        checked={customer.consultation === t} 
-                        onChange={() => setCustomer({...customer, consultation: t})} 
-                      />
-                      {t}
-                    </label>
-                  ))}
-                </div>
+              <div className="form-group half">
+                <label htmlFor="quote-phone">연락처 <span className="req">*</span></label>
+                <input id="quote-phone" type="tel" autoComplete="tel" required value={customer.phone}
+                  onChange={e => setCustomer({ ...customer, phone: e.target.value })} placeholder="010-0000-0000" />
               </div>
             </div>
-          )}
-
-          {/* STEP 2: 현장 정보 */}
-          {step === 2 && (
-            <div className="form-section">
-              <div className="section-title-wrap">
-                <Building size={20} className="sec-icon" />
-                <h3>STEP 2. 현장 정보</h3>
-              </div>
-              
-              <div className="form-group">
-                <label>현장 주소 <span className="req">*</span></label>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                  <input 
-                    type="text" 
-                    value={site.address} 
-                    onChange={e => setSite({...site, address: e.target.value})} 
-                    placeholder="주소 검색을 통해 기본 주소를 입력하세요" 
-                    style={{ flex: 1, minWidth: '200px', margin: 0 }}
-                  />
-                  <button 
-                    type="button" 
-                    onClick={handleAddressSearch}
-                    style={{
-                      padding: '10px 18px',
-                      backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '13.5px',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      minHeight: '42px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    🔍 주소 찾기
-                  </button>
-                </div>
-                <input 
-                  type="text" 
-                  ref={detailAddressRef}
-                  value={site.detailAddress} 
-                  onChange={e => setSite({...site, detailAddress: e.target.value})} 
-                  placeholder="상세 주소 (동/호수, 층수 등)" 
-                  style={{ margin: 0 }}
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>현장 유형 <span className="req">*</span></label>
-                  <select value={site.type} onChange={e => setSite({...site, type: e.target.value})}>
-                    {SITE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="form-group half">
-                  <label>작업 유형 <span className="req">*</span></label>
-                  <select value={site.workType} onChange={e => handleWorkTypeChange(e.target.value)}>
-                    {WORK_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>{getAreaLabel()}</label>
-                  <div className="input-with-unit">
-                    <input 
-                      type="number" 
-                      step="any" 
-                      value={site.areaPyeong} 
-                      onChange={e => setSite({...site, areaPyeong: e.target.value})} 
-                      placeholder="예: 25" 
-                    />
-                    <span>평</span>
-                  </div>
-                </div>
-
-                <div className="form-group half">
-                  <label>{getDateLabel()}</label>
-                  <input 
-                    type="date" 
-                    value={site.preferredDate} 
-                    onChange={e => setSite({...site, preferredDate: e.target.value})} 
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>기존 바닥 철거 여부 <span className="req">*</span></label>
-                <select 
-                  value={site.demolition} 
-                  onChange={e => setSite({...site, demolition: e.target.value})}
-                >
-                  {DEMOLITION_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+            <div className="form-group">
+              <label htmlFor="quote-region">현장 지역 <span className="req">*</span></label>
+              <input id="quote-region" type="text" required value={site.address}
+                onChange={e => setSite({ ...site, address: e.target.value })} placeholder="예: 서울 강동구 길동" />
+              <small className="quote-help">정확한 주소를 몰라도 동네까지만 적으면 돼요.</small>
+            </div>
+            <div className="form-row">
+              <div className="form-group half">
+                <label htmlFor="quote-work">어떤 작업이 필요하세요?</label>
+                <select id="quote-work" value={site.workType} onChange={e => handleWorkTypeChange(e.target.value)}>
+                  {WORK_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
-                {site.workType === '시공' && (
-                  <span style={{ fontSize: '12px', color: '#64748b', marginTop: '4px', display: 'block' }}>
-                    ※ 시공 견적으로 바닥 철거가 함께 필요한 경우 '철거 후 시공'을 선택해 주세요.
-                  </span>
-                )}
-                {site.workType === '철거만' && (
-                  <span style={{ fontSize: '12px', color: '#2563eb', marginTop: '4px', display: 'block' }}>
-                    ※ 기존 바닥 철거 전용 견적으로 접수되며 현장 맞춤 상담을 안내해 드립니다.
-                  </span>
-                )}
               </div>
-
-              <div className="form-row">
-                <div className="form-group half checkbox-group">
-                  <label className="checkbox-label">
-                    <input 
-                      type="checkbox" 
-                      checked={site.hasElevator} 
-                      onChange={e => setSite({...site, hasElevator: e.target.checked})} 
-                    />
-                    엘리베이터 있음
-                  </label>
+              <div className="form-group half">
+                <label htmlFor="quote-area">{getAreaLabel()}</label>
+                <div className="input-with-unit">
+                  <input id="quote-area" type="number" step="any" inputMode="decimal" value={site.areaPyeong}
+                    onChange={e => handleAreaChange(e.target.value)} placeholder="예: 25" />
+                  <span>평</span>
                 </div>
-                <div className="form-group half checkbox-group">
-                  <label className="checkbox-label">
-                    <input 
-                      type="checkbox" 
-                      checked={site.parkingAvailable} 
-                      onChange={e => setSite({...site, parkingAvailable: e.target.checked})} 
-                    />
-                    주차 가능
-                  </label>
-                </div>
-              </div>
-
-              <div className="form-group" style={{ marginTop: '12px' }}>
-                <label>양중 및 운반 관련 정보 (선택)</label>
-                <input 
-                  type="text" 
-                  value={site.transportNotes} 
-                  onChange={e => setSite({...site, transportNotes: e.target.value})} 
-                  placeholder="예: 계단 3층 운반 필요, 사다리차 진입 가능 여부, 주차장 거리 등" 
-                />
               </div>
             </div>
-          )}
+            <div className="form-group">
+              <label htmlFor="quote-memo">요청사항 (선택)</label>
+              <textarea id="quote-memo" className="est-textarea" rows={3} value={requestMemo}
+                onChange={e => setRequestMemo(e.target.value)} placeholder="예: 거실 장판 교체, 자재 추천도 받고 싶어요" />
+            </div>
+          </section>
 
-          {/* STEP 3: 자재 선택 (가격 완전 비노출) */}
-          {step === 3 && (
-            <div className="form-section">
+          <details className="form-section quote-optional">
+            <summary>자재 고르기 (선택){allDisplayItems.length > 0 && ` · ${allDisplayItems.length}개`}</summary>
+            <div className="quote-optional-body">
               <div className="section-header-row">
                 <div className="section-title-wrap">
                   <Layers size={20} className="sec-icon" />
-                  <h3>STEP 3. 자재 선택</h3>
+                  <h3>자재 선택</h3>
                 </div>
                 <button type="button" className="btn-add-material-primary" onClick={() => setIsModalOpen(true)}>
                   <Plus size={16} /> 자재 검색 및 추가
@@ -1065,27 +868,7 @@ export default function EstimateRequest() {
               </div>
 
               {allDisplayItems.length === 0 ? (
-                <div className="empty-cart-guide-card">
-                  <AlertCircle size={28} className="guide-icon" />
-                  {site.workType === '철거만' ? (
-                    <>
-                      <h4>철거만 진행 시 자재 선택은 필수가 아닙니다</h4>
-                      <p>철거 작업만 의뢰하시는 경우 자재 선택 없이 바로 다음 단계(요청사항)로 넘어가실 수 있습니다.</p>
-                      <div className="guide-subtext">
-                        💡 철거할 바닥재 종류(데코타일, 장판, 마루, 데코우드 등)나 현장 상황은 다음 단계의 요청사항에 작성해 주시면 더욱 정확한 견적을 안내해 드립니다.
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <h4>아직 선택된 자재가 없습니다</h4>
-                      <p>상단의 <strong>'자재 검색 및 추가'</strong> 버튼을 눌러 원하시는 자재를 추가하실 수 있습니다.</p>
-                      <div className="guide-subtext">
-                        💡 특정 자재를 아직 결정하지 못하셨다면 자재를 선택하지 않고 바로 다음 단계로 넘어가실 수 있습니다.
-                        원하시는 느낌이나 바닥 용도를 다음 단계의 요청사항에 적어주시면 전문 담당자가 맞춤 추천해 드립니다.
-                      </div>
-                    </>
-                  )}
-                </div>
+                <p className="quote-help">자재를 아직 고르지 않아도 접수할 수 있어요.</p>
               ) : (
                 <div className="est-items-container">
                   {allDisplayItems.map(item => {
@@ -1186,119 +969,138 @@ export default function EstimateRequest() {
                 </div>
               )}
             </div>
-          )}
+          </details>
 
-          {/* STEP 4: 요청사항 및 접수 */}
-          {step === 4 && (
-            <div className="form-section review-section">
-              <div className="section-title-wrap">
-                <FileText size={20} className="sec-icon" />
-                <h3>STEP 4. 요청사항 및 접수</h3>
+          <details className="form-section quote-optional">
+            <summary>상세 주소·희망일 등 (선택)</summary>
+            <div className="quote-optional-body">
+              <div className="form-group">
+                <label htmlFor="quote-detail-address">상세 주소 (선택)</label>
+                <input id="quote-detail-address" type="text" ref={detailAddressRef} value={site.detailAddress}
+                  onChange={e => setSite({ ...site, detailAddress: e.target.value })} placeholder="동·호수 또는 층수" />
+                <button type="button" className="quote-address-lookup" onClick={handleAddressSearch}>도로명 주소 찾기</button>
+              </div>
+              <div className="form-group">
+                <label htmlFor="quote-email">이메일 (선택)</label>
+                <input 
+                  type="email" id="quote-email" autoComplete="email" 
+                  value={customer.email} 
+                  onChange={e => setCustomer({...customer, email: e.target.value})} 
+                  placeholder="example@email.com" 
+                />
               </div>
 
               <div className="form-group">
-                <label>고객 요청사항</label>
-                <textarea 
-                  className="est-textarea"
-                  rows="4" 
-                  value={requestMemo} 
-                  onChange={e => setRequestMemo(e.target.value)}
-                  placeholder="예: KCC 600각 데코타일 15평, 걸레받이 시공 희망합니다. 다음 주 화요일 방문 가능한지 확인 부탁드립니다. 자재를 아직 정하지 못한 경우 원하시는 느낌을 적어주셔도 좋습니다."
-                ></textarea>
-              </div>
-
-              {/* Review Box without price */}
-              <div className="inquiry-review-card">
-                <h4>접수 정보 확인</h4>
-                
-                <div className="review-grid">
-                  <div className="review-col">
-                    <span className="col-label">고객 정보</span>
-                    <div className="col-val"><strong>{customer.name}</strong></div>
-                    <div className="col-sub">{customer.phone} {customer.email && `· ${customer.email}`}</div>
-                    <div className="col-sub">상담 방식: <strong>{customer.consultation}</strong></div>
-                  </div>
-
-                  <div className="review-col">
-                    <span className="col-label">현장 정보</span>
-                    <div className="col-val">{site.address} {site.detailAddress}</div>
-                    <div className="col-sub">
-                      {site.type} · {site.workType}
-                      {site.areaPyeong && ` · ${site.areaPyeong}평`}
-                    </div>
-                    <div className="col-sub">철거 여부: {site.demolition}</div>
-                    {site.preferredDate && <div className="col-sub">희망일: {site.preferredDate}</div>}
-                  </div>
-                </div>
-
-                <div className="review-materials-list">
-                  <span className="col-label">선택 자재 ({allDisplayItems.length}건)</span>
-                  {allDisplayItems.length === 0 ? (
-                    <div className="no-mat-review">선택된 자재 없음 (상담 요청사항 기반 맞춤 추천)</div>
-                  ) : (
-                    <div className="review-mat-chips">
-                      {allDisplayItems.map((m, idx) => (
-                        <div key={idx} className="review-mat-chip">
-                          <strong>[{m.brand}] {m.name}</strong>
-                          <span>{m.code ? `(${m.code})` : ''} - {m.quantity} {m.unit || '평'}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {accessories.length > 0 && (
-                    <div className="review-accessories">
-                      부자재: {accessories.join(', ')} {extraAccessory ? `(${extraAccessory})` : ''}
-                    </div>
-                  )}
-                </div>
-
-                <div className="inquiry-pricing-notice-banner">
-                  💡 접수하신 내용을 확인한 후 자재비, 시공비, 운반비 등을 포함한 견적을 개별 안내해 드립니다.
+                <label>희망 상담 방식 (선택)</label>
+                <div className="radio-group">
+                  {CONSULTATION_TYPES.map(t => (
+                    <label key={t} className="radio-label">
+                      <input 
+                        type="radio" name="quote-consultation" 
+                        checked={customer.consultation === t} 
+                        onChange={() => setCustomer({...customer, consultation: t})} 
+                      />
+                      {t}
+                    </label>
+                  ))}
                 </div>
               </div>
-
-              <div className="privacy-consent">
-                <label className="checkbox-label">
+              <div className="form-row">
+                <div className="form-group half">
+                  <label htmlFor="quote-site-type">현장 유형 (선택)</label>
+                  <select id="quote-site-type" value={site.type} onChange={e => setSite({...site, type: e.target.value})}>
+                    {SITE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="form-group half">
+                  <label htmlFor="quote-date">{getDateLabel()}</label>
                   <input 
-                    type="checkbox" 
-                    checked={agreePrivacy} 
-                    onChange={e => setAgreePrivacy(e.target.checked)} 
+                    type="date" id="quote-date" 
+                    value={site.preferredDate} 
+                    onChange={e => setSite({...site, preferredDate: e.target.value})} 
                   />
-                  개인정보 수집 및 상담 목적 이용에 동의합니다. (필수)
-                </label>
+                </div>
               </div>
 
-              {!currentUser && (
-                <div className="est-login-notice">
-                  * 견적문의 접수는 본인 확인 및 상담 관리를 위해 로그인 후 완료됩니다.
+              <div className="form-group">
+                <label htmlFor="quote-demolition">기존 바닥 철거 여부 (선택)</label>
+                <select 
+                  id="quote-demolition" value={site.demolition} 
+                  onChange={e => setSite({...site, demolition: e.target.value})}
+                >
+                  {DEMOLITION_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                </select>
+                {site.workType === '시공' && (
+                  <span style={{ fontSize: '12px', color: '#64748b', marginTop: '4px', display: 'block' }}>
+                    ※ 시공 견적으로 바닥 철거가 함께 필요한 경우 '철거 후 시공'을 선택해 주세요.
+                  </span>
+                )}
+                {site.workType === '철거만' && (
+                  <span style={{ fontSize: '12px', color: '#2563eb', marginTop: '4px', display: 'block' }}>
+                    ※ 기존 바닥 철거 전용 견적으로 접수되며 현장 맞춤 상담을 안내해 드립니다.
+                  </span>
+                )}
+              </div>
+
+              <div className="form-row">
+                <div className="form-group half checkbox-group">
+                  <label className="checkbox-label">
+                    <input 
+                      type="checkbox" 
+                      checked={site.hasElevator} 
+                      onChange={e => setSite({...site, hasElevator: e.target.checked})} 
+                    />
+                    엘리베이터 있음
+                  </label>
                 </div>
-              )}
+                <div className="form-group half checkbox-group">
+                  <label className="checkbox-label">
+                    <input 
+                      type="checkbox" 
+                      checked={site.parkingAvailable} 
+                      onChange={e => setSite({...site, parkingAvailable: e.target.checked})} 
+                    />
+                    주차 가능
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '12px' }}>
+                <label htmlFor="quote-transport">양중 및 운반 관련 정보 (선택)</label>
+                <input 
+                  type="text" 
+                  id="quote-transport" value={site.transportNotes} 
+                  onChange={e => setSite({...site, transportNotes: e.target.value})} 
+                  placeholder="예: 계단 3층 운반 필요, 사다리차 진입 가능 여부, 주차장 거리 등" 
+                />
+              </div>
+
+            </div>
+          </details>
+
+          {errors.length > 0 && (
+            <div className="est-errors" ref={errorsRef} tabIndex={-1} role="alert">
+              <ul>{errors.map(e => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
-        </div>
 
-        {/* Navigation Buttons */}
-        <div className="est-actions">
-          {step > 1 && (
-            <button type="button" className="btn-secondary" onClick={() => setStep(s => s - 1)}>
-              이전 단계
-            </button>
-          )}
-          {step < 4 ? (
-            <button type="button" className="btn-primary" onClick={handleNext}>
-              다음 단계
-            </button>
+          {currentUser ? (
+            <div className="privacy-consent">
+              <label className="checkbox-label">
+                <input type="checkbox" checked={agreePrivacy} required
+                  onChange={e => setAgreePrivacy(e.target.checked)} />
+                개인정보 수집 및 상담 목적 이용에 동의합니다. (필수)
+              </label>
+            </div>
           ) : (
-            <button 
-              type="button" 
-              className="btn-primary btn-submit" 
-              onClick={handleSubmit} 
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? '접수 중...' : '견적문의 접수하기'}
-            </button>
+            <p className="quote-help">접수는 로그인 후 완료돼요. 로그인해도 작성한 내용은 그대로 남아요.</p>
           )}
-        </div>
+          <div className="est-actions">
+            <button type="submit" className="btn-primary btn-submit" disabled={isSubmitting}>
+              {isSubmitting ? '접수 중…' : currentUser ? '견적문의 접수하기' : '로그인하고 접수하기'}
+            </button>
+          </div>
+        </form>
       </div>
 
       {isModalOpen && (
@@ -1316,7 +1118,7 @@ export default function EstimateRequest() {
             </div>
             <div className="est-modal-body">
               <p>작성하신 견적문의 내용을 안전하게 저장하고 상담을 접수하기 위해 로그인이 필요합니다.</p>
-              <small>로그인 후 작성하신 내용이 그대로 복원되어 바로 접수됩니다.</small>
+              <small>로그인 후 작성 내용이 복원됩니다. 동의 후 접수해 주세요.</small>
             </div>
             <div className="est-modal-actions">
               <button type="button" className="btn-modal-login" onClick={handleGoToLogin}>
