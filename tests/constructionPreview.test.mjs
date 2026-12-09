@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getConstructionPreviewProductId, fetchConstructionPreview } from '../src/utils/constructionPreview.js';
+import { getConstructionPreviewProductId, getConstructionPreviewSlug, resolveConstructionPreviewProductId, fetchConstructionPreview } from '../src/utils/constructionPreview.js';
 
 test('DB-backed route slug maps to the exact, lossless numeric foreign key', () => {
     assert.equal(getConstructionPreviewProductId({ id: 'material-slug', product_id: 421 }), '421');
@@ -39,4 +39,25 @@ test('hover request only matches a published photo of the actual DB product', as
 test('no matching photo and a transient lookup failure are distinct', async () => {
     assert.equal(await fetchConstructionPreview(mockClient({ data: [] }, []), '421'), null);
     assert.equal(await fetchConstructionPreview(mockClient({ error: { message: 'offline' } }, []), '421'), undefined);
+});
+
+test('local route fallback uses only its exact active slug', async () => {
+    const slug = '데코타일-kcc-kcc_square-ts5518p';
+    assert.equal(getConstructionPreviewSlug({ id: slug }), slug);
+    for (const id of [42, '42', '', '  foo', 'a/b', 'a%26', 'a+b']) {
+        assert.equal(getConstructionPreviewSlug({ id }), null);
+    }
+    const calls = [];
+    assert.equal(await resolveConstructionPreviewProductId(mockClient({ data: [{ id: 100904 }] }, calls), slug), '100904');
+    assert.deepEqual(calls, [
+        ['from', 'products'], ['select', 'id'], ['eq', 'slug', slug],
+        ['eq', 'is_active', true], ['limit', 2],
+    ]);
+});
+
+test('local-only and ambiguous matches do not query cases; errors can retry', async () => {
+    for (const data of [[], [{ id: 1 }, { id: 2 }], [{ id: 'bad' }]]) {
+        assert.equal(await resolveConstructionPreviewProductId(mockClient({ data }, []), 'local-slug'), null);
+    }
+    assert.equal(await resolveConstructionPreviewProductId(mockClient({ error: { message: 'offline' } }, []), 'local-slug'), undefined);
 });
