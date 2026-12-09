@@ -12,6 +12,28 @@ export function getConstructionPreviewProductId(material) {
     return key;
 }
 
+// A local catalog fallback can still represent a Supabase product. Only an
+// exact, unique, active slug match supplies its DB foreign key.
+export function getConstructionPreviewSlug(material) {
+    const slug = material?.id;
+    return typeof slug === 'string' &&
+        /^[\p{L}\p{N}_-]{1,250}$/u.test(slug) &&
+        !/^\d+$/.test(slug) ? slug : null;
+}
+
+export async function resolveConstructionPreviewProductId(supabase, slug) {
+    const { data, error } = await supabase
+        .from('products')
+        .select('id')
+        .eq('slug', slug)
+        .eq('is_active', true)
+        .limit(2);
+    if (error) return undefined;
+    return Array.isArray(data) && data.length === 1
+        ? getConstructionPreviewProductId({ product_id: data[0].id })
+        : null;
+}
+
 export async function fetchConstructionPreview(supabase, productId) {
     const { data, error } = await supabase
         .from('construction_cases')

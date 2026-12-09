@@ -13,7 +13,7 @@ import { isLxPrestigeProduct, hasLxPrestigeEir } from '../../utils/lxPrestigeUti
 import { Skeleton, ImagePlaceholder, ProductImage } from '../ui';
 import { isProductRecommended, getDisplayBrandName } from '../../constants/brandPriority';
 import { isProductSoldOut } from '../../utils/soldOutUtils';
-import { getConstructionPreviewProductId, fetchConstructionPreview } from '../../utils/constructionPreview.js';
+import { getConstructionPreviewProductId, getConstructionPreviewSlug, resolveConstructionPreviewProductId, fetchConstructionPreview } from '../../utils/constructionPreview.js';
 import './MaterialCard.css';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
 
@@ -41,7 +41,9 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     
     const [qty, setQty] = useState(1);
     const previewProductId = getConstructionPreviewProductId(material);
-    const [previewUrl, setPreviewUrl] = useState(() => constructionPreviewCache.get(previewProductId) || null);
+    const previewSlug = previewProductId ? null : getConstructionPreviewSlug(material);
+    const previewKey = previewProductId ? `id:${previewProductId}` : previewSlug ? `slug:${previewSlug}` : null;
+    const [previewUrl, setPreviewUrl] = useState(() => constructionPreviewCache.get(previewKey) || null);
     const [previewReady, setPreviewReady] = useState(false);
     const [previewHovered, setPreviewHovered] = useState(false);
     const previewRequestRef = React.useRef(null);
@@ -49,18 +51,20 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
         previewRequestRef.current = null;
     }, []);
     const loadConstructionPreview = async () => {
-        if (!previewProductId || !supabase) return;
-        if (constructionPreviewCache.has(previewProductId)) {
-            setPreviewUrl(constructionPreviewCache.get(previewProductId));
+        if (!previewKey || !supabase) return;
+        if (constructionPreviewCache.has(previewKey)) {
+            setPreviewUrl(constructionPreviewCache.get(previewKey));
             return;
         }
         if (previewRequestRef.current) return;
         const request = {};
         previewRequestRef.current = request;
         try {
-            const url = await fetchConstructionPreview(supabase, previewProductId);
+            const dbId = previewProductId ?? await resolveConstructionPreviewProductId(supabase, previewSlug);
+            if (previewRequestRef.current !== request || dbId === undefined) return;
+            const url = dbId ? await fetchConstructionPreview(supabase, dbId) : null;
             if (previewRequestRef.current !== request || url === undefined) return;
-            constructionPreviewCache.set(previewProductId, url);
+            constructionPreviewCache.set(previewKey, url);
             setPreviewUrl(url);
         } catch {
             // Hover preview is optional; never interrupt product browsing.
