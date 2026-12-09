@@ -13,6 +13,7 @@ import { isLxPrestigeProduct, hasLxPrestigeEir } from '../../utils/lxPrestigeUti
 import { Skeleton, ImagePlaceholder, ProductImage } from '../ui';
 import { isProductRecommended, getDisplayBrandName } from '../../constants/brandPriority';
 import { isProductSoldOut } from '../../utils/soldOutUtils';
+import { getConstructionPreviewProductId, fetchConstructionPreview } from '../../utils/constructionPreview.js';
 import './MaterialCard.css';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
 
@@ -39,40 +40,32 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     const hidePublicPrice = hidePrice || (!isKccDeco && !isPrivilegedViewer);
     
     const [qty, setQty] = useState(1);
-    const [previewUrl, setPreviewUrl] = useState(null);
+    const previewProductId = getConstructionPreviewProductId(material);
+    const [previewUrl, setPreviewUrl] = useState(() => constructionPreviewCache.get(previewProductId) || null);
     const [previewReady, setPreviewReady] = useState(false);
     const [previewHovered, setPreviewHovered] = useState(false);
     const previewRequestRef = React.useRef(null);
-    const materialId = String(material?.id || '');
-    React.useEffect(() => {
-        setPreviewUrl(constructionPreviewCache.get(materialId) || null);
-        setPreviewReady(false);
-        setPreviewHovered(false);
-    }, [materialId]);
+    React.useEffect(() => () => {
+        previewRequestRef.current = null;
+    }, []);
     const loadConstructionPreview = async () => {
-        if (!materialId || !supabase) return;
-        if (constructionPreviewCache.has(materialId)) {
-            setPreviewUrl(constructionPreviewCache.get(materialId));
+        if (!previewProductId || !supabase) return;
+        if (constructionPreviewCache.has(previewProductId)) {
+            setPreviewUrl(constructionPreviewCache.get(previewProductId));
             return;
         }
-        if (previewRequestRef.current === materialId) return;
-        previewRequestRef.current = materialId;
+        if (previewRequestRef.current) return;
+        const request = {};
+        previewRequestRef.current = request;
         try {
-            const { data, error } = await supabase
-                .from('construction_cases')
-                .select('main_image_url')
-                .eq('product_id', materialId)
-                .eq('is_published', true)
-                .not('main_image_url', 'is', null)
-                .limit(1);
-            if (error) return;
-            const url = data?.[0]?.main_image_url || null;
-            constructionPreviewCache.set(materialId, url);
+            const url = await fetchConstructionPreview(supabase, previewProductId);
+            if (previewRequestRef.current !== request || url === undefined) return;
+            constructionPreviewCache.set(previewProductId, url);
             setPreviewUrl(url);
         } catch {
             // Hover preview is optional; never interrupt product browsing.
         } finally {
-            previewRequestRef.current = null;
+            if (previewRequestRef.current === request) previewRequestRef.current = null;
         }
     };
 
@@ -636,5 +629,9 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
     );
 };
 
-const MemoizedMaterialCard = React.memo(MaterialCard);
+// If this list slot is reused, remount so a stale response cannot reveal the prior product's photo.
+const MemoizedMaterialCard = React.memo(function MaterialCardSlot(props) {
+    const productKey = JSON.stringify([props.material?.id, getConstructionPreviewProductId(props.material)]);
+    return <MaterialCard key={productKey} {...props} />;
+});
 export default MemoizedMaterialCard;

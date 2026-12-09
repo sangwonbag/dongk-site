@@ -5,6 +5,7 @@ import { KAKAO_CHAT_URL } from "../../constants/contact";
 import { CheckCircle2 } from "lucide-react";
 import { isDecoTile } from "../../utils/decotileUtils";
 import SEO from "../../components/seo/SEO";
+import { getStoredShippingSummary, readShippingMemo } from "../../utils/shippingSnapshot.js";
 import "./OrderComplete.css";
 
 
@@ -39,7 +40,7 @@ export default function OrderComplete() {
   let deliveryTime = "";
   let memoText = "";
   if (order && order.memo) {
-    memoText = order.memo;
+    memoText = readShippingMemo(order.memo).cleanMemo;
     if (memoText.includes("[희망배송일:")) {
       const match = memoText.match(/\[희망배송일:\s*([^\]]+)\]/);
       if (match) {
@@ -94,6 +95,8 @@ export default function OrderComplete() {
       </MainLayout>
     );
   }
+
+  const shippingSummary = getStoredShippingSummary(order);
 
   return (
     <MainLayout>
@@ -238,8 +241,17 @@ export default function OrderComplete() {
                 </div>
                 <div className="details-row">
                   <span className="details-lbl">배송비 / 추가요금</span>
-                  <span className="details-val text-gray">착불 (출고 시 화물 택배비 별도 안내)</span>
+                  <span className="details-val text-gray">{shippingSummary.feeLabel}</span>
                 </div>
+                {shippingSummary.groups.map(group => (
+                  <div key={group.id} className="details-row">
+                    <span className="details-lbl">{group.brandLabel}<br /><small>{group.methodLabel}{group.decotileBoxes > 0 ? ` · 데코타일 ${group.decotileBoxes}평` : ""}</small></span>
+                    <span className="details-val">{group.feeLabel}</span>
+                  </div>
+                ))}
+                {shippingSummary.groups.length > 1 && shippingSummary.groups.some(group => group.method !== "pickup") && (
+                  <p className="text-gray">서로 다른 브랜드는 각각 배송되며, 착불 운임도 배송별로 적용됩니다.</p>
+                )}
                 <div className="details-row total-amount-row">
                   <span className="details-lbl">총 결제금액</span>
                   <strong className="details-val price-highlight">

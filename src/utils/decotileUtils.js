@@ -5,13 +5,33 @@
  * 1 Box Decotile = 1 Pyeong (1박스 = 1평) unconditionally.
  * Required boxes = Required pyeong.
  * Ordered pyeong = Ordered boxes.
- * Decotile 50+ boxes of the SAME BRAND = 50+ pyeong = Free Shipping benefit automatically.
- * Different brands are NOT summed together.
+ * Only items of the SAME BRAND may share a shipment.
+ * 50+ Decotile boxes in one brand shipment qualify that shipment for free delivery.
+ * A qualifying brand never makes another brand shipment free.
  */
 
 import { isAccessoryItem } from "./productClassification.js";
 
+export const DECOTILE_FREE_SHIPPING_BOXES = 50;
 export const DECOTILE_NOTICE_TEXT = "동일 브랜드 데코타일 50평(50박스) 이상 주문 시 배송비 무료 혜택이 자동 적용됩니다.";
+
+const getCategoryText = (productOrCategory) => {
+  if (typeof productOrCategory === "string") return productOrCategory;
+  if (!productOrCategory || typeof productOrCategory !== "object") return "";
+  const candidates = [
+    productOrCategory.category,
+    productOrCategory.category_name,
+    productOrCategory.categoryName,
+    productOrCategory.categories?.name
+  ];
+  for (const candidate of candidates) {
+    const text = typeof candidate === "string" ? candidate : candidate?.name;
+    if (typeof text === "string" && text.trim()) return text;
+  }
+  return "";
+};
+
+const normalizeCategory = (value) => value.trim().toLowerCase().replace(/[\s_-]/g, "");
 
 /**
  * Safely check if a product or category string is Decotile.
@@ -26,19 +46,11 @@ export const isDecoTile = (productOrCategory) => {
     }
   }
 
-  const categoryStr = typeof productOrCategory === 'string' 
-    ? productOrCategory 
-    : (
-        productOrCategory.category || 
-        productOrCategory.category_name || 
-        productOrCategory.categoryName || 
-        productOrCategory.categories?.name ||
-        ''
-      );
+  const categoryStr = getCategoryText(productOrCategory);
 
   if (!categoryStr) return false;
 
-  const normalized = categoryStr.toString().trim().toLowerCase().replace(/[\s_-]/g, '');
+  const normalized = normalizeCategory(categoryStr);
   return (
     normalized === '데코타일' ||
     normalized === 'decotile' ||
@@ -107,59 +119,116 @@ export const getOrderPyeong = (item, quantityOverride = null) => {
 };
 
 /**
- * Group decotile items by brand and sum boxes per brand.
- * @returns {Object} Map of BRAND_NAME -> totalBoxes
+ * Strict box quantity for shipping eligibility only.
+ * Invalid quantities must not become a free extra box through `parseInt(...) || 1`.
+ * Decimal strings must represent whole boxes ("50", "50.0"; whitespace is OK).
+ * Keep the unrelated display/order-pyeong formulas above unchanged.
  */
-export const calculateDecotileBoxesByBrand = (cartItems) => {
-  if (!cartItems || !Array.isArray(cartItems)) return {};
-  const brandMap = {};
-  cartItems.forEach(item => {
-    if (isDecoTile(item)) {
-      const rawBrand = item.brand || '기타';
-      const brandKey = rawBrand.trim().toUpperCase();
-      const qty = parseInt(item.quantity) || 1;
-      brandMap[brandKey] = (brandMap[brandKey] || 0) + qty;
-    }
-  });
-  return brandMap;
+export const getDecotileBoxQuantity = (item) => {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return 0;
+  if (!isDecoTile(item) || isAccessoryItem(item)) return 0;
+  if (normalizeCategory(getCategoryText(item)) === "데코타일본드") return 0;
+
+  const rawQuantity = item.quantity;
+  if (typeof rawQuantity !== "number" && typeof rawQuantity !== "string") return 0;
+  if (typeof rawQuantity === "string" && !/^\d+(?:\.0+)?$/.test(rawQuantity.trim())) return 0;
+  const quantity = Number(rawQuantity);
+  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+};
+
+export const normalizeShippingBrand = (brand) => {
+  if (typeof brand !== "string") return null;
+  const key = brand.trim().toUpperCase();
+  return key && key !== "기타" && key !== "UNKNOWN" ? key : null;
 };
 
 /**
- * Check if ANY single brand's Decotile total pyeong is >= 50.
- * @returns {{ eligible: boolean, eligibleBrands: string[], brandTotals: Object, maxBrandBoxes: number }}
+ * Only known equal brands may share one shipment. Unknown brands stay isolated
+ * by row: missing identity is never evidence that two products share a brand.
+ * All payable goods remain in their shipment; only valid decotile material boxes
+ * contribute to that shipment's 50-box threshold.
+ */
+export const groupItemsByShippingBrand = (cartItems) => {
+  if (!Array.isArray(cartItems)) return [];
+  const groups = new Map();
+  cartItems.forEach((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return;
+    const brand = normalizeShippingBrand(item.brand);
+    const id = brand ? `brand:${brand}` : `unknown:${index}`;
+    if (!groups.has(id)) {
+      groups.set(id, {
+        id,
+        brand,
+        brandLabel: brand || `브랜드 확인 필요 (상품 ${index + 1})`,
+        itemIndexes: [],
+        items: [],
+        decotileBoxes: 0,
+        eligible: false
+      });
+    }
+    const group = groups.get(id);
+    group.itemIndexes.push(index);
+    group.items.push(item);
+    group.decotileBoxes += getDecotileBoxQuantity(item);
+    group.eligible = Boolean(brand) && group.decotileBoxes >= DECOTILE_FREE_SHIPPING_BOXES;
+  });
+  return [...groups.values()];
+};
+
+/** Known brand decotile totals, for quantity/progress display only. */
+export const calculateDecotileBoxesByBrand = (cartItems) => {
+  return Object.fromEntries(
+    groupItemsByShippingBrand(cartItems)
+      .filter(group => group.brand && group.decotileBoxes > 0)
+      .map(group => [group.brand, group.decotileBoxes])
+  );
+};
+
+/**
+ * Whole-order eligibility requires every separate brand shipment to qualify.
+ * hasEligibleBrand and eligibleBrands describe partial benefits without extending
+ * them to other brands. Legacy singular metadata exists only for one shipment.
  */
 export const getDecotileFreeShippingStatus = (cartItems) => {
-  const brandTotals = calculateDecotileBoxesByBrand(cartItems);
-  const eligibleBrands = [];
-  let maxBrandBoxes = 0;
-
-  Object.entries(brandTotals).forEach(([brand, boxes]) => {
-    if (boxes > maxBrandBoxes) maxBrandBoxes = boxes;
-    if (boxes >= 50) {
-      eligibleBrands.push(brand);
-    }
+  const groups = groupItemsByShippingBrand(cartItems);
+  const brandTotals = Object.fromEntries(
+    groups.filter(group => group.brand && group.decotileBoxes > 0)
+      .map(group => [group.brand, group.decotileBoxes])
+  );
+  const rankedBrands = Object.entries(brandTotals).sort((a, b) => {
+    return b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   });
+  const maxBrandBoxes = rankedBrands[0]?.[1] || 0;
+  const eligibleBrands = rankedBrands
+    .filter(([, boxes]) => boxes >= DECOTILE_FREE_SHIPPING_BOXES)
+    .map(([brand]) => brand);
+  const eligible = groups.length > 0 && groups.every(group => group.eligible);
+  const singleEligibleGroup = groups.length === 1 && groups[0].eligible ? groups[0] : null;
 
   return {
-    eligible: eligibleBrands.length > 0,
+    eligible,
+    hasEligibleBrand: eligibleBrands.length > 0,
     eligibleBrands,
     brandTotals,
-    maxBrandBoxes
+    maxBrandBoxes,
+    eligibleBrand: singleEligibleGroup?.brand || null,
+    eligibleArea: singleEligibleGroup?.decotileBoxes || 0,
+    // Closest known brand's progress only; never a whole-order qualification test.
+    remainingBoxes: Math.max(0, DECOTILE_FREE_SHIPPING_BOXES - maxBrandBoxes)
   };
 };
 
 /**
- * Sum total Decotile boxes across all items in cart.
+ * Sum valid material boxes for quantity display, including brands not yet known.
+ * This aggregate is NOT a free-shipping eligibility check.
  */
 export const calculateDecotileBoxes = (cartItems) => {
-  if (!cartItems || !Array.isArray(cartItems)) return 0;
-  return cartItems
-    .filter(item => isDecoTile(item))
-    .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+  if (!Array.isArray(cartItems)) return 0;
+  return cartItems.reduce((sum, item) => sum + getDecotileBoxQuantity(item), 0);
 };
 
 /**
- * Check if same-brand Decotile items meet the 50 box threshold.
+ * Check whether every separate brand shipment meets its own 50-box threshold.
  */
 export const isDecotileFreeShippingEligible = (cartItems) => {
   return getDecotileFreeShippingStatus(cartItems).eligible;
