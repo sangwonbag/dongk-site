@@ -1727,3 +1727,73 @@
 
 
 
+
+/* Quick inquiry: the first screen has no wizard or required material selection. */
+.quote-quick-form .form-section {
+  margin-bottom: 12px;
+}
+.quote-quick-form .section-title-wrap h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.quote-quick-form .est-actions {
+  margin: 16px 0 0;
+}
+.quote-quick-form .btn-submit {
+  width: 100%;
+  min-height: 48px;
+}
+.quote-phone,
+.quote-address-lookup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--primary, #0f172a);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quote-address-lookup {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.quote-help {
+  display: block;
+  margin: 6px 0;
+  color: #475569;
+}
+.quote-quick-form .quote-optional {
+  padding-block: 0;
+}
+.quote-optional summary {
+  min-height: 48px;
+  padding-block: 14px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.quote-optional-body {
+  padding-block: 4px 16px;
+}
+.quote-quick-form :is(summary, input, select, textarea, button):focus-visible,
+.quote-quick-form .est-errors:focus {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .quote-quick-form .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+  .quote-quick-form .form-row .half {
+    min-width: 0;
+    width: 100%;
+  }
+  .quote-quick-form input,
+  .quote-quick-form select,
+  .quote-quick-form textarea {
+    font-size: 16px;
+  }
+}
