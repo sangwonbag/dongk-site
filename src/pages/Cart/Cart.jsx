@@ -7,7 +7,7 @@ import { Trash2, Plus, Minus, ArrowLeft, ShoppingBag } from "lucide-react";
 import { EmptyState } from "../../components/ui";
 import { formatFlooringProductName } from "../../utils/brandUtils";
 import { getProductPyeong, getShippingQuote, SHIPPING_COD_NOTICE_TEXT } from "../../utils/shippingUtils.js";
-import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES } from "../../utils/decotileUtils.js";
+import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES, isDecoTile } from "../../utils/decotileUtils.js";
 import { isMaterialItem, isAccessoryItem } from "../../utils/productClassification";
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
