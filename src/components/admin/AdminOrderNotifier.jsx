@@ -2,6 +2,7 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { Bell, BellOff, X, ExternalLink } from 'lucide-react';
 import './AdminOrderNotifier.css';
 
@@ -53,6 +54,8 @@ export default function AdminOrderNotifier() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { client, checking } = useInquiryAccess();
+  const inquiryClient = checking ? null : client;
   
   const [toasts, setToasts] = useState([]);
   const [isMuted, setIsMuted] = useState(() => {
@@ -64,7 +67,8 @@ export default function AdminOrderNotifier() {
     }
   });
 
-  const [unreadInquiriesCount, setUnreadInquiriesCount] = useState(0);
+  const [unread, setUnread] = useState(null);
+  const unreadInquiriesCount = inquiryClient && unread?.owner === inquiryClient ? unread.count : 0;
 
   const isAdminPage = location.pathname.startsWith('/admin') || location.pathname.startsWith('/admin-orders');
   const isUserAdmin = user && user.isLoggedIn && user.role === 'admin';
@@ -90,24 +94,8 @@ export default function AdminOrderNotifier() {
     }
   };
 
-  // A missing read flag also means unread, matching the inquiry inbox.
-  const fetchUnreadCount = useEffectEvent(async () => {
-    try {
-      if (!supabase) return;
-      const { count, error } = await supabase
-        .from('inquiries')
-        .select('*', { count: 'exact', head: true })
-        .not('is_read', 'is', true);
-
-      if (!error) {
-        setUnreadInquiriesCount(count || 0);
-      }
-    } catch (e) {
-      console.warn('[Notifier] Failed to load unread count:', e);
-    }
-  });
-
   const triggerNotification = useEffectEvent((item, type) => {
+    if (type === 'inquiry' && !inquiryClient) return;
     const ids = getNotifiedIds();
     if (ids.includes(item.id)) return; // prevent duplicate
 
@@ -140,6 +128,7 @@ export default function AdminOrderNotifier() {
 
     const toastItem = {
       id: item.id,
+      owner: isOrder ? null : inquiryClient,
       type,
       title,
       number,
@@ -163,81 +152,94 @@ export default function AdminOrderNotifier() {
   useEffect(() => {
     if (!isUserAdmin || !isAdminPage || !supabase) return;
 
-    console.log('[Notifier] Admin notifications listener starting...');
-    fetchUnreadCount();
-    const refreshUnread = () => fetchUnreadCount();
-    window.addEventListener('dk-inquiries-updated', refreshUnread);
-
-    // -- 1. Supabase Realtime Channels --
+    // Order alerts keep using the storefront's existing order session.
+    const controller = new AbortController();
+    const { signal } = controller;
     const orderChannel = supabase
       .channel('admin-realtime-orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
-        triggerNotification(payload.new, 'order');
+        if (!signal.aborted) triggerNotification(payload.new, 'order');
       })
       .subscribe();
 
-    const inquiryChannel = supabase
-      .channel('admin-realtime-inquiries')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, payload => {
-        fetchUnreadCount();
-        if (payload.eventType === 'INSERT') triggerNotification(payload.new, 'inquiry');
-      })
-      .subscribe();
-
-    // -- 2. Polling Fallback Interval --
-    const pollingInterval = setInterval(async () => {
+    const poll = setInterval(async () => {
       try {
-        fetchUnreadCount();
-
-        // Query latest order
-        const { data: latestOrder, error: oErr } = await supabase
-          .from('orders')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (!oErr && latestOrder && latestOrder.length > 0) {
-          const item = latestOrder[0];
-          const ids = getNotifiedIds();
-          if (!ids.includes(item.id)) {
-            const ageMs = Date.now() - new Date(item.created_at).getTime();
-            if (ageMs < 10 * 60 * 1000) {
-              triggerNotification(item, 'order');
-            }
-          }
+        const { data, error } = await supabase.from('orders')
+          .select('id, created_at, order_no, total_amount, customer_name, phone')
+          .order('created_at', { ascending: false }).limit(1).abortSignal(signal);
+        const item = data?.[0];
+        if (!signal.aborted && !error && item && Date.now() - Date.parse(item.created_at) < 600000) {
+          triggerNotification(item, 'order');
         }
-
-        // Query latest inquiry
-        const { data: latestInquiry, error: iErr } = await supabase
-          .from('inquiries')
-          .select('id, created_at, customer_name, name, phone, inquiry_type, is_read')
-          .not('is_read', 'is', true)
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (!iErr && latestInquiry && latestInquiry.length > 0) {
-          const item = latestInquiry[0];
-          const ids = getNotifiedIds();
-          if (!ids.includes(item.id)) {
-            const ageMs = Date.now() - new Date(item.created_at).getTime();
-            if (ageMs < 10 * 60 * 1000) {
-              triggerNotification(item, 'inquiry');
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[Notifier] Polling failure:', err);
+      } catch {
+        if (!signal.aborted) console.warn('[Notifier] Failed to refresh order alerts');
       }
     }, 20000);
 
     return () => {
-      console.log('[Notifier] Cleaning up listeners...');
-      window.removeEventListener('dk-inquiries-updated', refreshUnread);
-      clearInterval(pollingInterval);
+      controller.abort();
+      clearInterval(poll);
       supabase.removeChannel(orderChannel);
-      supabase.removeChannel(inquiryChannel);
     };
-  }, [isUserAdmin, isAdminPage, location.pathname]);
+  }, [isUserAdmin, isAdminPage]);
+
+  useEffect(() => {
+    if (!isUserAdmin || !isAdminPage || !inquiryClient) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let revision = 0;
+    async function refreshUnread() {
+      if (signal.aborted) return;
+      const current = ++revision;
+      try {
+        // Null and false both mean unread, matching the inquiry inbox.
+        const { count, error } = await inquiryClient.from('inquiries')
+          .select('id', { count: 'exact', head: true })
+          .not('is_read', 'is', true).abortSignal(signal);
+        if (signal.aborted || current !== revision) return;
+        setUnread(error ? null : { owner: inquiryClient, count: count ?? 0 });
+      } catch {
+        if (!signal.aborted && current === revision) setUnread(null);
+      }
+    }
+
+    refreshUnread();
+    window.addEventListener('dk-inquiries-updated', refreshUnread);
+    const channel = inquiryClient.channel('admin-realtime-inquiries')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, payload => {
+        if (signal.aborted) return;
+        refreshUnread();
+        if (payload.eventType === 'INSERT') triggerNotification(payload.new, 'inquiry');
+      })
+      .subscribe();
+
+    const poll = setInterval(async () => {
+      if (signal.aborted) return;
+      refreshUnread();
+      try {
+        const { data, error } = await inquiryClient.from('inquiries')
+          .select('id, created_at, customer_name, name, phone, inquiry_type, is_read')
+          .not('is_read', 'is', true)
+          .order('created_at', { ascending: false }).limit(1).abortSignal(signal);
+        const item = data?.[0];
+        if (!signal.aborted && !error && item && Date.now() - Date.parse(item.created_at) < 600000) {
+          triggerNotification(item, 'inquiry');
+        }
+      } catch {
+        if (!signal.aborted) console.warn('[Notifier] Failed to refresh inquiry alerts');
+      }
+    }, 20000);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener('dk-inquiries-updated', refreshUnread);
+      clearInterval(poll);
+      inquiryClient.removeChannel(channel);
+      setUnread(null);
+      setToasts(prev => prev.filter(t => t.type !== 'inquiry'));
+    };
+  }, [isUserAdmin, isAdminPage, inquiryClient]);
 
   const toggleMute = () => {
     const newVal = !isMuted;
@@ -288,7 +290,7 @@ export default function AdminOrderNotifier() {
 
       {/* Toasts Stack */}
       <div className="notifier-toast-stack">
-        {toasts.map(toast => (
+        {toasts.filter(t => t.type === 'order' || (inquiryClient && t.owner === inquiryClient)).map(toast => (
           <div key={toast.id} className={`toast-alert-card ${toast.type}`}>
             <div className="toast-top-row">
               <span className={`toast-type-badge ${toast.type}`}>

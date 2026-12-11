@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
-import { supabase } from '../../lib/supabaseClient';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { filterInquiries, findInquiry, itemLabel, readInquiry, statuses } from '../../utils/inquiryInbox';
 import InquiryWorkspace from './InquiryWorkspace';
 import './Inquiries.css';
@@ -11,11 +11,11 @@ import './Inquiries.css';
 const notify = () => window.dispatchEvent(new Event('dk-inquiries-updated'));
 const columns = 'id,name,customer_name,phone,email,address,area,inquiry_type,message,request_details,full_transcript,status,admin_memo,is_read,created_at,updated_at';
 
-async function loadInbox() {
+async function loadInbox(client) {
   const rows = new Map();
   let offset = 0;
   while (true) {
-    const { data, count, error } = await supabase.from('inquiries').select(columns, { count: 'exact' })
+    const { data, count, error } = await client.from('inquiries').select(columns, { count: 'exact' })
       .order('created_at', { ascending: false }).order('id').range(offset, offset + 499);
     if (error) throw error;
     data.forEach(row => rows.set(row.id, row));
@@ -53,6 +53,7 @@ function RequestInfo({ row }) {
 }
 
 function InquiryPanel({ row, onClose, onUpdate }) {
+  const { client, verify } = useInquiryAccess();
   const [memo, setMemo] = useState(row.admin_memo || '');
   const [status, setStatus] = useState(row.status);
   const [tab, setTab] = useState('request');
@@ -79,12 +80,15 @@ function InquiryPanel({ row, onClose, onUpdate }) {
   useEffect(() => {
     if (row.is_read === true || readStarted.current) return;
     readStarted.current = true;
-    supabase.from('inquiries').update({ is_read: true }).eq('id', row.id).select('id,is_read,updated_at').single()
+    client.from('inquiries').update({ is_read: true }).eq('id', row.id).select('id,is_read,updated_at').single()
       .then(({ data, error }) => {
-        if (error) setError('읽음 상태를 반영하지 못했습니다. 새로고침 후 확인해 주세요.');
+        if (error) {
+          setError('읽음 상태를 반영하지 못했습니다. 새로고침 후 확인해 주세요.');
+          verify();
+        }
         else onUpdate(data);
       });
-  }, [row.id, row.is_read, onUpdate]);
+  }, [row.id, row.is_read, onUpdate, client, verify]);
 
   const handleKeys = e => {
     if (e.key === 'Escape') close();
@@ -103,7 +107,7 @@ function InquiryPanel({ row, onClose, onUpdate }) {
     setError('');
     setNote('');
     try {
-      const source = supabase.from('inquiries');
+      const source = client.from('inquiries');
       let query = source.update({
         admin_memo: memo, status, updated_at: new Date().toISOString(), is_read: true
       }).eq('id', row.id).eq('status', row.status);
@@ -113,6 +117,7 @@ function InquiryPanel({ row, onClose, onUpdate }) {
       onUpdate(data);
       setNote('상담 내용을 저장했습니다.');
     } catch {
+      verify();
       setError('변경하지 못했습니다. 다른 관리자가 수정했거나 권한이 없을 수 있습니다. 새로고침 후 확인해 주세요.');
     } finally { setBusy(false); }
   }
@@ -174,7 +179,7 @@ function InquiryPanel({ row, onClose, onUpdate }) {
               onStatus={async value => {
                 setStatus(value);
                 onUpdate({ id: row.id, status: value });
-                const { data } = await supabase.from('inquiries').select('id,updated_at').eq('id', row.id).single();
+                const { data } = await client.from('inquiries').select('id,updated_at').eq('id', row.id).single();
                 if (data) onUpdate(data);
               }} />
           </div>}
@@ -185,6 +190,37 @@ function InquiryPanel({ row, onClose, onUpdate }) {
 }
 
 export default function Inquiries() {
+  const { client, checking, error, verify } = useInquiryAccess();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [client]);
+  if (client) return <VerifiedInbox />;
+  return <MainLayout>
+    <div className="inbox-page inbox-gate">
+      <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
+      <form className="inbox-login" onSubmit={event => {
+        event.preventDefault();
+        if (checking) return;
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        verify({ email: fields.get('email').trim(), password: fields.get('password') });
+        form.elements.password.value = '';
+      }}>
+        <ShieldCheck size={30} aria-hidden="true" />
+        <h1>견적문의 관리</h1>
+        <p>고객 정보 보호를 위해 통합관리 관리자 계정으로 인증해 주세요. 인증하면 이 탭에서 문의와 견적서를 함께 확인할 수 있습니다.</p>
+        <label>이메일<input type="email" name="email" autoComplete="username" required disabled={checking} /></label>
+        <label>비밀번호<input type="password" name="password" autoComplete="current-password" required disabled={checking} /></label>
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" className="inbox-btn primary" disabled={checking}>{checking ? '인증 확인 중…' : '관리자 인증'}</button>
+      </form>
+    </div>
+  </MainLayout>;
+}
+
+// Unmounting the entire inbox on sign-out clears rows, the open request and printable data.
+function VerifiedInbox() {
+  const { client, disconnect, verify } = useInquiryAccess();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -202,17 +238,21 @@ export default function Inquiries() {
     setLoading(true);
     setError(false);
     try {
-      const items = await loadInbox();
+      const items = await loadInbox(client);
       if (current === sequence.current) setRows(items);
     } catch {
-      if (current === sequence.current) setError(true);
+      if (current === sequence.current) {
+        setRows([]);
+        setError(true);
+        verify();
+      }
     } finally { if (current === sequence.current) setLoading(false); }
-  }, []);
+  }, [client, verify]);
 
   // A new mail link can point to a request that arrived after this page loaded.
   const needsRow = Boolean(id && !findInquiry(rows, id));
   const arrivals = useRef(false);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); reload(); }, [reload]);
+  useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
     if ((needsRow && rows.length) || (!id && arrivals.current)) {
       arrivals.current = false;
@@ -245,7 +285,10 @@ export default function Inquiries() {
 
   return <MainLayout>
     <div className="inbox-page">
-      <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
+      <div className="inbox-flex">
+        <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
+        <button type="button" className="inbox-release" onClick={disconnect}><ShieldCheck size={16} /> 인증 해제</button>
+      </div>
       <div className="inbox-flex inbox-title">
         <h1>견적문의 관리 <span>{inbox.length}건</span></h1>
         <button onClick={reload} disabled={loading} className="inbox-btn"><RefreshCw size={15} /> 새로고침</button>

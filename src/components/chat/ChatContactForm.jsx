@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { useRef, useState } from 'react';
+import { submitChatInquiry } from '../../services/inquirySubmission.js';
 import { Send, CheckCircle } from 'lucide-react';
 
 export default function ChatContactForm({ onCancel, onSuccess }) {
@@ -11,6 +11,7 @@ export default function ChatContactForm({ onCancel, onSuccess }) {
         material_of_interest: '',
         inquiry_details: ''
     });
+    const submitting = useRef(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
@@ -20,36 +21,19 @@ export default function ChatContactForm({ onCancel, onSuccess }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitting.current) return;
+        submitting.current = true;
         setIsSubmitting(true);
 
         try {
-            const { error } = await supabase
-                .from('inquiries')
-                .insert([{
-                    name: formData.name.trim(),
-                    customer_name: formData.name.trim(),
-                    phone: formData.phone.trim(),
-                    address: formData.address.trim() || null,
-                    area: formData.area.trim() || null,
-                    inquiry_type: '상담문의',
-                    message: [
-                        formData.material_of_interest.trim()
-                            ? `관심 자재: ${formData.material_of_interest.trim()}`
-                            : null,
-                        formData.inquiry_details.trim()
-                    ].filter(Boolean).join('\n') || null,
-                    status: 'new',
-                    is_read: false
-                }]);
-
-            if (error) throw error;
-            
+            await submitChatInquiry(formData);
             setIsSuccess(true);
             setTimeout(() => {
                 onSuccess();
             }, 2000);
         } catch (error) {
-            console.error('Error saving inquiry:', error);
+            submitting.current = false;
+            console.error('Error saving inquiry:', error.code || error.name);
             alert('상담 접수 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
         } finally {
             setIsSubmitting(false);

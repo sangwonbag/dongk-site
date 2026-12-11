@@ -24,9 +24,4 @@ CREATE TABLE IF NOT EXISTS public.estimate_inquiries (
 -- RLS 활성화
 ALTER TABLE public.estimate_inquiries ENABLE ROW LEVEL SECURITY;
 
--- 익명/인증 사용자 모든 권한 허용 (기존 estimates 테이블 정책 스타일 준수)
-CREATE POLICY "Enable all for estimate_inquiries"
-ON public.estimate_inquiries
-FOR ALL
-USING (true)
-WITH CHECK (true);
+-- 구형 상세견적 테이블은 비공개 상태로 둡니다. 현재는 public.inquiries의 통합 정책을 사용합니다.

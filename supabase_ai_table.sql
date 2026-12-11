@@ -1,4 +1,4 @@
--- Supabase SQL Editor에서 실행하세요.
+-- 구형 AI 상담 테이블 구조 참조용입니다. 운영 DB 권한은 supabase/migrations에서 관리합니다.
 
 -- AI 상담 및 접수 기록을 저장할 테이블 생성
 CREATE TABLE public.inquiries (
@@ -16,26 +16,6 @@ CREATE TABLE public.inquiries (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 누구나 데이터를 삽입할 수 있도록 RLS 정책 설정 (프론트엔드에서 직접 접근 시 필요)
+-- 새 테이블은 기본적으로 접근을 차단합니다.
+-- 통합 견적문의의 접수·조회·수정 정책은 restrict_inquiry_access 마이그레이션에서 관리합니다.
 ALTER TABLE public.inquiries ENABLE ROW LEVEL SECURITY;
-
--- 익명 사용자(anon) 및 인증 사용자(authenticated) 삽입 허용
-CREATE POLICY "Allow anonymous inserts to inquiries"
-ON public.inquiries
-FOR INSERT
-TO anon, authenticated
-WITH CHECK (true);
-
--- 익명/인증 사용자 조회 및 업데이트 허용 (어드민 페이지 및 상태 업데이트용)
-CREATE POLICY "Allow select to inquiries"
-ON public.inquiries
-FOR SELECT
-TO anon, authenticated
-USING (true);
-
-CREATE POLICY "Allow updates to inquiries"
-ON public.inquiries
-FOR UPDATE
-TO anon, authenticated
-USING (true)
-WITH CHECK (true);

@@ -1,6 +1,6 @@
 -- =========================================================================
 -- 동경바닥재 견적문의 기능용 DB 스키마 셋업 스크립트 (supabase/inquiries.sql)
--- Supabase SQL Editor에서 실행해주시기 바랍니다.
+-- 이전 테이블 구조 참조용입니다. 운영 DB 권한은 supabase/migrations에서 관리합니다.
 -- =========================================================================
 
 -- 1. inquiries (견적문의) 테이블 생성
@@ -60,37 +60,6 @@ BEFORE UPDATE ON public.inquiries
 FOR EACH ROW
 EXECUTE FUNCTION update_updated_at_column();
 
--- 5. RLS (Row Level Security) 설정 및 정책
+-- 새 테이블은 기본적으로 접근을 차단합니다.
+-- 통합 견적문의의 접수·조회·수정 정책은 restrict_inquiry_access 마이그레이션에서 관리합니다.
 ALTER TABLE public.inquiries ENABLE ROW LEVEL SECURITY;
-
--- 5-1. 익명(anon) 및 인증(authenticated) 사용자 문의 접수(INSERT) 허용
-DROP POLICY IF EXISTS "Allow anonymous and authenticated inserts to inquiries" ON public.inquiries;
-CREATE POLICY "Allow anonymous and authenticated inserts to inquiries" 
-ON public.inquiries 
-FOR INSERT 
-TO anon, authenticated 
-WITH CHECK (true);
-
--- 5-2. 조회(SELECT) 및 갱신(UPDATE) 정책 (기본은 authenticated 허용)
--- (주의: 운영 전 관리자 role 기반 정책으로 강화 필요)
-DROP POLICY IF EXISTS "Allow select to inquiries for authenticated users" ON public.inquiries;
-CREATE POLICY "Allow select to inquiries for authenticated users" 
-ON public.inquiries 
-FOR SELECT 
-TO authenticated 
-USING (true);
-
-DROP POLICY IF EXISTS "Allow update to inquiries for authenticated users" ON public.inquiries;
-CREATE POLICY "Allow update to inquiries for authenticated users" 
-ON public.inquiries 
-FOR UPDATE 
-TO authenticated 
-USING (true) 
-WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow delete to inquiries for authenticated users" ON public.inquiries;
-CREATE POLICY "Allow delete to inquiries for authenticated users" 
-ON public.inquiries 
-FOR DELETE 
-TO authenticated 
-USING (true);

@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabaseClient.js';
 
 // Keep the operator session separate from the storefront customer login.
 const key = 'dk_quote_ops_v1';
@@ -13,43 +12,45 @@ function operatorClient() {
   return operator;
 }
 
+export function hasOperatorSession() {
+  return Boolean(window.sessionStorage.getItem(key));
+}
+
 export async function closeQuoteSession() {
-  const session = operator;
-  operator = undefined;
-  if (session) {
-    await session.auth.stopAutoRefresh();
-    await session.auth.signOut({ scope: 'local' }).catch(() => {});
+  if (!operator && !hasOperatorSession()) return;
+  const client = operatorClient();
+  try {
+    await client.auth.signOut({ scope: 'local' });
+  } finally {
+    // Lock the tab even when the network is unavailable during sign-out.
+    window.sessionStorage.removeItem(key);
   }
-  window.sessionStorage.removeItem(key);
 }
 
-async function fetchRecord(client, id) {
-  const { data, error } = await client.rpc('dk_list_inquiry_quotes');
-  if (error) throw error;
-  return { client, separateSession: client !== supabase, record: data.find(q => q.inquiry_id === id) };
-}
-
-export async function connectQuote(id, credentials) {
+// A session only identifies a user. The server checks the active session,
+// verified email and current administrator membership before any inbox query.
+export async function verifyOperator(credentials) {
+  if (!credentials && !hasOperatorSession()) return null;
+  const client = operatorClient();
   if (credentials) {
-    const client = operatorClient();
     const { error } = await client.auth.signInWithPassword(credentials);
     if (error) throw new Error('LOGIN_FAILED');
-    try {
-      return await fetchRecord(client, id);
-    } catch (error) {
-      await closeQuoteSession();
-      throw error;
-    }
   }
-  if (window.sessionStorage.getItem(key)) {
-    const client = operatorClient();
-    if ((await client.auth.getSession()).data.session) return fetchRecord(client, id);
+  const { data: session } = await client.auth.getSession();
+  if (!session.session) return null;
+  const { data, error } = await client.rpc('dk_has_inquiry_access');
+  if (error) throw error;
+  if (data !== true) {
+    await closeQuoteSession().catch(() => {});
+    throw new Error('QUOTE_ADMIN_REQUIRED');
   }
-  if ((await supabase.auth.getSession()).data.session) {
-    try { return await fetchRecord(supabase, id); }
-    catch (error) { if (error.code !== '42501') throw error; }
-  }
-  return null;
+  return client;
+}
+
+export async function fetchQuote(client, id) {
+  const { data, error } = await client.rpc('dk_list_inquiry_quotes');
+  if (error) throw error;
+  return data.find(q => q.inquiry_id === id) || null;
 }
 
 export function quoteError(error) {

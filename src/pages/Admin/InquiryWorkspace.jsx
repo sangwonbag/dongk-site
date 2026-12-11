@@ -1,28 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { closeQuoteSession, connectQuote, quoteError } from '../../services/inquiryQuoteService';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
+import { fetchQuote, quoteError } from '../../services/inquiryQuoteService';
 import { normalizeQuote, quoteTotals } from '../../utils/inquiryQuote';
 import InquiryQuote from './InquiryQuote';
 
 const stages = { draft: '작성 중', quoted: '견적 안내', approved: '고객 승인 확인', converted: '주문 전환 완료' };
 
-function OperatorLogin({ onConnect, busy }) {
-  return <form className="inbox-login" onSubmit={e => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    onConnect({ email: data.get('email').trim(), password: data.get('password') });
-    e.currentTarget.reset();
-  }}>
-    <h3>견적서 저장 및 주문 전환</h3>
-    <p>기존 견적서를 불러오거나 저장하려면 통합관리 관리자 계정으로 인증해 주세요.</p>
-    <label>이메일<input name="email" type="email" autoComplete="username" required /></label>
-    <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
-    <button className="inbox-btn primary" disabled={busy}>관리자 인증</button>
-  </form>;
-}
-
 export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, setBusy }) {
-  const [connection, setConnection] = useState(undefined);
+  const { client, verify } = useInquiryAccess();
+  const [saved, setSaved] = useState(undefined);
+  const [retry, setRetry] = useState(0);
   const [quote, setQuote] = useState(() => normalizeQuote({ items: inquiry.items }));
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
@@ -30,7 +18,6 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
   const [message, setMessage] = useState('');
   const [kind, setKind] = useState('');
   const [edited, setEdited] = useState(false);
-  const saved = connection?.record;
   const stage = saved?.stage || 'draft';
   const locked = stage === 'converted';
   const changed = edited && JSON.stringify(quote) !== JSON.stringify(normalizeQuote(saved?.quote || { items: inquiry.items }));
@@ -40,40 +27,23 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => {
     let active = true;
-    connectQuote(inquiry.id).then(result => {
+    fetchQuote(client, inquiry.id).then(record => {
       if (!active) return;
-      setConnection(result);
-      if (result?.record) {
-        setQuote(normalizeQuote(result.record.quote));
-        setDate(result.record.schedule_date || '');
-        setNote(result.record.schedule_note || '');
+      setError('');
+      setSaved(record);
+      if (record) {
+        setQuote(normalizeQuote(record.quote));
+        setDate(record.schedule_date || '');
+        setNote(record.schedule_note || '');
       }
     }).catch(err => {
-      if (active) { setError(quoteError(err)); setConnection(null); }
+      if (active) { setError(quoteError(err)); verify(); }
     });
     return () => { active = false; };
-  }, [inquiry.id]);
-
-  async function connect(credentials) {
-    setBusy(true);
-    setError('');
-    setMessage('');
-    try {
-      const result = await connectQuote(inquiry.id, credentials);
-      if (result.record) {
-        if (changed) window.alert('이미 저장된 견적서가 있습니다. 저장된 견적서를 불러옵니다.');
-        setQuote(normalizeQuote(result.record.quote));
-        setDate(result.record.schedule_date || '');
-        setNote(result.record.schedule_note || '');
-        setEdited(false);
-      }
-      setConnection(result);
-    } catch (err) { setError(quoteError(err)); }
-    finally { setBusy(false); }
-  }
+  }, [client, inquiry.id, retry, verify]);
 
   async function save(nextStage, orderKind = '') {
-    if (busy || !connection) return;
+    if (busy || saved === undefined) return;
     if (orderKind && !window.confirm(total + ' 견적을 ' + (orderKind === 'material' ? '자재' : '시공') +
       ' 주문으로 등록할까요? 등록 후 견적 금액은 잠깁니다.')) return;
     if (!orderKind && nextStage === 'approved' && stage !== 'approved' &&
@@ -84,12 +54,12 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
     try {
       const base = { p_inquiry_id: inquiry.id, p_revision: saved?.revision || 0 };
       const { data, error } = orderKind ?
-        await connection.client.rpc('dk_convert_inquiry_quote', { ...base, p_kind: orderKind }) :
-        await connection.client.rpc('dk_save_inquiry_quote', {
+        await client.rpc('dk_convert_inquiry_quote', { ...base, p_kind: orderKind }) :
+        await client.rpc('dk_save_inquiry_quote', {
           ...base, p_quote: normalizeQuote(quote), p_stage: nextStage, p_schedule_date: date || null, p_schedule_note: note
         });
       if (error || !data) throw error || new Error();
-      setConnection({ ...connection, record: data });
+      setSaved(data);
       setQuote(normalizeQuote(data.quote));
       setEdited(false);
       setKind('');
@@ -97,29 +67,20 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
       else if (data.stage !== 'draft') onStatus('quoted');
       else if (inquiry.status === 'quoted') onStatus('checking');
       setMessage(stages[data.stage] + ' 상태로 저장했습니다.');
-    } catch (err) { setError(quoteError(err)); }
+    } catch (err) { setError(quoteError(err)); if (err.code === '42501') verify(); }
     finally { setBusy(false); }
   }
 
-  if (connection === undefined) return <p role="status">견적서를 확인하고 있습니다.</p>;
+  if (saved === undefined) return error ? <div>
+    <p role="alert">{error}</p>
+    <button className="inbox-btn" onClick={() => { setError(''); setRetry(n => n + 1); }}>다시 불러오기</button>
+  </div> : <p role="status">견적서를 확인하고 있습니다.</p>;
   return <div className="inbox-work">
-    {connection ? <div className="inbox-flex">
-      <b>{stages[stage]} {dirty && '· 저장 전'}</b>
-      {connection.separateSession &&
-        <button className="inbox-btn" disabled={busy || dirty} onClick={async () => {
-          await closeQuoteSession();
-          setConnection(null); setMessage(''); setError(''); setDate(''); setNote('');
-          setQuote(normalizeQuote({ items: inquiry.items }));
-        }}>인증 해제</button>}
-    </div> : <>
-      <p className="inbox-tip">접수 자재로 견적서를 작성해 바로 인쇄할 수 있습니다. 저장된 견적서를 보려면 먼저 인증해 주세요.</p>
-      <OperatorLogin onConnect={connect} busy={busy} />
-      {error && <p role="alert">{error}</p>}
-    </>}
+    <div className="inbox-flex"><b>{stages[stage]} {dirty && '· 저장 전'}</b></div>
     <InquiryQuote inquiry={inquiry} quote={quote} onChange={next => {
       setQuote(next); setEdited(true); setMessage(''); setError('');
     }} disabled={busy} readOnly={locked} />
-    {connection && <div className="inbox-consult">
+    <div className="inbox-consult">
       <label>작업 예정일
         <input type="date" value={date} disabled={busy} onChange={e => { setDate(e.target.value); setMessage(''); }} />
       </label>
@@ -149,6 +110,6 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
       </div>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-    </div>}
+    </div>
   </div>;
 }

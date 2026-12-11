@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../../components/layout/MainLayout';
 import { supabase } from '../../../lib/supabaseClient';
 import { parseAdminMemoTags } from '../../../services/orderService';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useInquiryAccess } from '../../../contexts/InquiryAccessContext';
 import { 
   FileText, 
   Layers, 
@@ -20,14 +21,14 @@ import {
 } from 'lucide-react';
 import './AdminDashboard.css';
 
-async function getInquiryStats() {
+async function getInquiryStats(client, signal) {
   const totals = { new: 0, checking: 0, quoted: 0, done: 0, cancelled: 0, failed: 0, unread: 0 };
   // Supabase limits response size. Count each status across all pages without fetching customer details.
   let offset = 0;
-  while (true) {
-    const { data, count, error } = await supabase.from('inquiries')
+  while (!signal.aborted) {
+    const { data, count, error } = await client.from('inquiries')
       .select('status, is_read', { count: 'exact' })
-      .order('id').range(offset, offset + 999);
+      .order('id').range(offset, offset + 999).abortSignal(signal);
     if (error) throw error;
     for (const row of data) {
       const status = row.status || 'new';
@@ -41,6 +42,8 @@ async function getInquiryStats() {
 
 export default function AdminDashboard() {
   const { logout } = useAuth();
+  const { client, checking } = useInquiryAccess();
+  const inquiryClient = checking ? null : client;
   const navigate = useNavigate();
 
   // Statistics states
@@ -49,12 +52,36 @@ export default function AdminDashboard() {
     weekVisitors: 0,
     todayNewOrders: 0,
     pendingOrders: 0,
-    inquiries: null,
     totalProducts: 0,
     activeProducts: 0
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Keep inquiry counts scoped to the verified operator, independent of other cards.
+  const [snapshot, setSnapshot] = useState(null);
+  const inquiries = inquiryClient && snapshot?.owner === inquiryClient ? snapshot.totals : null;
+  useEffect(() => {
+    if (!inquiryClient || loading) return;
+    let request;
+    function refresh() {
+      request?.abort();
+      request = new AbortController();
+      const { signal } = request;
+      getInquiryStats(inquiryClient, signal).then(totals => {
+        if (!signal.aborted) setSnapshot({ owner: inquiryClient, totals });
+      }).catch(() => {
+        if (!signal.aborted) setSnapshot({ owner: inquiryClient, totals: null });
+      });
+    }
+    refresh();
+    window.addEventListener('dk-inquiry-arrived', refresh);
+    return () => {
+      request.abort();
+      window.removeEventListener('dk-inquiry-arrived', refresh);
+      setSnapshot(null);
+    };
+  }, [inquiryClient, loading]);
 
   const fetchStats = async () => {
     setLoading(true);
@@ -63,7 +90,6 @@ export default function AdminDashboard() {
     let visitorLogs = [];
     let productRows = [];
     let orderRows = [];
-    let inquiries = null;
 
     try {
       if (!supabase) {
@@ -108,13 +134,6 @@ export default function AdminDashboard() {
         });
       } catch (err) {
         console.warn('orders table load fallback:', err);
-      }
-
-      try {
-        inquiries = await getInquiryStats();
-      } catch (err) {
-        console.warn('Failed to load inquiry counts:', err);
-        setError('견적문의 현황을 불러오지 못했습니다.');
       }
 
       // Calculate statistics
@@ -163,7 +182,6 @@ export default function AdminDashboard() {
         shipmentPendingCount,
         unpaidOrdersCount,
         totalOutstandingBalance,
-        inquiries,
         totalProducts,
         activeProducts
       });
@@ -245,12 +263,16 @@ export default function AdminDashboard() {
               <span className="stat-lbl">견적문의 현황</span>
               <FileText size={16} className="stat-icon text-emerald" />
             </div>
-            <strong className="stat-val highlighted-green">{loading || !stats.inquiries ? '-' : `신규 ${stats.inquiries.new}건`}</strong>
-            {!loading && stats.inquiries && (
+            {checking ? <span className="stat-desc">관리자 인증 확인 중</span> : !inquiryClient ? (
+              <Link to="/admin/inquiries" className="stat-lbl text-emerald">관리자 인증 후 확인</Link>
+            ) : inquiries ? (
               <>
-                <span className="stat-desc">상담 중 {stats.inquiries.checking} · 견적 안내 {stats.inquiries.quoted} · 처리완료 {stats.inquiries.done}</span>
-                <span className="stat-desc">처리 보류 {stats.inquiries.failed} · 취소 {stats.inquiries.cancelled}</span>
+                <strong className="stat-val highlighted-green">신규 {inquiries.new}건</strong>
+                <span className="stat-desc">상담 중 {inquiries.checking} · 견적 안내 {inquiries.quoted} · 처리완료 {inquiries.done}</span>
+                <span className="stat-desc">처리 보류 {inquiries.failed} · 취소 {inquiries.cancelled}</span>
               </>
+            ) : (
+              <span className="stat-desc">{snapshot?.owner === inquiryClient ? '견적문의 현황을 불러오지 못했습니다.' : '불러오는 중'}</span>
             )}
           </div>
 
@@ -280,7 +302,9 @@ export default function AdminDashboard() {
             </div>
             <button type="button" onClick={() => navigate('/admin/inquiries?unread=1')} style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '14px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' }}>
               <span style={{ fontSize: '12px', color: '#15803d', fontWeight: '700' }}>읽지 않은 견적문의</span>
-              <span style={{ display: 'block', fontSize: '20px', fontWeight: '900', color: '#16a34a', marginTop: '4px' }}>{loading || !stats.inquiries ? '-' : `${stats.inquiries.unread}건`}</span>
+              <span style={{ display: 'block', fontSize: inquiries ? '20px' : '14px', fontWeight: '700', color: '#15803d', marginTop: '4px' }}>
+                {inquiries ? `${inquiries.unread}건` : !checking && !inquiryClient ? '인증하고 보기' : '–'}
+              </span>
             </button>
             <div onClick={() => navigate('/admin-orders?filter=미수주문')} style={{ backgroundColor: '#fff1f2', border: '1px solid #fecdd3', padding: '14px', borderRadius: '8px', cursor: 'pointer' }}>
               <div style={{ fontSize: '12px', color: '#be123c', fontWeight: '700' }}>미수금 확인 대상</div>

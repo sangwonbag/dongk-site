@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { formatFlooringProductName } from '../utils/brandUtils.js';
 import { buildInquiryRow } from '../utils/inquiryInbox.js';
+import { insertInquiry } from './inquirySubmission.js';
 import { getCurrentUser } from '../lib/auth.js';
 
 /**
@@ -25,10 +26,8 @@ export const createEstimateInquiry = async (payload) => {
       ...item, name: formatFlooringProductName(item) || item.product_name || item.name
     }))
   });
-  const { data, error } = await supabase.from('inquiries')
-    .insert(row).select('id,created_at').single();
-  if (error) return handleSupabaseError(error, '견적요청 저장에 실패했습니다.');
-  return { ...data, estimate_no: 'EST-' + data.id, user_id: user.id };
+  const id = await insertInquiry(row);
+  return { id, estimate_no: 'EST-' + id, user_id: user.id };
 };
 
 /**
@@ -58,7 +57,7 @@ export const getEstimateInquiries = async () => {
     fetchError = err;
   }
 
-  // 2. Fallback to basic query if join is not available, or inquiries table if estimates table is missing
+  // 2. Legacy estimates only. The unified inbox requires a verified operator session.
   if (fetchError || !estimatesData) {
     try {
       const { data: simpleData, error: simpleErr } = await supabase
@@ -66,42 +65,8 @@ export const getEstimateInquiries = async () => {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!simpleErr && simpleData) {
-        estimatesData = simpleData;
-      } else {
-        // Fallback to inquiries table
-        const { data: inqData, error: inqErr } = await supabase
-          .from('inquiries')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (inqErr) throw inqErr;
-
-        estimatesData = (inqData || []).map(row => {
-          let details = {};
-          try {
-            details = typeof row.inquiry_details === 'string' ? JSON.parse(row.inquiry_details) : (row.inquiry_details || {});
-          } catch { details = {}; }
-          return {
-            id: row.id,
-            estimate_no: 'EST-' + String(row.id).padStart(6, '0'),
-            customer_name: row.customer_name || row.name,
-            phone: row.phone,
-            email: row.email,
-            site_address: row.address,
-            work_type: details.work_type || '상담 후 결정',
-            site_type: details.site_type || '아파트',
-            area_pyeong: details.area_pyeong,
-            preferred_date: details.preferred_date,
-            consultation_type: details.consultation_type || '전화 상담',
-            request_memo: row.message,
-            admin_memo: row.admin_memo,
-            status: row.status === 'new' ? '신규 접수' : (row.status || '신규 접수'),
-            created_at: row.created_at,
-            selected_items: details.selected_items || []
-          };
-        });
-      }
+      if (simpleErr) throw simpleErr;
+      estimatesData = simpleData;
     } catch (fallbackErr) {
       return handleSupabaseError(fallbackErr, '견적문의 목록을 가져오는 중 오류가 발생했습니다.');
     }

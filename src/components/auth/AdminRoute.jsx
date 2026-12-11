@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { isAdmin } from '../../lib/auth';
+import { InquiryAccessProvider } from '../../contexts/InquiryAccessContext';
 import SEO from '../seo/SEO';
 import LoadingSpinner from '../ui/LoadingSpinner';
 
@@ -31,7 +32,7 @@ export default function AdminRoute({ children }) {
   return (
     <>
       <SEO title="관리자 | 동경바닥재" noindex={true} />
-      {children}
+      <InquiryAccessProvider key={user?.id || user?.username}>{children}</InquiryAccessProvider>
     </>
   );
 }
