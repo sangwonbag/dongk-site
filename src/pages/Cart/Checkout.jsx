@@ -659,13 +659,13 @@ export default function Checkout() {
         console.warn("[Checkout Warning] storage 저장 실패:", storageErr);
       }
 
-      // 비동기 알림 백그라운드 발송 (사용자 화면 전환을 차단하지 않음)
-      Promise.allSettled([
-        sendOrderNotification(orderData, "admin"),
-        customer.email && customer.email.trim() ? sendOrderNotification(orderData, "customer") : Promise.resolve()
-      ]).catch(notifErr => {
-        console.warn("[Checkout Warning] 백그라운드 알림 이메일 전송 예외:", notifErr);
-      });
+      // 관리자 알림은 주문 자재 저장 후 서버 발송 대기열에서 처리합니다.
+      // 고객이 입력한 이메일로 보내는 기존 주문 확인 메일은 유지합니다.
+      if (customer.email && customer.email.trim()) {
+        sendOrderNotification(orderData, "customer").catch(notifErr => {
+          console.warn("[Checkout Warning] 고객 주문 확인 이메일 전송 예외:", notifErr);
+        });
+      }
 
       // 지체 없이 즉시 주문 완료 화면으로 전환
       navigate("/order-complete", { state: { order: orderData }, replace: true });

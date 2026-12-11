@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import MaterialSearchModal from './MaterialSearchModal';
 import { createEstimateInquiry } from '../../services/estimateInquiryService';
-import { sendOrderNotification } from '../../services/notificationService';
 import { loadDaumPostcode } from '../../utils/loadDaumPostcode';
 import { getComputedBrand, formatProductTitle, getProductUnit } from '../../utils/brandUtils';
 import { getMaterialImagePath } from '../../utils/materialImageResolver';
@@ -523,32 +522,7 @@ export default function EstimateRequest() {
       const inquiryData = await createEstimateInquiry(payload);
 
       const estNo = inquiryData.estimate_no || (inquiryData.id ? inquiryData.id.substring(0, 8).toUpperCase() : 'EST-' + Date.now());
-      sendOrderNotification({
-        order_no: `[견적문의] ${estNo}`,
-        customer_name: customer.name,
-        company_name: '',
-        phone: customer.phone,
-        email: customer.email || '',
-        address: site.address || '주소 정보 없음',
-        address_detail: site.detailAddress || '',
-        memo: payload.request_memo,
-        delivery_request_date: finalPreferredDate || '',
-        payment_method: '견적 상담',
-        payment_status: '견적문의 접수',
-        status: '접수완료',
-        total_amount: 0,
-        order_items: (selectedItems || []).map(item => ({
-          product_name: item.name || item.product_name || '자재',
-          product_code: item.code || item.product_code || '-',
-          brand: item.brand || '',
-          spec: item.spec || item.selectedSize || '-',
-          unit: item.unit || '평',
-          quantity: item.quantity || 1,
-          unit_price: 0,
-          image_url: item.image || item.thumbnail || ''
-        })),
-        created_at: new Date().toISOString()
-      }, 'admin').catch(e => console.warn('[Estimate Notification Exception]:', e));
+      // 관리자 알림은 문의 저장 시 생성되는 서버 발송 대기열에서 처리합니다.
 
       sessionStorage.removeItem(ESTIMATE_DRAFT_KEY);
 

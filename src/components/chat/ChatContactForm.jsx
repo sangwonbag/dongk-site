@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Send, CheckCircle } from 'lucide-react';
 
-export default function ChatContactForm({ sessionId, onCancel, onSuccess }) {
+export default function ChatContactForm({ onCancel, onSuccess }) {
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
@@ -26,17 +26,20 @@ export default function ChatContactForm({ sessionId, onCancel, onSuccess }) {
             const { error } = await supabase
                 .from('inquiries')
                 .insert([{
-                    session_id: sessionId || null,
-                    customer_name: formData.name,
-                    phone: formData.phone,
-                    address: formData.address || null,
-                    space_size: formData.area || null,
-                    product_name: formData.material_of_interest || null,
-                    message: formData.inquiry_details || null,
+                    name: formData.name.trim(),
+                    customer_name: formData.name.trim(),
+                    phone: formData.phone.trim(),
+                    address: formData.address.trim() || null,
+                    area: formData.area.trim() || null,
+                    inquiry_type: '상담문의',
+                    message: [
+                        formData.material_of_interest.trim()
+                            ? `관심 자재: ${formData.material_of_interest.trim()}`
+                            : null,
+                        formData.inquiry_details.trim()
+                    ].filter(Boolean).join('\n') || null,
                     status: 'new',
-                    is_read: false,
-                    request_type: 'estimate',
-                    source_page: window.location.pathname
+                    is_read: false
                 }]);
 
             if (error) throw error;

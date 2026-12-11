@@ -4,6 +4,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
+  // 관리자 메일은 DB의 영구 대기열이 발송합니다. 이전 탭의 요청도 중복 발송하지 않습니다.
+  if (req.body?.type !== 'customer') {
+    return res.status(202).json({ success: true, handled_by: 'database_outbox' });
+  }
+
   // 2. 환경변수 확인
   const apiKey = process.env.EMAIL_API_KEY;
   const adminEmail = process.env.ADMIN_ORDER_EMAIL;
@@ -35,9 +40,9 @@ export default async function handler(req, res) {
     total_amount, 
     items,
     created_at
-  } = req.body;
+  } = req.body || {};
 
-  if (!order_no || !customer_name || !phone || !total_amount || !items || !Array.isArray(items)) {
+  if (!order_no || !customer_name || !phone || (total_amount === null || total_amount === undefined || !Number.isFinite(Number(total_amount)) || Number(total_amount) < 0) || !items || !Array.isArray(items)) {
     return res.status(400).json({ 
       success: false, 
       error: '필수 주문 정보(주문번호, 고객명, 연락처, 금액, 상품목록)가 누락되었습니다.' 
@@ -64,7 +69,7 @@ export default async function handler(req, res) {
     const qty = item.quantity || 1;
     const unitPrice = item.unit_price || item.price || 0;
     const total = qty * unitPrice;
-    const imgUrl = item.image_url || item.image || item.thumbnail || 'https://dk-floor.vercel.app/images/deco_tile.png';
+    const imgUrl = item.image_url || item.image || item.thumbnail || 'https://dkfloor.co.kr/images/deco_tile.png';
 
     return `
       <tr>
@@ -100,7 +105,7 @@ export default async function handler(req, res) {
   let subHeaderTitle = "본 메일은 동경바닥재 관리자용 자동 주문 알림 메일입니다.";
   let noticeMessageHtml = "";
   let ctaHtml = `
-    <a href="https://dk-floor.vercel.app/admin-orders" target="_blank" style="display: inline-block; background-color: #141615; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14.5px; font-weight: 700; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+    <a href="https://dkfloor.co.kr/admin-orders" target="_blank" style="display: inline-block; background-color: #141615; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14.5px; font-weight: 700; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
       관리자 주문관리 바로가기
     </a>
     <p style="font-size: 11px; color: #78909C; margin: 12px 0 0 0;">(Vercel 서버 호스팅 주소에 따라 상세 이동이 지원됩니다)</p>
@@ -156,7 +161,7 @@ export default async function handler(req, res) {
       `}
     `;
     ctaHtml = `
-      <a href="https://dk-floor.vercel.app/mypage" target="_blank" style="display: inline-block; background-color: #0A4C37; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14.5px; font-weight: 700; box-shadow: 0 4px 10px rgba(10, 76, 55, 0.15);">
+      <a href="https://dkfloor.co.kr/mypage" target="_blank" style="display: inline-block; background-color: #0A4C37; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14.5px; font-weight: 700; box-shadow: 0 4px 10px rgba(10, 76, 55, 0.15);">
         마이페이지 주문내역 확인하기
       </a>
       <p style="font-size: 11px; color: #78909C; margin: 12px 0 0 0;">(주문 배송 상태 추적 및 매칭 현황을 볼 수 있습니다)</p>
