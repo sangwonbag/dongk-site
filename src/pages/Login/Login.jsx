@@ -9,7 +9,7 @@ import SEO from "../../components/seo/SEO";
 import { Eye, EyeOff, Mail, X, CheckCircle, AlertCircle, ArrowRight } from "lucide-react";
 import "./Login.css";
 
-import { getSafeRedirectUrl } from "../../utils/urlUtils";
+import { getLoginDestination, getSafeRedirectUrl } from "../../utils/urlUtils";
 
 export default function Login() {
     const nav = useNavigate();
@@ -22,15 +22,7 @@ export default function Login() {
     React.useEffect(() => {
         if (user && user.isLoggedIn) {
             const searchParams = new URLSearchParams(location.search);
-            const rawRedirect = searchParams.get("redirect");
-            let target = (user.role === "admin" || user.role === "staff") ? "/admin" : "/";
-            if (rawRedirect) {
-                const safe = getSafeRedirectUrl(rawRedirect, target);
-                if (safe !== "/login" && !safe.startsWith("/login?") && !safe.startsWith("/login/")) {
-                    target = safe;
-                }
-            }
-            nav(target, { replace: true });
+            nav(getLoginDestination(searchParams.get("redirect"), user.role), { replace: true });
         }
     }, [user, location.search, nav]);
 
@@ -146,24 +138,7 @@ export default function Login() {
 
             if (result.success && result.user) {
                 const searchParams = new URLSearchParams(location.search);
-                const rawRedirect = searchParams.get("redirect");
-                let destination = (result.user.role === "admin" || result.user.role === "staff") ? "/admin" : "/";
-
-                const pending = getPendingDirectOrder();
-                if (pending) {
-                    destination = "/checkout";
-                } else if (rawRedirect) {
-                    const safe = getSafeRedirectUrl(rawRedirect, destination);
-                    if (safe !== "/login" && !safe.startsWith("/login?") && !safe.startsWith("/login/")) {
-                        destination = safe;
-                    }
-                }
-
-                // If destination points back to login, safely redirect to home or admin
-                if (destination === "/login" || destination.startsWith("/login?") || destination.startsWith("/login/")) {
-                    destination = (result.user.role === "admin" || result.user.role === "staff") ? "/admin" : "/";
-                }
-
+                const destination = getLoginDestination(searchParams.get("redirect"), result.user.role, getPendingDirectOrder());
                 nav(destination, { replace: true });
             } else {
                 setErrorMsg(result.message || "아이디 또는 비밀번호가 올바르지 않습니다.");
@@ -207,7 +182,7 @@ export default function Login() {
         try {
             const res = await findUsernameByEmail(email);
             setFindIdResult(res);
-        } catch (err) {
+        } catch {
             setFindIdResult({ success: false, message: "아이디 조회 중 오류가 발생했습니다." });
         } finally {
             setIsSearchingId(false);
@@ -229,7 +204,7 @@ export default function Login() {
         try {
             const res = await requestPasswordReset(email);
             setResetResult(res);
-        } catch (err) {
+        } catch {
             setResetResult({ success: false, message: "비밀번호 재설정 요청 중 오류가 발생했습니다." });
         } finally {
             setIsSendingReset(false);

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../../components/layout/MainLayout';
 import { supabase } from '../../../lib/supabaseClient';
 import { parseAdminMemoTags } from '../../../services/orderService';
-import { logout } from '../../../lib/auth';
+import { useAuth } from '../../../contexts/AuthContext';
 import { 
   FileText, 
   Layers, 
@@ -12,7 +12,6 @@ import {
   Clipboard, 
   Wand2, 
   Users, 
-  Eye, 
   TrendingUp, 
   Activity, 
   AlertCircle,
@@ -21,7 +20,27 @@ import {
 } from 'lucide-react';
 import './AdminDashboard.css';
 
+async function getInquiryStats() {
+  const totals = { new: 0, checking: 0, quoted: 0, done: 0, cancelled: 0, failed: 0, unread: 0 };
+  // Supabase limits response size. Count each status across all pages without fetching customer details.
+  let offset = 0;
+  while (true) {
+    const { data, count, error } = await supabase.from('inquiries')
+      .select('status, is_read', { count: 'exact' })
+      .order('id').range(offset, offset + 999);
+    if (error) throw error;
+    for (const row of data) {
+      const status = row.status || 'new';
+      if (Object.hasOwn(totals, status) && status !== 'unread') totals[status]++;
+      if (row.is_read !== true) totals.unread++;
+    }
+    offset += data.length;
+    if (!data.length || (count == null ? data.length < 1000 : offset >= count)) return totals;
+  }
+}
+
 export default function AdminDashboard() {
+  const { logout } = useAuth();
   const navigate = useNavigate();
 
   // Statistics states
@@ -30,8 +49,7 @@ export default function AdminDashboard() {
     weekVisitors: 0,
     todayNewOrders: 0,
     pendingOrders: 0,
-    newEstimates: 0,
-    newInquiries: 0,
+    inquiries: null,
     totalProducts: 0,
     activeProducts: 0
   });
@@ -45,8 +63,7 @@ export default function AdminDashboard() {
     let visitorLogs = [];
     let productRows = [];
     let orderRows = [];
-    let estimateRows = [];
-    let inquiryRows = [];
+    let inquiries = null;
 
     try {
       if (!supabase) {
@@ -93,20 +110,11 @@ export default function AdminDashboard() {
         console.warn('orders table load fallback:', err);
       }
 
-      // Fetch Estimates safely
       try {
-        const { data } = await supabase.from('estimates').select('status, customer_response');
-        estimateRows = data || [];
+        inquiries = await getInquiryStats();
       } catch (err) {
-        console.warn('estimates table load fallback:', err);
-      }
-
-      // Fetch Inquiries safely
-      try {
-        const { data } = await supabase.from('inquiries').select('status');
-        inquiryRows = data || [];
-      } catch (err) {
-        console.warn('inquiries table load fallback:', err);
+        console.warn('Failed to load inquiry counts:', err);
+        setError('견적문의 현황을 불러오지 못했습니다.');
       }
 
       // Calculate statistics
@@ -143,12 +151,6 @@ export default function AdminDashboard() {
         return sum + bal;
       }, 0);
 
-      const newEstimates = estimateRows.filter(e => e.status === '접수' || e.status === '신규').length;
-      const customerApprovedCount = estimateRows.filter(e => e.customer_response === 'approved' || e.status === '고객승인').length;
-      const customerWaitCount = estimateRows.filter(e => e.status === '견적안내' && e.customer_response === 'pending').length;
-      const confirmedCount = estimateRows.filter(e => e.status === '진행확정').length;
-      const newInquiries = inquiryRows.filter(i => i.status === 'new' || i.status === '신규').length;
-
       const totalProducts = productRows.length;
       const activeProducts = productRows.filter(p => p.is_active).length;
 
@@ -161,11 +163,7 @@ export default function AdminDashboard() {
         shipmentPendingCount,
         unpaidOrdersCount,
         totalOutstandingBalance,
-        newEstimates,
-        customerApprovedCount,
-        customerWaitCount,
-        confirmedCount,
-        newInquiries,
+        inquiries,
         totalProducts,
         activeProducts
       });
@@ -244,11 +242,16 @@ export default function AdminDashboard() {
 
           <div className="stat-card">
             <div className="stat-card-header">
-              <span className="stat-lbl">상담 & 견적 응답 현황</span>
+              <span className="stat-lbl">견적문의 현황</span>
               <FileText size={16} className="stat-icon text-emerald" />
             </div>
-            <strong className="stat-val highlighted-green">{loading ? '-' : `${stats.customerApprovedCount}건 (승인)`}</strong>
-            <span className="stat-desc">신규: {stats.newEstimates} | 응답대기: {stats.customerWaitCount} | 확정: {stats.confirmedCount}</span>
+            <strong className="stat-val highlighted-green">{loading || !stats.inquiries ? '-' : `신규 ${stats.inquiries.new}건`}</strong>
+            {!loading && stats.inquiries && (
+              <>
+                <span className="stat-desc">상담 중 {stats.inquiries.checking} · 견적 안내 {stats.inquiries.quoted} · 처리완료 {stats.inquiries.done}</span>
+                <span className="stat-desc">처리 보류 {stats.inquiries.failed} · 취소 {stats.inquiries.cancelled}</span>
+              </>
+            )}
           </div>
 
           <div className="stat-card">
@@ -275,10 +278,10 @@ export default function AdminDashboard() {
               <div style={{ fontSize: '12px', color: '#c2410c', fontWeight: '700' }}>자재 출고 대기</div>
               <div style={{ fontSize: '20px', fontWeight: '900', color: '#ea580c', marginTop: '4px' }}>{stats.shipmentPendingCount || 0}건</div>
             </div>
-            <div onClick={() => navigate('/admin/estimate-inquiries')} style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '14px', borderRadius: '8px', cursor: 'pointer' }}>
-              <div style={{ fontSize: '12px', color: '#15803d', fontWeight: '700' }}>고객 진행 요청 (견적승인)</div>
-              <div style={{ fontSize: '20px', fontWeight: '900', color: '#16a34a', marginTop: '4px' }}>{stats.customerApprovedCount || 0}건</div>
-            </div>
+            <button type="button" onClick={() => navigate('/admin/inquiries?unread=1')} style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '14px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' }}>
+              <span style={{ fontSize: '12px', color: '#15803d', fontWeight: '700' }}>읽지 않은 견적문의</span>
+              <span style={{ display: 'block', fontSize: '20px', fontWeight: '900', color: '#16a34a', marginTop: '4px' }}>{loading || !stats.inquiries ? '-' : `${stats.inquiries.unread}건`}</span>
+            </button>
             <div onClick={() => navigate('/admin-orders?filter=미수주문')} style={{ backgroundColor: '#fff1f2', border: '1px solid #fecdd3', padding: '14px', borderRadius: '8px', cursor: 'pointer' }}>
               <div style={{ fontSize: '12px', color: '#be123c', fontWeight: '700' }}>미수금 확인 대상</div>
               <div style={{ fontSize: '20px', fontWeight: '900', color: '#e11d48', marginTop: '4px' }}>{stats.unpaidOrdersCount || 0}건</div>
@@ -294,16 +297,10 @@ export default function AdminDashboard() {
             <div className="card-desc">고객이 접수한 주문 목록 조회 및 상태 변경</div>
           </button>
 
-          <button className="dashboard-card" onClick={() => navigate('/admin/estimates')}>
-            <FileText size={32} className="card-icon text-sky" />
+          <button className="dashboard-card" onClick={() => navigate('/admin/inquiries')}>
+            <MessageSquare size={32} className="card-icon text-emerald" />
             <div className="card-title">견적문의 관리</div>
-            <div className="card-desc">고객의 견적문의 접수 내역 확인 및 맞춤 견적 작성</div>
-          </button>
-
-          <button className="dashboard-card" onClick={() => navigate('/admin/estimate-inquiries')}>
-            <FileText size={32} className="card-icon text-emerald" />
-            <div className="card-title">상세견적 접수 관리</div>
-            <div className="card-desc">상세 견적문의 및 상담 접수 현황 처리</div>
+            <div className="card-desc">견적신청과 상담문의를 한곳에서 확인하고 처리 상태와 메모를 관리합니다.</div>
           </button>
 
           <button className="dashboard-card" onClick={() => navigate('/admin/products')}>
@@ -322,12 +319,6 @@ export default function AdminDashboard() {
             <FileText size={32} className="card-icon text-emerald" />
             <div className="card-title">카탈로그 자동등록</div>
             <div className="card-desc">PDF·ZIP 직접 업로드(TUS), 자동 분석·미리보기·승인 및 샘플북 등록</div>
-          </button>
-
-          <button className="dashboard-card" onClick={() => navigate('/admin/inquiries')}>
-            <MessageSquare size={32} className="card-icon text-orange" />
-            <div className="card-title">견적문의 관리</div>
-            <div className="card-desc">일반 고객 문의 내역 확인 및 상담 상태 제어</div>
           </button>
 
           <button className="dashboard-card" onClick={() => navigate('/admin/prompt-assistant')}>

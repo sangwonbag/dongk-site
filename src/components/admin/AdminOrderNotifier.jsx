@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
-import { Bell, BellOff, X, ExternalLink, Calendar, Phone, DollarSign, MessageSquare } from 'lucide-react';
+import { Bell, BellOff, X, ExternalLink } from 'lucide-react';
 import './AdminOrderNotifier.css';
 
 const LOCAL_STORAGE_KEY = 'dongk_notified_ids';
@@ -66,12 +66,6 @@ export default function AdminOrderNotifier() {
 
   const [unreadInquiriesCount, setUnreadInquiriesCount] = useState(0);
 
-  const stateRef = useRef({ toasts, isMuted });
-  
-  useEffect(() => {
-    stateRef.current = { toasts, isMuted };
-  }, [toasts, isMuted]);
-
   const isAdminPage = location.pathname.startsWith('/admin') || location.pathname.startsWith('/admin-orders');
   const isUserAdmin = user && user.isLoggedIn && user.role === 'admin';
 
@@ -96,14 +90,14 @@ export default function AdminOrderNotifier() {
     }
   };
 
-  // Fetch count of inquiries with is_read = false
-  const fetchUnreadCount = async () => {
+  // A missing read flag also means unread, matching the inquiry inbox.
+  const fetchUnreadCount = useEffectEvent(async () => {
     try {
       if (!supabase) return;
       const { count, error } = await supabase
         .from('inquiries')
         .select('*', { count: 'exact', head: true })
-        .eq('is_read', false);
+        .not('is_read', 'is', true);
 
       if (!error) {
         setUnreadInquiriesCount(count || 0);
@@ -111,28 +105,21 @@ export default function AdminOrderNotifier() {
     } catch (e) {
       console.warn('[Notifier] Failed to load unread count:', e);
     }
-  };
+  });
 
-  const triggerNotification = (item, type) => {
+  const triggerNotification = useEffectEvent((item, type) => {
     const ids = getNotifiedIds();
     if (ids.includes(item.id)) return; // prevent duplicate
 
     addNotifiedId(item.id);
 
     // Chime
-    if (!stateRef.current.isMuted) {
+    if (!isMuted) {
       playChime();
-    }
-
-    // Refresh unread count if it's a new inquiry
-    if (type === 'inquiry') {
-      setUnreadInquiriesCount(prev => prev + 1);
     }
 
     // Map item properties to uniform toast layout
     const isOrder = type === 'order';
-    const isEstimate = type === 'estimate';
-    const isInquiry = type === 'inquiry';
     
     let title = '';
     let link = '';
@@ -144,16 +131,11 @@ export default function AdminOrderNotifier() {
       link = `/admin-orders?highlight=${item.id}`;
       number = item.order_no;
       amount = item.total_amount;
-    } else if (isEstimate) {
-      title = '새 견적요청이 등록되었습니다';
-      link = `/admin/estimates?highlight=${item.id}`;
-      number = item.estimate_no;
-      amount = item.total || 0;
     } else {
-      title = '새 견적문의가 들어왔어요';
-      link = '/admin/inquiries';
-      number = item.id.substring(0, 8).toUpperCase();
-      amount = 0;
+      window.dispatchEvent(new Event('dk-inquiry-arrived'));
+      title = /견적/.test(item.inquiry_type || '') ? '새 견적신청이 접수되었습니다' : '새 상담문의가 접수되었습니다';
+      link = `/admin/inquiries?id=${encodeURIComponent(item.id)}`;
+      number = String(item.id).slice(0, 8).toUpperCase();
     }
 
     const toastItem = {
@@ -176,36 +158,29 @@ export default function AdminOrderNotifier() {
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== item.id));
     }, 9000);
-  };
+  });
 
   useEffect(() => {
     if (!isUserAdmin || !isAdminPage || !supabase) return;
 
     console.log('[Notifier] Admin notifications listener starting...');
     fetchUnreadCount();
+    const refreshUnread = () => fetchUnreadCount();
+    window.addEventListener('dk-inquiries-updated', refreshUnread);
 
     // -- 1. Supabase Realtime Channels --
     const orderChannel = supabase
       .channel('admin-realtime-orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
-        console.log('[Notifier] Realtime Order Inserted:', payload.new);
         triggerNotification(payload.new, 'order');
-      })
-      .subscribe();
-
-    const estimateChannel = supabase
-      .channel('admin-realtime-estimates')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'estimates' }, payload => {
-        console.log('[Notifier] Realtime Estimate Inserted:', payload.new);
-        triggerNotification(payload.new, 'estimate');
       })
       .subscribe();
 
     const inquiryChannel = supabase
       .channel('admin-realtime-inquiries')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inquiries' }, payload => {
-        console.log('[Notifier] Realtime Inquiry Inserted:', payload.new);
-        triggerNotification(payload.new, 'inquiry');
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, payload => {
+        fetchUnreadCount();
+        if (payload.eventType === 'INSERT') triggerNotification(payload.new, 'inquiry');
       })
       .subscribe();
 
@@ -232,28 +207,11 @@ export default function AdminOrderNotifier() {
           }
         }
 
-        // Query latest estimate
-        const { data: latestEstimate, error: eErr } = await supabase
-          .from('estimates')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (!eErr && latestEstimate && latestEstimate.length > 0) {
-          const item = latestEstimate[0];
-          const ids = getNotifiedIds();
-          if (!ids.includes(item.id)) {
-            const ageMs = Date.now() - new Date(item.created_at).getTime();
-            if (ageMs < 10 * 60 * 1000) {
-              triggerNotification(item, 'estimate');
-            }
-          }
-        }
-
         // Query latest inquiry
         const { data: latestInquiry, error: iErr } = await supabase
           .from('inquiries')
-          .select('*')
+          .select('id, created_at, customer_name, name, phone, inquiry_type, is_read')
+          .not('is_read', 'is', true)
           .order('created_at', { ascending: false })
           .limit(1);
 
@@ -274,9 +232,9 @@ export default function AdminOrderNotifier() {
 
     return () => {
       console.log('[Notifier] Cleaning up listeners...');
+      window.removeEventListener('dk-inquiries-updated', refreshUnread);
       clearInterval(pollingInterval);
       supabase.removeChannel(orderChannel);
-      supabase.removeChannel(estimateChannel);
       supabase.removeChannel(inquiryChannel);
     };
   }, [isUserAdmin, isAdminPage, location.pathname]);
@@ -308,10 +266,10 @@ export default function AdminOrderNotifier() {
         {unreadInquiriesCount > 0 && (
           <div 
             className="unread-inquiries-badge-indicator" 
-            onClick={() => navigate('/admin/inquiries')}
-            title="미처리 견적문의 확인하기"
+            onClick={() => navigate('/admin/inquiries?unread=1')}
+            title="읽지 않은 견적문의 확인하기"
           >
-            안읽은 문의: <strong>{unreadInquiriesCount}</strong>건
+            읽지 않은 문의 <strong>{unreadInquiriesCount}</strong>건
           </div>
         )}
         <label className="toggle-label" title={isMuted ? "알림음 켜기" : "알림음 끄기"}>
@@ -334,7 +292,7 @@ export default function AdminOrderNotifier() {
           <div key={toast.id} className={`toast-alert-card ${toast.type}`}>
             <div className="toast-top-row">
               <span className={`toast-type-badge ${toast.type}`}>
-                {toast.type === 'order' ? '주문' : toast.type === 'estimate' ? '견적' : '문의'}
+                {toast.type === 'order' ? '주문' : '문의'}
               </span>
               <button className="btn-close-toast" onClick={() => removeToast(toast.id)}>
                 <X size={14} />

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from "react-router-dom";
 import { useEstimateCart } from "../contexts/EstimateCartContext";
 import { useAuth } from "../contexts/AuthContext";
 import AuthModal from "../components/auth/AuthModal";
@@ -34,9 +34,6 @@ const CookiePolicy = React.lazy(() => import("../pages/CookiePolicy/CookiePolicy
 // Admin & back-office pages: Standard React.lazy without custom wrappers/retry/timeout logic
 const Inquiries = React.lazy(() => import("../pages/Admin/Inquiries"));
 const AdminDashboard = React.lazy(() => import("../pages/Admin/Dashboard/AdminDashboard"));
-const AdminEstimates = React.lazy(() => import("../pages/Admin/Estimates/AdminEstimates"));
-const AdminEstimateDetail = React.lazy(() => import("../pages/Admin/Estimates/AdminEstimateDetail"));
-const AdminEstimateInquiries = React.lazy(() => import("../pages/Admin/Estimates/AdminEstimateInquiries"));
 const AdminPromptAssistant = React.lazy(() => import("../pages/AdminPromptAssistant/AdminPromptAssistant"));
 const AdminAnalytics = React.lazy(() => import("../pages/AdminAnalytics/AdminAnalytics"));
 const AdminConstructionCases = React.lazy(() => import("../pages/AdminConstructionCases/AdminConstructionCases"));
@@ -49,6 +46,15 @@ const AdminCatalogIngest = React.lazy(() => import("../pages/Admin/CatalogIngest
 import IntroSplash from "../components/layout/IntroSplash";
 import CookieConsentBanner from "../components/common/CookieConsentBanner";
 import { logPageView } from "../lib/analytics";
+
+function LegacyInquiryRedirect() {
+  const { id } = useParams();
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  const inquiryId = id || params.get("id") || params.get("highlight");
+  if (inquiryId) params.set("id", inquiryId);
+  return <Navigate replace to={{ pathname: "/admin/inquiries", search: params.toString(), hash }} />;
+}
 
 export default function App() {
   const { toast, hideToast, getPendingDirectOrder } = useEstimateCart();
@@ -141,9 +147,9 @@ export default function App() {
             {/* Admin Protected Routes */}
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
             <Route path="/admin/inquiries" element={<AdminRoute><Inquiries /></AdminRoute>} />
-            <Route path="/admin/estimates" element={<AdminRoute><AdminEstimates /></AdminRoute>} />
-            <Route path="/admin/estimates/:id" element={<AdminRoute><AdminEstimateDetail /></AdminRoute>} />
-            <Route path="/admin/estimate-inquiries" element={<AdminRoute><AdminEstimateInquiries /></AdminRoute>} />
+            <Route path="/admin/estimates" element={<LegacyInquiryRedirect />} />
+            <Route path="/admin/estimates/:id" element={<LegacyInquiryRedirect />} />
+            <Route path="/admin/estimate-inquiries" element={<LegacyInquiryRedirect />} />
             <Route path="/admin/prompt-assistant" element={<AdminRoute><AdminPromptAssistant /></AdminRoute>} />
             <Route path="/admin/analytics" element={<AdminRoute><AdminAnalytics /></AdminRoute>} />
             <Route path="/admin/construction-cases" element={<AdminRoute><AdminConstructionCases /></AdminRoute>} />

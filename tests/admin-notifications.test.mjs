@@ -86,9 +86,25 @@ test('zero-price estimate without selected items produces an inquiry email', () 
   assert.match(message.subject, /신규 견적신청 접수/);
   assert.match(message.text, /견적금액: 상담 후 안내/);
   assert.match(message.text, /자재는 상담 후 결정/);
-  assert.match(message.html, /https:\/\/dkfloor\.co\.kr\/admin\/estimate-inquiries/);
+  assert.match(message.html, /href="https:\/\/dkfloor\.co\.kr\/admin\/inquiries"/);
   assert.doesNotMatch(message.html, /주문금액|주문 자재/);
   assert.doesNotMatch(message.html, /undefined|NaN/);
+});
+
+test('quote and consultation links open the saved inquiry in both email formats', () => {
+  const id = 'cdb6e4ea-1b9f-4478-9a89-4c38aa96365e';
+  const url = 'https://dkfloor.co.kr/admin/inquiries?id=' + id;
+  for (const [type, payloadId, sourceId] of [
+    ['견적문의', id, undefined],
+    ['상담문의', undefined, id]
+  ]) {
+    const message = buildAdminEmail({
+      ...JOB, source_id: sourceId, payload: { ...JOB.payload, inquiry_type: type, id: payloadId }
+    });
+    assert.ok(message.html.includes('href="' + url + '"'));
+    assert.ok(message.text.endsWith(url));
+    assert.ok(message.subject.includes(type === '견적문의' ? '신규 견적신청 접수' : '신규 상담문의 접수'));
+  }
 });
 
 test('stored order fields and item fields are escaped in HTML and subject newlines are removed', () => {
@@ -120,6 +136,7 @@ test('stored order fields and item fields are escaped in HTML and subject newlin
   assert.match(message.html, /&lt;svg onload=alert\(2\)&gt;/);
   assert.match(message.html, /&amp; &quot;문자&quot;/);
   assert.match(message.text, /주문금액: 10,000원/);
+  assert.ok(message.text.endsWith('https://dkfloor.co.kr/admin/orders'));
 });
 
 test('authorized worker uses persisted queue data and fixed administrator recipient, ignoring request body', async () => {

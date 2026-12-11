@@ -25,8 +25,8 @@ export default function MainLayout({ children, className = "" }) {
             </main>
             <Footer />
             <MobileBottomNavigation />
-            <FloatingPhoneButton />
-            <RightFloatingBox />
+            {!isAdminRoute && <FloatingPhoneButton />}
+            {!isAdminRoute && <RightFloatingBox />}
             <AdminOrderNotifier />
         </div>
     );

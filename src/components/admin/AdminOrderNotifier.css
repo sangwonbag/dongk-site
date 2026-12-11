@@ -233,7 +233,6 @@
   .admin-notifier-fixed-box {
     left: 20px;
     right: 20px;
-    bottom: 20px;
     align-items: stretch;
   }
   .notifier-sound-toggle-card {
@@ -256,4 +255,8 @@
   background-color: #fff7ed;
   color: #c2410c;
   border: 1px solid #ffedd5;
+}
+
+@media (max-width: 768px) {
+  .admin-notifier-fixed-box { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }

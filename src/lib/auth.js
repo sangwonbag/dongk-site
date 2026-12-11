@@ -1,3 +1,4 @@
+import { closeQuoteSession } from '../services/inquiryQuoteService.js';
 import { supabase } from './supabaseClient.js';
 
 const AUTH_KEY = 'dk_auth_user';
@@ -534,6 +535,7 @@ export const updatePasswordWithSession = async (newPassword) => {
 };
 
 export const logout = () => {
+  if (typeof window !== 'undefined') closeQuoteSession().catch(() => {});
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(AUTH_KEY);
   }

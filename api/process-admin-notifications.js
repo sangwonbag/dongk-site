@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export const config = { maxDuration: 60 };
 
 const SITE_URL = 'https://dkfloor.co.kr';
+const INQUIRY_ID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
@@ -37,8 +38,9 @@ export function buildAdminEmail(job) {
   const customer = data.customer_name || data.name || '-';
   const received = category + (category === '상담문의' ? '가' : '이') + ' 접수되었습니다';
   const heading = '[동경바닥재] 신규 ' + category + ' 접수 - ' + cleanSubject(reference);
-  const adminPath = isOrder ? '/admin/orders' : isEstimate ? '/admin/estimate-inquiries' : '/admin/inquiries';
-  const url = SITE_URL + adminPath;
+  const inquiryId = [data.id, job.source_id].find(value => INQUIRY_ID.test(String(value)));
+  const url = SITE_URL + (isOrder ? '/admin/orders' : '/admin/inquiries' +
+    (inquiryId ? '?id=' + encodeURIComponent(inquiryId) : ''));
   const address = [data.address, data.address_detail].filter(Boolean).join(' ') || '-';
   const rows = [
     ['접수번호', reference], ['접수일시', displayDate(data.created_at)],

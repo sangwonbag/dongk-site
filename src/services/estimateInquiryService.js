@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { formatFlooringProductName } from '../utils/brandUtils.js';
+import { buildInquiryRow } from '../utils/inquiryInbox.js';
 import { getCurrentUser } from '../lib/auth.js';
 
 /**
@@ -12,128 +13,23 @@ const handleSupabaseError = (error, contextMsg) => {
   throw new Error(`${contextMsg}: ${error.message || '서버 오류가 발생했습니다.'}`);
 };
 
-/**
- * 1. 견적문의 생성 (접수)
- * 원자성 보장을 위해 RPC 함수(create_estimate_with_items)를 우선 시도하며,
- * 실패 시 클라이언트 측 2단계 저장 및 보상 트랜잭션(Rollback Delete)을 대체 수단으로 실행합니다.
- */
+// 한 번의 접수로 원문, 선택 품목, 관리자 알림 대기열까지 함께 저장합니다.
 export const createEstimateInquiry = async (payload) => {
-  if (!supabase) {
-    throw new Error('Supabase 클라이언트가 초기화되지 않았습니다. 환경변수 설정을 확인하세요.');
-  }
+  if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
+  const user = getCurrentUser();
+  if (!user?.id) throw new Error('UNAUTHORIZED: 견적 신청은 로그인 후 이용할 수 있습니다.');
 
-  // 0. 로그인 회원만 견적 접수 저장 가능하도록 검증 (서버/서비스 차단)
-  // 클라이언트 페이로드의 user_id를 맹신하지 않고, 현재 세션/로그인 유저 기준 user_id로 강제 할당
-  const currentUser = getCurrentUser();
-  if (!currentUser || !currentUser.id) {
-    throw new Error('UNAUTHORIZED: 견적 신청은 로그인 후 이용할 수 있습니다.');
-  }
-
-  const userId = currentUser.id;
-
-  // 자재 상세 품목 정보 정제
-  const itemsToInsert = (payload.selected_items || []).map((item, idx) => ({
-    sort_order: idx + 1,
-    category: item.category || null,
-    brand: item.brand || null,
-    product_code: item.product_code || item.code || null,
-    product_name: formatFlooringProductName(item) || '',
-    spec: item.spec || item.size || null,
-    quantity: item.quantity || 1,
-    unit_price: item.unit_price || 0,
-    supply_amount: item.supply_amount || 0
-  }));
-
-  // 1. Try RPC create_estimate_with_items first
-  let rpcData = null;
-  let rpcError = null;
-
-  try {
-    const res = await supabase.rpc('create_estimate_with_items', {
-      p_customer_type: payload.customer_type || null,
-      p_customer_name: payload.customer_name,
-      p_phone: payload.phone,
-      p_email: payload.email || null,
-      p_site_address: payload.site_address,
-      p_site_detail_address: payload.site_detail_address || null,
-      p_preferred_date: payload.preferred_date || null,
-      p_consultation_type: payload.consultation_type || '전화 상담',
-      p_site_type: payload.site_type || '아파트',
-      p_work_type: payload.work_type || '상담 후 결정',
-      p_area_pyeong: payload.area_pyeong ? Number(payload.area_pyeong) : null,
-      p_has_elevator: payload.has_elevator === true,
-      p_parking_available: payload.parking_available === true,
-      p_accessory_options: payload.accessory_options || [],
-      p_extra_accessory_text: payload.extra_accessory_text || null,
-      p_request_memo: payload.request_memo || null,
-      p_subtotal: payload.subtotal || 0,
-      p_total: payload.total || 0,
-      p_items: itemsToInsert
-    });
-    rpcData = res.data;
-    rpcError = res.error;
-  } catch (err) {
-    rpcError = err;
-  }
-
-  // 2. Safe Fallback: If RPC is not available in Supabase, insert into inquiries table
-  if (rpcError || !rpcData) {
-    console.warn('[EstimateInquiryService] RPC create_estimate_with_items unavailable. Falling back to inquiries table:', rpcError?.message || rpcError);
-    
-    const formattedMsg = [
-      `[작업유형: ${payload.work_type || '상담 후 결정'}] [현장: ${payload.site_type || '아파트'}]`,
-      payload.area_pyeong ? `[예상평수: ${payload.area_pyeong}평]` : null,
-      payload.preferred_date ? `[희망일: ${payload.preferred_date}]` : null,
-      payload.consultation_type ? `[상담방법: ${payload.consultation_type}]` : null,
-      itemsToInsert.length > 0 ? `\n[선택 자재 목록]\n` + itemsToInsert.map(i => `- ${i.brand || ''} ${i.product_name} (${i.product_code || '-'}) : ${i.quantity}평`).join('\n') : null,
-      payload.accessory_options?.length > 0 ? `\n[선택 부자재]: ${payload.accessory_options.join(', ')}` : null,
-      payload.extra_accessory_text ? `[추가 부자재]: ${payload.extra_accessory_text}` : null,
-      payload.request_memo ? `\n[고객 요청사항]\n${payload.request_memo}` : null
-    ].filter(Boolean).join('\n');
-
-    const inquiryRow = {
-      customer_name: payload.customer_name,
-      name: payload.customer_name,
-      phone: payload.phone,
-      email: payload.email || null,
-      address: [payload.site_address, payload.site_detail_address].filter(Boolean).join(' '),
-      area: payload.area_pyeong ? `${payload.area_pyeong}평` : null,
-      inquiry_type: '견적문의',
-      message: formattedMsg,
-      status: 'new',
-      created_at: new Date().toISOString()
-    };
-
-    const { data: inqData, error: inqError } = await supabase
-      .from('inquiries')
-      .insert([inquiryRow])
-      .select()
-      .single();
-
-    if (inqError) {
-      return handleSupabaseError(inqError, '견적요청 저장에 실패했습니다. (DB 오류)');
-    }
-
-    return {
-      id: inqData.id,
-      estimate_no: 'EST-' + String(inqData.id).padStart(6, '0'),
-      user_id: userId,
-      ...inqData
-    };
-  }
-
-  // 로그인 사용자 user_id 연결 보장 (estimates 테이블의 user_id 컬럼에 연결)
-  if (userId && rpcData.id) {
-    try {
-      await supabase.from('estimates').update({ user_id: userId }).eq('id', rpcData.id);
-    } catch (e) {
-      console.warn('[EstimateInquiryService] user_id update warning:', e);
-    }
-  }
-
-  return { ...rpcData, user_id: userId };
+  const row = buildInquiryRow({
+    ...payload,
+    selected_items: (payload.selected_items || []).map(item => ({
+      ...item, name: formatFlooringProductName(item) || item.product_name || item.name
+    }))
+  });
+  const { data, error } = await supabase.from('inquiries')
+    .insert(row).select('id,created_at').single();
+  if (error) return handleSupabaseError(error, '견적요청 저장에 실패했습니다.');
+  return { ...data, estimate_no: 'EST-' + data.id, user_id: user.id };
 };
-
 
 /**
  * 2. 견적문의 목록 조회 (관리자용, 전체 목록 최신순)
@@ -185,7 +81,7 @@ export const getEstimateInquiries = async () => {
           let details = {};
           try {
             details = typeof row.inquiry_details === 'string' ? JSON.parse(row.inquiry_details) : (row.inquiry_details || {});
-          } catch(e) {}
+          } catch { details = {}; }
           return {
             id: row.id,
             estimate_no: 'EST-' + String(row.id).padStart(6, '0'),
@@ -571,7 +467,7 @@ export const confirmEstimateQuote = async (id, quotePayload, currentUser) => {
  * - orders 및 order_items 테이블에 신규 생성
  * - estimates 테이블에 converted_order_id, converted_order_no 저장
  */
-export const convertEstimateToOrder = async (estimateId, currentUser) => {
+export const convertEstimateToOrder = async (estimateId) => {
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -636,7 +532,6 @@ export const convertEstimateToOrder = async (estimateId, currentUser) => {
   const orderNo = `DK-${dateStr}-${randomSuffix}`;
 
   // 4. Create Order using orders table
-  const user = currentUser || {};
   const totalAmount = estimate.final_amount && Number(estimate.final_amount) > 0
     ? Number(estimate.final_amount)
     : (estimate.total && Number(estimate.total) > 0 ? Number(estimate.total) : cartItems.reduce((acc, i) => acc + (i.quantity * i.unit_price), 0));
@@ -940,7 +835,7 @@ export const holdEstimateByCustomer = async (id, user, guestCredentials = null) 
 /**
  * 13. 관리자 시공 일정 저장
  */
-export const updateConstructionSchedule = async (id, schedulePayload, currentUser) => {
+export const updateConstructionSchedule = async (id, schedulePayload) => {
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }

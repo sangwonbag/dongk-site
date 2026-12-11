@@ -1,525 +1,304 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, X } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { supabase } from '../../lib/supabaseClient';
-import { 
-  ArrowLeft, Search, Filter, Trash2, FileText, User, Phone, 
-  MapPin, Clipboard, CheckCircle, RefreshCw, X, MessageSquare, Mail 
-} from 'lucide-react';
-import { formatFlooringProductName } from '../../utils/brandUtils';
+import { filterInquiries, findInquiry, itemLabel, readInquiry, statuses } from '../../utils/inquiryInbox';
+import InquiryWorkspace from './InquiryWorkspace';
 import './Inquiries.css';
 
-const STATUS_OPTIONS = ['전체', '신규', '확인중', '견적완료', '처리완료', '취소'];
+const notify = () => window.dispatchEvent(new Event('dk-inquiries-updated'));
+const columns = 'id,name,customer_name,phone,email,address,area,inquiry_type,message,request_details,full_transcript,status,admin_memo,is_read,created_at,updated_at';
 
-const STATUS_MAP = {
-  'new': '신규',
-  'checking': '확인중',
-  'quoted': '견적완료',
-  'done': '처리완료',
-  'cancelled': '취소'
-};
+async function loadInbox() {
+  const rows = new Map();
+  let offset = 0;
+  while (true) {
+    const { data, count, error } = await supabase.from('inquiries').select(columns, { count: 'exact' })
+      .order('created_at', { ascending: false }).order('id').range(offset, offset + 499);
+    if (error) throw error;
+    data.forEach(row => rows.set(row.id, row));
+    offset += data.length;
+    if (!data.length || offset >= (count ?? offset)) return [...rows.values()];
+  }
+}
 
-const STATUS_MAP_REV = {
-  '신규': 'new',
-  '확인중': 'checking',
-  '견적완료': 'quoted',
-  '처리완료': 'done',
-  '취소': 'cancelled'
-};
+function Status({ row }) {
+  return <span className={'inbox-status is-' + row.status}>{statuses[row.status] || row.status || '미분류'}</span>;
+}
 
-export default function Inquiries() {
-  const navigate = useNavigate();
-  const [inquiries, setInquiries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
+function RequestInfo({ row }) {
+  const fields = [
+    ['현장 주소', row.address], ['작업 유형', row.work], ['현장', [row.site, row.area].filter(Boolean).join(' · ')],
+    ['희망일', row.date], ['상담 방법', row.contact], ['부자재', row.accessories]
+  ];
+  return <>
+    <dl className="inbox-summary">
+      {fields.filter(([, value]) => value).map(([label, value]) =>
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {row.items.length > 0 && <section className="inbox-products">
+      <h3>선택 자재 <span>{row.items.length}개</span></h3>
+      {row.items.map((item, index) => <div key={index}>
+        <div><b>{itemLabel(item) || '품명 미입력'}</b>{item.spec && <small>{item.spec}</small>}</div>
+        <strong>{item.quantity || '수량 미입력'}{item.quantity ? item.unit : ''}</strong>
+      </div>)}
+    </section>}
+    {row.memo && <section><h3>고객 요청사항</h3><p className="inbox-text">{row.memo}</p></section>}
+    {row.message && row.message !== row.memo &&
+      <details><summary>접수 원문 보기</summary><p className="inbox-text">{row.message}</p></details>}
+    {row.transcript && <details><summary>상담 대화 보기</summary><p className="inbox-text">{row.transcript}</p></details>}
+  </>;
+}
 
-  // Filters & Search
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('전체');
-
-  // Detail Modal
-  const [selectedInquiry, setSelectedInquiry] = useState(null);
-  const [adminMemo, setAdminMemo] = useState('');
-  const [savingMemo, setSavingMemo] = useState(false);
-
-  const fetchInquiries = async () => {
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      if (!supabase) throw new Error('Supabase client not initialized.');
-      
-      const { data, error } = await supabase
-        .from('inquiries')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setInquiries(data || []);
-    } catch (error) {
-      console.error('Error fetching inquiries:', error);
-      setErrorMsg(error.message || '상담 목록을 불러오는데 실패했습니다.');
-    } finally {
-      setLoading(false);
-    }
+function InquiryPanel({ row, onClose, onUpdate }) {
+  const [memo, setMemo] = useState(row.admin_memo || '');
+  const [status, setStatus] = useState(row.status);
+  const [tab, setTab] = useState('request');
+  const [visited, setVisited] = useState(false);
+  const [quoteDirty, setQuoteDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const panel = useRef(null);
+  const readStarted = useRef(false);
+  const dirty = memo !== (row.admin_memo || '') || status !== row.status;
+  const close = () => {
+    if (!busy && (!(dirty || quoteDirty) || window.confirm('저장하지 않은 내용이 있습니다. 닫을까요?'))) onClose();
   };
 
   useEffect(() => {
-    fetchInquiries();
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panel.current.focus();
+    return () => { document.body.style.overflow = overflow; previous?.focus?.({ preventScroll: true }); };
   }, []);
 
-  const handleStatusChange = async (id, newStatusKo) => {
-    const dbStatus = STATUS_MAP_REV[newStatusKo] || 'new';
+  useEffect(() => {
+    if (row.is_read === true || readStarted.current) return;
+    readStarted.current = true;
+    supabase.from('inquiries').update({ is_read: true }).eq('id', row.id).select('id,is_read,updated_at').single()
+      .then(({ data, error }) => {
+        if (error) setError('읽음 상태를 반영하지 못했습니다. 새로고침 후 확인해 주세요.');
+        else onUpdate(data);
+      });
+  }, [row.id, row.is_read, onUpdate]);
+
+  const handleKeys = e => {
+    if (e.key === 'Escape') close();
+    if (e.key !== 'Tab') return;
+    const focusable = [...panel.current.querySelectorAll('button, a, input, textarea, select, summary')]
+      .filter(el => !el.disabled && el.getClientRects().length > 0);
+    const target = e.shiftKey ? focusable[0] : focusable.at(-1);
+    if (e.target === target || (e.shiftKey && e.target === panel.current)) {
+      e.preventDefault();
+      (e.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+    }
+  };
+
+  async function changeRequest() {
+    setBusy(true);
+    setError('');
+    setNote('');
     try {
-      if (!supabase) return;
-      const { error } = await supabase
-        .from('inquiries')
-        .update({ status: dbStatus, updated_at: new Date().toISOString() })
-        .eq('id', id);
+      const source = supabase.from('inquiries');
+      let query = source.update({
+        admin_memo: memo, status, updated_at: new Date().toISOString(), is_read: true
+      }).eq('id', row.id).eq('status', row.status);
+      if (row.updated_at) query = query.eq('updated_at', row.updated_at);
+      const { data, error } = await query.select(columns).single();
+      if (error || !data) throw error;
+      onUpdate(data);
+      setNote('상담 내용을 저장했습니다.');
+    } catch {
+      setError('변경하지 못했습니다. 다른 관리자가 수정했거나 권한이 없을 수 있습니다. 새로고침 후 확인해 주세요.');
+    } finally { setBusy(false); }
+  }
 
-      if (error) throw error;
-      
-      setInquiries(prev => prev.map(inq => inq.id === id ? { ...inq, status: dbStatus } : inq));
-      if (selectedInquiry && selectedInquiry.id === id) {
-        setSelectedInquiry(prev => ({ ...prev, status: dbStatus }));
-      }
-    } catch (error) {
-      console.error('Error updating status:', error);
-      alert('상태 변경에 실패했습니다.');
+  function switchTab(next) {
+    if (busy || next === tab) return;
+    if (next === 'quote' && dirty) {
+      setError('상담 내용을 먼저 저장해 주세요.');
+      panel.current.querySelector('.inbox-consult').scrollIntoView({ block: 'end' });
+      return;
     }
-  };
+    if (next === 'quote') setVisited(true);
+    setTab(next);
+    panel.current.querySelector('.inbox-scroll').scrollTop = 0;
+  }
 
-  const handleSaveMemo = async (e) => {
-    e.preventDefault();
-    if (!selectedInquiry) return;
-    
-    setSavingMemo(true);
-    try {
-      if (!supabase) return;
-      const { error } = await supabase
-        .from('inquiries')
-        .update({ admin_memo: adminMemo, updated_at: new Date().toISOString() })
-        .eq('id', selectedInquiry.id);
-
-      if (error) throw error;
-      
-      setInquiries(prev => prev.map(inq => inq.id === selectedInquiry.id ? { ...inq, admin_memo: adminMemo } : inq));
-      setSelectedInquiry(prev => ({ ...prev, admin_memo: adminMemo }));
-      alert('관리자 메모가 성공적으로 저장되었습니다.');
-    } catch (error) {
-      console.error('Error saving admin memo:', error);
-      alert('메모 저장에 실패했습니다.');
-    } finally {
-      setSavingMemo(false);
-    }
-  };
-
-  const handleDelete = async (id, e) => {
-    if (e) e.stopPropagation();
-    if (!window.confirm('이 문의 기록을 영구히 삭제하시겠습니까?')) return;
-    
-    try {
-      if (!supabase) return;
-      const { error } = await supabase
-        .from('inquiries')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-      
-      setInquiries(prev => prev.filter(inq => inq.id !== id));
-      if (selectedInquiry && selectedInquiry.id === id) {
-        setSelectedInquiry(null);
-      }
-      alert('성공적으로 삭제되었습니다.');
-    } catch (error) {
-      console.error('Error deleting inquiry:', error);
-      alert('삭제에 실패했습니다.');
-    }
-  };
-
-  const openDetailModal = async (inq) => {
-    setSelectedInquiry(inq);
-    setAdminMemo(inq.admin_memo || '');
-
-    // Mark as read if not already read
-    if (!inq.is_read) {
-      try {
-        if (!supabase) return;
-        const { error } = await supabase
-          .from('inquiries')
-          .update({ is_read: true })
-          .eq('id', inq.id);
-
-        if (!error) {
-          setInquiries(prev => prev.map(item => item.id === inq.id ? { ...item, is_read: true } : item));
-        }
-      } catch (err) {
-        console.warn('Failed to mark as read:', err);
-      }
-    }
-  };
-
-  const closeDetailModal = () => {
-    setSelectedInquiry(null);
-  };
-
-  // Filtered inquiries list
-  const filteredInquiries = inquiries.filter(inq => {
-    const koStatus = STATUS_MAP[inq.status] || inq.status || '신규';
-    const matchStatus = statusFilter === '전체' ? true : koStatus === statusFilter;
-    let matchSearch = true;
-    
-    if (searchTerm) {
-      const q = searchTerm.toLowerCase();
-      matchSearch = 
-        (inq.customer_name || inq.name || '').toLowerCase().includes(q) ||
-        (inq.phone || '').includes(q) ||
-        (inq.email || '').toLowerCase().includes(q) ||
-        (inq.address || '').toLowerCase().includes(q) ||
-        (inq.message || inq.inquiry_details || '').toLowerCase().includes(q) ||
-        (inq.product_name || inq.material_of_interest || '').toLowerCase().includes(q) ||
-        (inq.product_code || '').toLowerCase().includes(q);
-    }
-    
-    return matchStatus && matchSearch;
-  });
-
-  const getStatusKo = (statusEn) => {
-    return STATUS_MAP[statusEn] || statusEn || '신규';
-  };
-
-  const getStatusBadgeClass = (statusEn) => {
-    const statusKo = getStatusKo(statusEn);
-    switch (statusKo) {
-      case '신규': return 'badge-new';
-      case '확인중': return 'badge-checking';
-      case '견적완료': return 'badge-answered';
-      case '처리완료': return 'badge-onhold';
-      case '취소': return 'badge-closed';
-      default: return 'badge-new';
-    }
-  };
-
-  return (
-    <MainLayout>
-      <div className="admin-inquiries-container">
-        {/* Back navigation link */}
-        <span className="back-to-dashboard" onClick={() => navigate('/admin')}>
-          <ArrowLeft size={16} />
-          관리자 대시보드로 돌아가기
-        </span>
-
-        {/* Header row */}
-        <div className="admin-inquiries-header">
-          <div>
-            <h1>견적문의 관리</h1>
-            <p>고객이 상담 신청 혹은 AI 아바타를 통해 접수한 견적 문의 내역을 제어하고 진행 상태를 처리합니다.</p>
+  return createPortal(
+    <div className="inbox-shade" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="inbox-name" ref={panel} tabIndex={-1}
+        className="inbox-panel" onKeyDown={handleKeys}>
+        <header>
+          <div className="inbox-flex">
+            <small>{row.reference} · {row.received}</small>
+            <button type="button" aria-label="닫기" onClick={close} disabled={busy}><X size={23} /></button>
           </div>
-          <button className="btn-refresh" onClick={fetchInquiries} disabled={loading}>
-            <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            새로고침
-          </button>
+          <div className="inbox-person"><h2 id="inbox-name">{row.name}</h2><Status row={row} /></div>
+          <div className="inbox-contact">
+            {row.phone && <a href={'tel:' + row.phone.replace(/[^\d+]/g, '')}><Phone size={15} />{row.phone}</a>}
+            {row.email && <a href={'mailto:' + row.email}><Mail size={15} />{row.email}</a>}
+          </div>
+        </header>
+        <div className="inbox-tabs">
+          <button aria-pressed={tab === 'request'} onClick={() => switchTab('request')}>접수 내용 · 상담</button>
+          <button aria-pressed={tab === 'quote'} onClick={() => switchTab('quote')}>견적서 · 주문 전환</button>
         </div>
-
-        {errorMsg && <div className="inquiries-error-banner">{errorMsg}</div>}
-
-        {/* Toolbar filters and search */}
-        <div className="inquiries-toolbar-card">
-          <div className="search-group">
-            <Search size={16} className="icon-search" />
-            <input 
-              type="text" 
-              placeholder="고객명, 연락처, 이메일, 주소, 상품명, 상품코드, 문의내용 검색..." 
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="filter-chips-group">
-            <span className="lbl"><Filter size={14} /> 분류 필터:</span>
-            <div className="chips-wrapper">
-              {STATUS_OPTIONS.map(opt => (
-                <button
-                  key={opt}
-                  className={`chip-btn ${statusFilter === opt ? 'active' : ''}`}
-                  onClick={() => setStatusFilter(opt)}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Content list */}
-        {loading ? (
-          <div className="inquiries-loading">
-            <div className="spinner-loader"></div>
-            <p>견적 문의 내역을 가져오고 있습니다...</p>
-          </div>
-        ) : filteredInquiries.length === 0 ? (
-          <div className="inquiries-empty-state">
-            <MessageSquare size={44} className="icon-empty" />
-            <h3>접수된 견적 문의가 없습니다.</h3>
-            <p>검색 조건 혹은 필터를 해제해 보세요.</p>
-          </div>
-        ) : (
-          <div className="admin-inquiries-table-wrapper">
-            <table className="admin-inquiries-table">
-              <thead>
-                <tr>
-                  <th>접수일시</th>
-                  <th>고객명</th>
-                  <th>연락처</th>
-                  <th>이메일</th>
-                  <th>현장주소</th>
-                  <th>평수</th>
-                  <th>자재명</th>
-                  <th>상태</th>
-                  <th>읽음</th>
-                  <th>관리</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredInquiries.map(inq => {
-                  const statusKo = getStatusKo(inq.status);
-                  const isNew = inq.status === 'new' || !inq.is_read;
-                  
-                  return (
-                    <tr 
-                      key={inq.id} 
-                      onClick={() => openDetailModal(inq)} 
-                      className={`clickable-row ${isNew ? 'new-inquiry-row' : ''}`}
-                    >
-                      <td className="date-cell">
-                        {inq.created_at ? new Date(inq.created_at).toLocaleString('ko-KR', {
-                          year: 'numeric',
-                          month: '2-digit',
-                          day: '2-digit',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        }) : '-'}
-                      </td>
-                      <td className="name-cell font-bold">
-                        {inq.customer_name || inq.name || '비회원'}
-                        {isNew && <span className="new-tag">N</span>}
-                        {(() => {
-                          let wt = inq.work_type;
-                          if (!wt && inq.inquiry_details) {
-                            try {
-                              const p = typeof inq.inquiry_details === 'string' ? JSON.parse(inq.inquiry_details) : inq.inquiry_details;
-                              wt = p.work_type;
-                            } catch(e) {}
-                          }
-                          if (!wt && inq.message && inq.message.includes('[작업유형:')) {
-                            const match = inq.message.match(/\[작업유형:\s*([^\]]+)\]/);
-                            if (match) wt = match[1];
-                          }
-                          if (!wt) return null;
-                          return (
-                            <span style={{
-                              backgroundColor: wt === '철거만' ? '#fef3c7' : (wt === '철거 후 시공' || wt === '철거 + 시공' || wt === '철거 포함') ? '#ede9fe' : wt === '상담 후 결정' ? '#f1f5f9' : '#ecfdf5',
-                              color: wt === '철거만' ? '#92400e' : (wt === '철거 후 시공' || wt === '철거 + 시공' || wt === '철거 포함') ? '#6b21a8' : wt === '상담 후 결정' ? '#475569' : '#065f46',
-                              fontSize: '11px',
-                              fontWeight: '700',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              marginLeft: '6px',
-                              display: 'inline-block'
-                            }}>
-                              {wt}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="phone-cell">{inq.phone || '-'}</td>
-                      <td className="email-cell">{inq.email || '-'}</td>
-                      <td className="addr-cell" title={inq.address}>{inq.address || '-'}</td>
-                      <td className="area-cell font-mono">{inq.space_size || inq.area ? `${inq.space_size || inq.area}` : '-'}</td>
-                      <td className="material-cell">{formatFlooringProductName({ ...inq, name: inq.product_name || inq.material_of_interest })}</td>
-                      <td>
-                        <span className={`status-badge-lbl ${getStatusBadgeClass(inq.status)}`}>
-                          {statusKo}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`read-badge ${inq.is_read ? 'read' : 'unread'}`}>
-                          {inq.is_read ? '읽음' : '안읽음'}
-                        </span>
-                      </td>
-                      <td className="actions-cell" onClick={e => e.stopPropagation()}>
-                        <button 
-                          className="btn-row-delete" 
-                          onClick={(e) => handleDelete(inq.id, e)} 
-                          title="삭제"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Detailed Modal View */}
-        {selectedInquiry && (
-          <div className="modal-overlay" onClick={closeDetailModal}>
-            <div className="inquiry-detail-modal-card" onClick={e => e.stopPropagation()}>
-              <div className="modal-header">
-                <h2>견적문의 상세 내역</h2>
-                <button className="btn-close-modal" onClick={closeDetailModal}>
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="modal-body-scroll">
-                <div className="detail-layout-cols">
-                  {/* Left Column: Inquiry Core Details */}
-                  <div className="detail-left-pane">
-                    <div className="info-section">
-                      <h3><User size={15} /> 고객 및 현장 정보</h3>
-                      <div className="info-grid">
-                        <div className="info-item">
-                          <span className="lbl">고객명</span>
-                          <span className="val font-bold">{selectedInquiry.customer_name || selectedInquiry.name || '비회원'}</span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">연락처</span>
-                          <span className="val font-mono">{selectedInquiry.phone || '-'}</span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">이메일</span>
-                          <span className="val">{selectedInquiry.email || '-'}</span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">현장 주소</span>
-                          <span className="val">{selectedInquiry.address || '-'}</span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">시공 평수</span>
-                          <span className="val font-mono">{selectedInquiry.space_size || selectedInquiry.area || '-'}</span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">관심 카테고리 / 브랜드</span>
-                          <span className="val">
-                            {selectedInquiry.category ? `[${selectedInquiry.category}] ` : ''}
-                            {selectedInquiry.brand || '-'}
-                          </span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">관심 자재명 / 자재코드</span>
-                          <span className="val">
-                            {formatFlooringProductName({ ...selectedInquiry, name: selectedInquiry.product_name || selectedInquiry.material_of_interest })}
-                            {selectedInquiry.product_code ? ` (${selectedInquiry.product_code})` : ''}
-                          </span>
-                        </div>
-                        <div className="info-item">
-                          <span className="lbl">요청 구분 / 접수 일시</span>
-                          <span className="val">
-                            {selectedInquiry.request_type === 'estimate' ? '견적신청' : (selectedInquiry.request_type || '상담접수')} / {' '}
-                            {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString('ko-KR') : '-'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="info-section memo">
-                      <h3><Clipboard size={15} /> 문의 상세 요청내용</h3>
-                      <div className="text-content-box">
-                        {selectedInquiry.message || selectedInquiry.inquiry_details || '상세 접수 내용이 없습니다.'}
-                      </div>
-                    </div>
-
-                    {selectedInquiry.source_page && (
-                      <div className="info-section">
-                        <span className="lbl" style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600 }}>유입 경로</span>
-                        <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>{selectedInquiry.source_page}</p>
-                      </div>
-                    )}
-
-                    {/* Render Chat Transcript if exists */}
-                    {selectedInquiry.full_transcript && (
-                      <div className="info-section chat-log">
-                        <h3><MessageSquare size={15} /> AI 상담 대화 기록 (Chat Log)</h3>
-                        <div className="chat-transcript-view">
-                          {(() => {
-                            try {
-                              const transcript = typeof selectedInquiry.full_transcript === 'string'
-                                ? JSON.parse(selectedInquiry.full_transcript)
-                                : selectedInquiry.full_transcript;
-                              
-                              if (Array.isArray(transcript)) {
-                                return transcript.map((msg, idx) => (
-                                  <div key={idx} className={`chat-bubble-row ${msg.role === 'user' ? 'user' : 'assistant'}`}>
-                                    <div className="sender-lbl">{msg.role === 'user' ? '고객' : 'AI 상담비서'}</div>
-                                    <div className="chat-msg">{msg.content}</div>
-                                  </div>
-                                ));
-                              }
-                              return <p className="text-gray">대화 기록이 유효한 배열 형식이 아닙니다.</p>;
-                            } catch {
-                              return <p className="text-gray">대화 기록을 디코딩하지 못했습니다.</p>;
-                            }
-                          })()}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right Column: Admin status control and note */}
-                  <div className="detail-right-pane">
-                    <div className="control-block">
-                      <h3>진행 상태 제어</h3>
-                      <div className="status-select-wrapper">
-                        <select
-                          value={getStatusKo(selectedInquiry.status)}
-                          onChange={e => handleStatusChange(selectedInquiry.id, e.target.value)}
-                          className={`modal-status-select status-${(getStatusKo(selectedInquiry.status)).replace(' ', '')}`}
-                        >
-                          {STATUS_OPTIONS.filter(o => o !== '전체').map(opt => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <form className="control-block memo-form" onSubmit={handleSaveMemo}>
-                      <h3>관리자 전용 업무 메모</h3>
-                      <textarea
-                        rows={6}
-                        placeholder="전화 상담 특이사항, 예약 방문 일정, 자재 안내 사항 등을 기록해 두세요..."
-                        value={adminMemo}
-                        onChange={e => setAdminMemo(e.target.value)}
-                      />
-                      <button 
-                        type="submit" 
-                        className="btn-save-memo"
-                        disabled={savingMemo}
-                      >
-                        {savingMemo ? '저장 중...' : '메모 저장하기'}
-                      </button>
-                    </form>
-
-                    <div className="danger-zone">
-                      <h3>데이터 관리</h3>
-                      <button 
-                        type="button" 
-                        className="btn-modal-delete"
-                        onClick={() => handleDelete(selectedInquiry.id)}
-                      >
-                        <Trash2 size={14} /> 이 문의 전체 영구 삭제
-                      </button>
-                    </div>
-                  </div>
-                </div>
+        <div className="inbox-scroll">
+          <div hidden={tab !== 'request'}>
+            <RequestInfo row={row} />
+            <div className="inbox-consult">
+              <label>상담 상태
+                <select value={status} onChange={e => { setStatus(e.target.value); setNote(''); }} disabled={busy}>
+                  {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </label>
+              <label>관리자 메모
+                <textarea rows="4" value={memo} placeholder="통화 내용이나 다음 상담 일정을 기록하세요."
+                  onChange={e => { setMemo(e.target.value); setNote(''); }} disabled={busy} />
+              </label>
+              {note && <p role="status">{note}</p>}
+              {error && <p role="alert">{error}</p>}
+              <div className="inbox-flex">
+                <button className="inbox-btn" onClick={() => switchTab('quote')} disabled={busy}>견적서 작성</button>
+                <button className="inbox-btn primary" disabled={busy || !dirty} onClick={() => changeRequest()}>상담 내용 저장</button>
               </div>
             </div>
           </div>
-        )}
+          {visited && <div hidden={tab !== 'quote'}>
+            <InquiryWorkspace inquiry={row} onDirty={setQuoteDirty} busy={busy} setBusy={setBusy}
+              onStatus={async value => {
+                setStatus(value);
+                onUpdate({ id: row.id, status: value });
+                const { data } = await supabase.from('inquiries').select('id,updated_at').eq('id', row.id).single();
+                if (data) onUpdate(data);
+              }} />
+          </div>}
+        </div>
       </div>
-    </MainLayout>
+    </div>, document.body
   );
+}
+
+export default function Inquiries() {
+  const [params, setParams] = useSearchParams();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('');
+  const [limit, setLimit] = useState(50);
+  const sequence = useRef(0);
+  const id = params.get('id') || params.get('highlight');
+  const status = Object.hasOwn(statuses, params.get('status')) ? params.get('status') : '';
+  const unread = params.get('unread') === '1';
+
+  const reload = useCallback(async () => {
+    const current = ++sequence.current;
+    setLoading(true);
+    setError(false);
+    try {
+      const items = await loadInbox();
+      if (current === sequence.current) setRows(items);
+    } catch {
+      if (current === sequence.current) setError(true);
+    } finally { if (current === sequence.current) setLoading(false); }
+  }, []);
+
+  // A new mail link can point to a request that arrived after this page loaded.
+  const needsRow = Boolean(id && !findInquiry(rows, id));
+  const arrivals = useRef(false);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); reload(); }, [reload]);
+  useEffect(() => {
+    if ((needsRow && rows.length) || (!id && arrivals.current)) {
+      arrivals.current = false;
+      reload();
+    }
+    const refresh = () => {
+      if (id) arrivals.current = true;
+      else reload();
+    };
+    window.addEventListener('dk-inquiry-arrived', refresh);
+    return () => window.removeEventListener('dk-inquiry-arrived', refresh);
+  }, [reload, id, needsRow, rows.length]);
+  const update = useCallback(data => {
+    setRows(prev => prev.map(row => row.id === data.id ? { ...row, ...data } : row));
+    notify();
+  }, []);
+  const inbox = useMemo(() => rows.map(readInquiry), [rows]);
+  const types = [...new Set(inbox.map(row => row.type))];
+  const selected = findInquiry(inbox, id);
+  const results = filterInquiries(inbox, { status, search, unread, type });
+
+  function changeParams(changes) {
+    const next = new URLSearchParams(params);
+    Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key));
+    setParams(next, { replace: true });
+    if (!Object.hasOwn(changes, 'id')) setLimit(50);
+  }
+  const clear = () => { setSearch(''); setType(''); changeParams({ status: '', unread: '' }); };
+  const close = () => changeParams({ id: '', highlight: '' });
+
+  return <MainLayout>
+    <div className="inbox-page">
+      <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
+      <div className="inbox-flex inbox-title">
+        <h1>견적문의 관리 <span>{inbox.length}건</span></h1>
+        <button onClick={reload} disabled={loading} className="inbox-btn"><RefreshCw size={15} /> 새로고침</button>
+      </div>
+      <div className="inbox-tools">
+        <label className="inbox-search">
+          <Search size={20} />
+          <input type="search" aria-label="문의 검색" placeholder="고객명, 연락처, 주소, 자재번호, 접수번호 검색"
+            value={search} onChange={e => { setSearch(e.target.value); setLimit(50); }} />
+        </label>
+        {types.length > 1 && <select value={type} aria-label="문의 유형" onChange={e => { setType(e.target.value); setLimit(50); }}>
+          <option value="">모든 문의</option>{types.map(t => <option key={t}>{t}</option>)}
+        </select>}
+        <button aria-pressed={unread} onClick={() => changeParams({ unread: unread ? '' : '1' })} className="inbox-btn">
+          <Mail size={16} /> 미확인 {inbox.filter(r => r.is_read !== true).length}
+        </button>
+      </div>
+      <div className="inbox-filters" aria-label="상담 상태 필터">
+        {Object.entries({ '': '전체', ...statuses }).map(([key, label]) =>
+          <button key={key} aria-pressed={status === key && (key !== '' || !unread)}
+            onClick={() => key ? changeParams({ status: key }) : clear()}>
+            {label} <span>{inbox.filter(r => !key || r.status === key).length}</span>
+          </button>)}
+      </div>
+      {error && <p role="alert">문의를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>}
+      {id && !selected && !loading && !error &&
+        <p role="alert">연결된 문의를 찾을 수 없습니다. <button onClick={close}>목록으로</button></p>}
+      {(search || status || unread || type) && <div className="inbox-result">
+        <span>검색 결과 <b>{results.length}건</b></span><button onClick={clear}>필터 초기화</button>
+      </div>}
+      <div className="inbox-list" aria-busy={loading}>
+        <div className="inbox-row inbox-cols" aria-hidden="true">
+          <span>접수일 · 번호</span><span>고객 · 연락처</span><span>현장 · 작업 내용</span><span>요청 자재 · 문의 내용</span><span>상태</span>
+        </div>
+        {results.slice(0, limit).map(row => <button className="inbox-row" key={row.id}
+          onClick={() => changeParams({ id: row.id, highlight: '' })}>
+          <span className="inbox-received">{row.received}<small>{row.reference}</small></span>
+          <span className="inbox-customer"><b>{row.is_read !== true && <i aria-label="미확인" />}{row.name}</b>
+            <small>{row.phone || row.email || '연락처 없음'}</small></span>
+          <span className="inbox-site"><b>{row.address || row.type}</b>
+            <small>{[row.work, row.site, row.area].filter(Boolean).join(' · ') || row.type}</small></span>
+          <span className="inbox-item">{row.items.length ?
+            <><b>{itemLabel(row.items[0])}{row.items.length > 1 && ' 외 ' + (row.items.length - 1) + '개'}</b>
+              <small>{row.items[0].spec || [row.items[0].quantity, row.items[0].unit].join('') || row.accessories}</small></> :
+            row.memo || row.accessories || row.contact || row.type}</span>
+          <Status row={row} /><ChevronRight size={16} />
+        </button>)}
+        {!results.length && !error && <p className="inbox-empty" role="status">
+          {loading ? '문의를 불러오고 있습니다.' : inbox.length ? '조건에 맞는 문의가 없습니다.' : '접수된 문의가 없습니다.'}
+        </p>}
+      </div>
+      {limit < results.length && <button className="inbox-btn inbox-more" onClick={() => setLimit(n => n + 50)}>더 보기</button>}
+      {selected && <InquiryPanel key={selected.id} row={selected} onClose={close} onUpdate={update} />}
+    </div>
+  </MainLayout>;
 }

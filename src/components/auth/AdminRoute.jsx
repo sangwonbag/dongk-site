@@ -22,7 +22,10 @@ export default function AdminRoute({ children }) {
   const isUserAdmin = (user && user.isLoggedIn && (user.role === 'admin' || user.role === 'staff')) || isAdmin();
 
   if (!isUserAdmin) {
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    // A signed-in customer would otherwise bounce between login and this protected route.
+    if (user?.isLoggedIn) return <Navigate to="/" replace />;
+    const destination = location.pathname + location.search + location.hash;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(destination)}`} replace />;
   }
 
   return (
