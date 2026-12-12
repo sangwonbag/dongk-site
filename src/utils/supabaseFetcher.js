@@ -1,10 +1,10 @@
-import { getSearchScore, isProductNumberQuery, normalizeSearchText } from './searchUtils.js';
-import { parseSearchQuery, scoreProduct } from './materialSearchEngine.js';
+import { parseSearchQuery, scoreProduct, getSearchBrandAliases, matchesSearchBrand, matchesSearchThickness } from './materialSearchEngine.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { dongshinPolymer2026 } from '../data/dongshinPolymer2026.js';
 import { normalizeProductDetails, isSentenceDescription, getKccLineup, getMaterialTypeAndLine } from './brandUtils.js';
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from '../config/categoryConfig.js';
 import { isProductSoldOut, cleanProductDescription } from './soldOutUtils.js';
+import { compareProductRecommendationPriority } from '../constants/brandPriority.js';
 import { getLxCatalogProduct } from './lxProductUtils.js';
 
 let localMaterialsCache = null;
@@ -515,7 +515,7 @@ const listingImagePriority = (product) => {
   );
   try {
     url = decodeURIComponent(url);
-  } catch (e) {
+  } catch {
     // ignore decode error
   }
   // High-resolution pattern/texture swatch (with (2) or full swatch) takes top priority
@@ -693,6 +693,7 @@ async function getMappedLocalMaterials() {
     if (m.cautions) mapped.cautions = m.cautions;
     if (m.structure) mapped.structure = m.structure;
     if (m.keywords) mapped.keywords = m.keywords;
+    if (m.description) mapped.description = m.description;
     if (m.specs && m.specs.area) {
       if (!mapped.specs) mapped.specs = {};
       mapped.specs.area = m.specs.area;
@@ -713,21 +714,6 @@ export function getCachedFilteredProducts({ category, brand, thickness, searchTe
   const safePageSize = Math.max(1, Number(pageSize) || 2000);
   const cacheKey = `${category || 'all'}:${brand || 'all'}:${thickness || 'all'}:${searchText || ''}:${safePage}:${safePageSize}`;
   return filteredProductsCache.get(cacheKey) || null;
-}
-
-export function getCachedSearchMaterials(queryText, options = {}) {
-  const text = String(queryText || '').trim();
-  if (!text) return null;
-  const categoryFilter = options.category && options.category !== 'all' ? options.category : null;
-  const brandFilter = options.brand && options.brand !== 'all' ? options.brand : null;
-  const thicknessFilter = options.thickness && options.thickness !== 'all' ? options.thickness : null;
-  const limit = options.limit || 100;
-  const cacheKey = `${text.toLowerCase()}:${categoryFilter || 'all'}:${brandFilter || 'all'}:${thicknessFilter || 'all'}:${limit}`;
-  const cached = searchMaterialsCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL) {
-    return cached.data;
-  }
-  return null;
 }
 
 export async function fetchFilteredProducts({ category, brand, thickness, searchText, page = 0, pageSize = 2000, signal }) {
@@ -973,261 +959,25 @@ export async function fetchBrands() {
 }
 
 export async function searchProductsServer(queryText, signal, options = {}) {
-  const targetCategory = options.category && options.category !== 'all' ? options.category : null;
-  const targetBrand = options.brand && options.brand !== 'all' ? options.brand : null;
-  const limitCount = options.limit || 40;
+  const text = String(queryText ?? '').trim();
+  const limit = options.limit || 40;
+  if (text) return searchMaterials(text, { ...options, limit, signal });
 
-  if (!supabase) {
-    console.warn("Supabase client not initialized. Falling back to local search.");
-    const all = await fetchAllProducts();
-    const s = (queryText || '').toLowerCase().trim();
-    return all.filter(m => {
-      const catMatch = !targetCategory || m.category === targetCategory;
-      const brandMatch = !targetBrand || (m.brand || '').toLowerCase().includes(targetBrand.toLowerCase());
-      if (!s) return catMatch && brandMatch;
-      const textMatch = 
-        String(m.name || '').toLowerCase().includes(s) || 
-        String(m.code || '').toLowerCase().includes(s) || 
-        String(m.brand || '').toLowerCase().includes(s) ||
-        String(m.description || m.line || '').toLowerCase().includes(s);
-      return catMatch && brandMatch && textMatch;
-    }).slice(0, limitCount);
+  signal?.throwIfAborted();
+  const scope = searchScope(options);
+  if (supabase) {
+    const { data, error } = await liveSearchQuery(scope.category, scope.brand, signal)
+      .order('id', { ascending: false }).limit(limit);
+    signal?.throwIfAborted();
+    if (!error) {
+      return deduplicateProducts(data.map(mapProductRow).filter(item => visibleSearchProduct(item, scope)));
+    }
+    console.warn('[searchProductsServer] Using local catalogue:', error.message);
   }
 
-  const rawQuery = (queryText || '').trim();
-
-  try {
-    const brandsList = await fetchBrands();
-    const tokens = rawQuery.toLowerCase().split(/[\s\-_()]+/).filter(Boolean);
-
-    let matchedBrand = null;
-    let matchedCategory = targetCategory;
-    const remainingTokens = [];
-
-    const BRAND_ALIAS_MAP = {
-      'lg': 'lx', '엘지': 'lx', '엘엑스': 'lx',
-      '한솔': '한솔홈데코', '한솔마루': '한솔홈데코', 'hansol': '한솔홈데코',
-      'kcc': 'kcc', '케이씨씨': 'kcc',
-      '이건': '이건', '이건마루': '이건', 'eagon': '이건',
-      '동화': '동화', 'dongwha': '동화',
-      '구정': '구정', '구정마루': '구정', 'kujung': '구정',
-      '현대': '현대', 'hyundai': '현대',
-      '대진': '대진', '유성': '유성', '재영': '재영', '동신': '동신', '녹수': '녹수',
-      '신한': '신한', '신한벽지': '신한',
-      '개나리': '개나리', '개나리벽지': '개나리',
-      'did': '디아이디', '디아이디': '디아이디',
-      '스완': '스완', 'swan': '스완',
-      '코오롱': '코오롱', 'kolon': '코오롱',
-      '어반': '어반', 'urban': '어반'
-    };
-
-    const CATEGORY_MAP = {
-      '데코': '데코타일', '데코타일': '데코타일', '바닥타일': '데코타일',
-      '장판': '장판', '모노륨': '장판', '륨': '장판',
-      '마루': '마루', '강마루': '마루', '원목마루': '마루',
-      '벽지': '벽지', '실크벽지': '벽지', '합지벽지': '벽지',
-      '카페트': '카페트타일', '카펫': '카페트타일', '타일카페트': '카페트타일', '카페트바닥재': '카페트타일', '카페트타일': '카페트타일'
-    };
-
-    if (targetBrand) {
-      matchedBrand = brandsList.find(b => 
-        b.name.toLowerCase() === targetBrand.toLowerCase() ||
-        (targetBrand.toLowerCase() === 'lx' && (b.name === 'LX' || b.name === 'LX하우시스')) ||
-        (targetBrand.toLowerCase() === '한솔' && b.name.includes('한솔'))
-      );
-    }
-
-    for (const token of tokens) {
-      if (!matchedCategory && CATEGORY_MAP[token]) {
-        matchedCategory = CATEGORY_MAP[token];
-        continue;
-      }
-
-      if (!matchedBrand) {
-        const canonicalBrand = BRAND_ALIAS_MAP[token] || token;
-        const found = brandsList.find(b => {
-          const bName = b.name.toLowerCase();
-          return bName === canonicalBrand ||
-                 bName.includes(canonicalBrand) ||
-                 (canonicalBrand === 'lx' && (bName.includes('lx') || bName.includes('lg')));
-        });
-        if (found) {
-          matchedBrand = found;
-          continue;
-        }
-      }
-
-      remainingTokens.push(token);
-    }
-
-    const searchVal = remainingTokens.join(' ').trim();
-    const cleanSearchVal = searchVal.replace(/[\s\-_()]/g, '');
-
-    const selectFields = matchedCategory
-      ? `id, slug, name, product_code, price, thickness, size_text, unit, image_url, description, is_active,
-         categories!inner ( id, name ),
-         brands ( id, name )`
-      : `id, slug, name, product_code, price, thickness, size_text, unit, image_url, description, is_active,
-         categories ( id, name ),
-         brands ( id, name )`;
-
-    const applyCommonFilters = (query) => {
-      let q = query.eq('is_active', true);
-      if (matchedBrand) {
-        q = q.eq('brand_id', matchedBrand.id);
-      }
-      if (matchedCategory) {
-        q = q.eq('categories.name', matchedCategory);
-      }
-      if (signal) {
-        q = q.abortSignal(signal);
-      }
-      return q;
-    };
-
-    // If no searchVal but category or brand is selected, return listings
-    if (!searchVal) {
-      let q = supabase.from('products').select(selectFields);
-      q = applyCommonFilters(q);
-      const { data, error } = await q.order('id', { ascending: false }).limit(limitCount);
-      if (error) {
-        if (error.message?.includes('aborted')) {
-          const abortErr = new Error('aborted');
-          abortErr.name = 'AbortError';
-          throw abortErr;
-        }
-        console.error('[searchProductsServer category browse error]:', error);
-        return [];
-      }
-      const mapped = (data || []).map(mapProductRow);
-      return deduplicateProducts(mapped);
-    }
-
-    const queries = [];
-
-    // Query 1: Exact match on product_code or name (including clean/unspaced variant)
-    let q1 = supabase.from('products').select(selectFields);
-    q1 = applyCommonFilters(q1);
-    if (cleanSearchVal && cleanSearchVal !== searchVal) {
-      q1 = q1.or(`product_code.eq.${searchVal},product_code.eq.${cleanSearchVal},name.eq.${searchVal},name.eq.${cleanSearchVal}`);
-    } else {
-      q1 = q1.or(`product_code.eq.${searchVal},name.eq.${searchVal}`);
-    }
-    queries.push(q1.limit(20));
-
-    // Query 2: Product code prefix match
-    let q2 = supabase.from('products').select(selectFields);
-    q2 = applyCommonFilters(q2);
-    if (cleanSearchVal && cleanSearchVal !== searchVal) {
-      q2 = q2.or(`product_code.ilike.${searchVal}%,product_code.ilike.${cleanSearchVal}%`);
-    } else {
-      q2 = q2.ilike('product_code', `${searchVal}%`);
-    }
-    queries.push(q2.limit(20));
-
-    // Query 3: Product name prefix match
-    let q3 = supabase.from('products').select(selectFields);
-    q3 = applyCommonFilters(q3);
-    if (cleanSearchVal && cleanSearchVal !== searchVal) {
-      q3 = q3.or(`name.ilike.${searchVal}%,name.ilike.${cleanSearchVal}%`);
-    } else {
-      q3 = q3.ilike('name', `${searchVal}%`);
-    }
-    queries.push(q3.limit(20));
-
-    // Query 4: Contains matches on product code, name, or description
-    let q4 = supabase.from('products').select(selectFields);
-    q4 = applyCommonFilters(q4);
-    if (cleanSearchVal && cleanSearchVal !== searchVal) {
-      q4 = q4.or(`product_code.ilike.%${searchVal}%,product_code.ilike.%${cleanSearchVal}%,name.ilike.%${searchVal}%,name.ilike.%${cleanSearchVal}%,description.ilike.%${searchVal}%`);
-    } else {
-      q4 = q4.or(`product_code.ilike.%${searchVal}%,name.ilike.%${searchVal}%,description.ilike.%${searchVal}%`);
-    }
-    queries.push(q4.limit(25));
-
-    const results = await Promise.allSettled(queries);
-    const merged = [];
-    const seenIds = new Set();
-
-    for (const res of results) {
-      if (res.status === 'rejected') {
-        if (res.reason?.name === 'AbortError' || res.reason?.message === 'aborted') {
-          const abortErr = new Error('aborted');
-          abortErr.name = 'AbortError';
-          throw abortErr;
-        }
-        console.warn('[searchProductsServer Subquery Rejected]:', res.reason);
-        continue;
-      }
-      const queryRes = res.value;
-      if (queryRes.error) {
-        if (queryRes.error.message && queryRes.error.message.includes('aborted')) {
-          const abortErr = new Error('aborted');
-          abortErr.name = 'AbortError';
-          throw abortErr;
-        }
-        console.error('[searchProductsServer Subquery Error]:', queryRes.error);
-        continue;
-      }
-      if (queryRes.data) {
-        for (const rawItem of queryRes.data) {
-          const item = mapProductRow(rawItem);
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            merged.push(item);
-          }
-        }
-      }
-    }
-
-    const deduplicated = deduplicateProducts(merged);
-
-    const getMatchTier = (item, queryStr) => {
-      const code = (item.code || "").toLowerCase().trim();
-      const name = (item.name || "").toLowerCase().trim();
-      const brand = (item.brand || "").toLowerCase().trim();
-      const q = queryStr.toLowerCase().trim();
-      const qClean = q.replace(/[\s\-_()]/g, "");
-      const codeClean = code.replace(/[\s\-_()]/g, "");
-      const nameClean = name.replace(/[\s\-_()]/g, "");
-
-      // 1. 상품코드 완전 일치 (공백/하이픈 제거 포함)
-      if (code === q || codeClean === qClean) return 1;
-      // 2. 상품코드 시작 일치
-      if (code.startsWith(q) || codeClean.startsWith(qClean)) return 2;
-      // 3. 상품코드 포함
-      if (code.includes(q) || codeClean.includes(qClean)) return 3;
-      // 4. 상품명 완전 일치
-      if (name === q || nameClean === qClean) return 4;
-      // 5. 상품명 시작 일치
-      if (name.startsWith(q) || nameClean.startsWith(qClean)) return 5;
-      // 6. 상품명 포함
-      if (name.includes(q) || nameClean.includes(qClean)) return 6;
-      // 7. 브랜드 일치
-      if (brand === q) return 7;
-      
-      return 8; // 기타
-    };
-
-    return deduplicated
-      .sort((a, b) => {
-        const tierA = getMatchTier(a, searchVal || rawQuery);
-        const tierB = getMatchTier(b, searchVal || rawQuery);
-        if (tierA !== tierB) {
-          return tierA - tierB;
-        }
-        return (a.code || "").localeCompare(b.code || "", 'ko');
-      })
-      .slice(0, limitCount);
-
-  } catch (err) {
-    if (err.name === 'AbortError' || err.message === 'aborted') {
-      console.log('Search query aborted securely');
-      throw err;
-    }
-    console.error('[searchProductsServer Exception]:', err);
-    return [];
-  }
+  const items = await withTimeout(getMappedLocalMaterials(), 4000);
+  signal?.throwIfAborted();
+  return items.filter(item => visibleSearchProduct(item, scope)).slice(0, limit);
 }
 
 export function extractProductCodeFromParam(param) {
@@ -1469,253 +1219,164 @@ const searchMaterialsCache = new Map();
 const searchMaterialsInflight = new Map();
 const SEARCH_CACHE_TTL = 5 * 60 * 1000;
 
-/**
- * High-performance full-catalog search for autocomplete and materials page.
- * Uses targeted PostgREST sub-conditions, relevance ranking, and soft-timeout local fallback.
- */
-export async function searchMaterials(queryText, optionsOrSignal = null) {
-  const text = String(queryText || '').trim();
-  if (!text) return [];
-
-  // Parse arguments
-  let signal = null;
-  let categoryFilter = null;
-  let brandFilter = null;
-  let thicknessFilter = null;
-  let limit = 100;
-
-  if (optionsOrSignal) {
-    if (optionsOrSignal instanceof AbortSignal || optionsOrSignal.aborted !== undefined) {
-      signal = optionsOrSignal;
-    } else if (typeof optionsOrSignal === 'object') {
-      signal = optionsOrSignal.signal || null;
-      categoryFilter = optionsOrSignal.category && optionsOrSignal.category !== 'all' ? optionsOrSignal.category : null;
-      brandFilter = optionsOrSignal.brand && optionsOrSignal.brand !== 'all' ? optionsOrSignal.brand : null;
-      thicknessFilter = optionsOrSignal.thickness && optionsOrSignal.thickness !== 'all' ? optionsOrSignal.thickness : null;
-      if (optionsOrSignal.limit) limit = optionsOrSignal.limit;
-    }
-  }
-
-  const checkAbort = () => {
-    if (signal?.aborted) {
-      const err = new Error('aborted');
-      err.name = 'AbortError';
-      throw err;
-    }
+function searchScope(options = {}) {
+  const filter = value => value && !['all', '전체'].includes(value) ? value : null;
+  return {
+    category: filter(options.category),
+    brand: filter(options.brand),
+    thickness: filter(options.thickness)
   };
-  checkAbort();
+}
 
-  const cacheKey = `${text.toLowerCase()}:${categoryFilter || 'all'}:${brandFilter || 'all'}:${thicknessFilter || 'all'}:${limit}`;
-  const cached = searchMaterialsCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL) {
-    return cached.data;
+function searchCacheKey(text, scope) {
+  return JSON.stringify([text.normalize('NFKC').trim().toLowerCase(), scope]);
+}
+
+function visibleSearchProduct(item, { category, brand, thickness }) {
+  return item && item.active !== false && item.is_active !== false
+    && !(HIDE_SUB_MATERIALS && isSubMaterialCategory(item))
+    && (!category || item.category === category)
+    && (!brand || matchesSearchBrand(item.brand, brand))
+    && (!thickness || matchesSearchThickness(item, thickness));
+}
+
+const searchProductFields = `
+  id, slug, name, product_code, price, thickness, size_text, unit, image_url, description, is_featured, is_active, sort_order,
+  categories!inner ( id, name ),
+  brands!inner ( id, name )
+`;
+
+function liveSearchQuery(category, brand, signal) {
+  let request = supabase.from('products').select(searchProductFields).eq('is_active', true);
+  if (category) request = request.eq('categories.name', category);
+  if (brand) {
+    const aliases = getSearchBrandAliases(brand).filter(alias => /^[\p{L}\p{N}& -]+$/u.test(alias));
+    // A brand with unsupported URL punctuation is still checked by visibleSearchProduct.
+    if (aliases.length) {
+      request = request.or(aliases.map(alias => `name.ilike.${alias}`).join(','), { referencedTable: 'brands' });
+    }
+  }
+  return signal ? request.abortSignal(signal) : request;
+}
+
+function productCandidateConditions(parsed) {
+  const code = parsed.terms.find(term => term.type === 'code');
+  if (code) {
+    return [`product_code.ilike.%${[...code.value].join('%')}%`];
   }
 
-  if (searchMaterialsInflight.has(cacheKey)) {
-    const sharedRes = await searchMaterialsInflight.get(cacheKey);
-    checkAbort();
-    return sharedRes;
-  }
-
-  const parsed = parseSearchQuery(text);
-
-  const rank = items => deduplicateProducts(items)
-    .filter(item => item.active !== false && item.is_active !== false
-      && !(HIDE_SUB_MATERIALS && isSubMaterialCategory(item)))
-    .map(item => ({ item, score: scoreProduct(item, text, parsed) }))
-    .filter(entry => entry.score > 0)
-    .sort((a, b) => b.score - a.score || String(a.item.code || '').localeCompare(String(b.item.code || ''), 'ko'))
-    .map(entry => entry.item);
-
-  const searchPromise = (async () => {
-    if (supabase) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3000);
-      const localMapPromise = localMaterialsMap ? Promise.resolve() : getLocalMaterials().catch(() => {});
-
-      try {
-        let request = supabase
-          .from('products')
-          .select(`
-            id, slug, name, product_code, price, thickness, size_text, unit, image_url, description, is_featured, is_active, sort_order,
-            categories!inner ( id, name ),
-            brands!inner ( id, name )
-          `)
-          .eq('is_active', true)
-          .abortSignal(controller.signal);
-
-        // Build target conditions using materialSearchEngine
-        const orConds = [];
-
-        // 1. Lineup keywords (e.g. "디아망", "아트에코차음", "센스타일", etc.)
-        if (parsed.detectedLineup) {
-          for (const kw of parsed.detectedLineup.dbKeywords) {
-            orConds.push(`name.ilike.%${kw}%`, `description.ilike.%${kw}%`, `slug.ilike.%${kw}%`);
-          }
-        }
-
-        // 2. Product code and numeric matching (space/hyphen agnostic)
-        if (parsed.codeNorm) {
-          orConds.push(`product_code.ilike.%${parsed.codeNorm}%`, `name.ilike.%${parsed.codeNorm}%`);
-
-          // If code has letters + digits (e.g. "TS5541", "FSM6202", "RT6202")
-          const codeAlphaNum = parsed.codeNorm.match(/^([A-Z]+)(\d+)([A-Z]*)$/i);
-          if (codeAlphaNum) {
-            const prefix = codeAlphaNum[1];
-            const digits = codeAlphaNum[2];
-            orConds.push(`product_code.ilike.%${prefix}%${digits}%`, `name.ilike.%${prefix}%${digits}%`);
-            if (digits.length >= 3) {
-              orConds.push(`product_code.ilike.%${digits}%`, `name.ilike.%${digits}%`);
-            }
-          } else {
-            const digitsOnly = parsed.codeNorm.replace(/\D/g, '');
-            if (digitsOnly.length >= 3) {
-              orConds.push(`product_code.ilike.%${digitsOnly}%`, `name.ilike.%${digitsOnly}%`);
-            }
-          }
-
-          if (/^\d{6}$/.test(parsed.codeNorm)) {
-            const hyp = parsed.codeNorm.slice(0, 4) + '-' + parsed.codeNorm.slice(4);
-            orConds.push(`product_code.ilike.%${hyp}%`, `name.ilike.%${hyp}%`);
-          }
-        }
-
-        // 3. Multi-token keywords (e.g. "에코", "차음", "트랜디", "센스타일", "5541")
-        for (const tok of parsed.tokens) {
-          if (!tok || tok.length < 2) continue;
-          const tokCode = tok.replace(/[^A-Za-z0-9]/g, '');
-          if (tokCode.length >= 2) {
-            orConds.push(`product_code.ilike.%${tokCode}%`, `name.ilike.%${tokCode}%`);
-            const numOnly = tok.replace(/\D/g, '');
-            if (numOnly.length >= 3) {
-              orConds.push(`product_code.ilike.%${numOnly}%`, `name.ilike.%${numOnly}%`);
-            }
-          }
-          orConds.push(`name.ilike.%${tok}%`, `description.ilike.%${tok}%`, `slug.ilike.%${tok}%`);
-        }
-
-        // 4. Thickness matching
-        if (parsed.detectedThickness) {
-          const rawT = parsed.detectedThickness.replace('T', '');
-          orConds.push(`thickness.ilike.%${rawT}%`, `name.ilike.%${rawT}T%`, `description.ilike.%${rawT}%`);
-        }
-
-        // 5. Spec matching
-        if (parsed.detectedSpec === '450각') {
-          orConds.push(`size_text.ilike.%450%`, `size_text.ilike.%457%`, `description.ilike.%450%`);
-        } else if (parsed.detectedSpec === '600각') {
-          orConds.push(`size_text.ilike.%600%`, `description.ilike.%600%`);
-        }
-
-        // 6. AI Color matching
-        if (parsed.detectedColorFamily) {
-          orConds.push(`name.ilike.%${parsed.detectedColorFamily}%`, `description.ilike.%${parsed.detectedColorFamily}%`);
-          if (parsed.detectedColorDetail && parsed.detectedColorDetail !== parsed.detectedColorFamily) {
-            orConds.push(`name.ilike.%${parsed.detectedColorDetail}%`, `description.ilike.%${parsed.detectedColorDetail}%`);
-          }
-        }
-
-        // 7. AI Pattern & Texture matching
-        if (parsed.detectedPattern) {
-          orConds.push(`name.ilike.%${parsed.detectedPattern}%`, `description.ilike.%${parsed.detectedPattern}%`);
-          if (parsed.detectedPatternKeyword && parsed.detectedPatternKeyword !== parsed.detectedPattern) {
-            orConds.push(`name.ilike.%${parsed.detectedPatternKeyword}%`, `description.ilike.%${parsed.detectedPatternKeyword}%`);
-          }
-        }
-
-        // 8. AI Space & Style matching
-        if (parsed.detectedSpace) {
-          orConds.push(`description.ilike.%${parsed.detectedSpace}%`, `name.ilike.%${parsed.detectedSpace}%`);
-        }
-        if (parsed.detectedStyle) {
-          orConds.push(`description.ilike.%${parsed.detectedStyle}%`);
-        }
-
-        // 6. Fallback if empty
-        if (orConds.length === 0) {
-          const s = text.trim();
-          orConds.push(`product_code.ilike.%${s}%`, `name.ilike.%${s}%`, `description.ilike.%${s}%`, `slug.ilike.%${s}%`);
-        }
-
-        request = request.or(Array.from(new Set(orConds)).join(','));
-
-        // Category filter (only apply if explicitly requested in options and not 'all')
-        if (categoryFilter && categoryFilter !== 'all') {
-          request = request.eq('categories.name', categoryFilter);
-        }
-
-        // Brand filter (only apply if explicitly requested in options and not 'all')
-        if (brandFilter && brandFilter !== 'all') {
-          const b = brandFilter.toUpperCase();
-          if (b === 'LX') {
-            request = request.or('name.ilike.%LX%,name.ilike.%LG%', { foreignTable: 'brands' });
-          } else {
-            request = request.ilike('brands.name', `%${brandFilter}%`);
-          }
-        }
-
-        if (thicknessFilter && thicknessFilter !== 'all') {
-          request = request.eq('thickness', thicknessFilter);
-        }
-
-        request = request.order('sort_order', { ascending: true }).limit(limit);
-
-        const { data, error } = await request;
-        if (error) throw error;
-        await localMapPromise;
-
-        const mappedRemote = (data && data.length > 0) ? data.map(mapProductRow) : [];
-        const allMappedLocal = await getMappedLocalMaterials().catch(() => []);
-        let filteredLocal = allMappedLocal || [];
-        if (categoryFilter && categoryFilter !== 'all') {
-          filteredLocal = filteredLocal.filter(m => m.category === categoryFilter);
-        }
-        if (brandFilter && brandFilter !== 'all') {
-          const b = brandFilter.toUpperCase();
-          filteredLocal = filteredLocal.filter(m => (m.brand || '').toUpperCase().includes(b));
-        }
-        if (thicknessFilter && thicknessFilter !== 'all') {
-          filteredLocal = filteredLocal.filter(m => m.thickness === thicknessFilter);
-        }
-
-        const combinedRanked = rank([...mappedRemote, ...filteredLocal]);
-        if (combinedRanked.length > 0 || (data && data.length > 0)) {
-          combinedRanked.forEach(item => setCachedProduct(item));
-          searchMaterialsCache.set(cacheKey, { data: combinedRanked, timestamp: Date.now() });
-          return combinedRanked;
-        }
-      } catch (error) {
-        console.warn('[searchMaterials] Live search failed or soft timeout; using local catalogue:', error.message);
-      } finally {
-        clearTimeout(timer);
+  const literal = parsed.terms.find(term => term.type === 'named' || term.type === 'text');
+  const conditions = new Set();
+  const canUsePattern = value => /^[\p{L}\p{N}.&× -]+$/u.test(value);
+  const add = (value, columns) => {
+    if (!canUsePattern(value)) return;
+    const pattern = value.trim().replace(/[\s-]+/g, '%');
+    for (const column of columns) conditions.add(`${column}.ilike.%${pattern}%`);
+  };
+  for (const term of literal ? [literal] : parsed.terms) {
+    if (term.type === 'lineup') {
+      for (const keyword of term.lineup.dbKeywords) {
+        add(keyword, ['name', 'description', 'slug', 'product_code']);
+      }
+    } else if (term.type === 'size') {
+      for (const side of term.value === '450각' ? ['450', '457'] : ['600']) {
+        add(side, ['size_text', 'name', 'description']);
+      }
+    } else if (term.type === 'thickness') {
+      add(String(term.value), ['thickness', 'name', 'description']);
+    } else if (term.type !== 'category' && term.type !== 'brand') {
+      for (const alias of term.candidates || term.aliases) {
+        add(alias, term.type === 'named' ? ['name', 'slug'] : ['name', 'description', 'slug']);
       }
     }
-
-    // Local fallback
-    const allMapped = await withTimeout(getMappedLocalMaterials(), 4000);
-    let filteredLocal = allMapped;
-    if (categoryFilter && categoryFilter !== 'all') {
-      filteredLocal = filteredLocal.filter(m => m.category === categoryFilter);
-    }
-    if (brandFilter && brandFilter !== 'all') {
-      const b = brandFilter.toUpperCase();
-      filteredLocal = filteredLocal.filter(m => (m.brand || '').toUpperCase().includes(b));
-    }
-    if (thicknessFilter && thicknessFilter !== 'all') {
-      filteredLocal = filteredLocal.filter(m => m.thickness === thicknessFilter);
-    }
-    const rankedLocal = rank(filteredLocal);
-    rankedLocal.forEach(item => setCachedProduct(item));
-    searchMaterialsCache.set(cacheKey, { data: rankedLocal, timestamp: Date.now() });
-    return rankedLocal;
-  })();
-
-  searchMaterialsInflight.set(cacheKey, searchPromise);
-  try {
-    const res = await searchPromise;
-    checkAbort();
-    return res;
-  } finally {
-    searchMaterialsInflight.delete(cacheKey);
   }
+  return [...conditions];
+}
+
+export function getCachedSearchMaterials(queryText, options = {}) {
+  const text = String(queryText ?? '').trim();
+  if (!text) return null;
+  const cached = searchMaterialsCache.get(searchCacheKey(text, searchScope(options)));
+  if (!cached || Date.now() - cached.timestamp >= SEARCH_CACHE_TTL) return null;
+  return options.limit ? cached.data.slice(0, options.limit) : cached.data;
+}
+
+export async function searchMaterials(queryText, optionsOrSignal = null) {
+  const text = String(queryText ?? '').trim();
+  const options = optionsOrSignal && 'aborted' in optionsOrSignal
+    ? { signal: optionsOrSignal } : optionsOrSignal || {};
+  const { signal, limit } = options;
+  signal?.throwIfAborted();
+  if (!text) return [];
+
+  const scope = searchScope(options);
+  const cacheKey = searchCacheKey(text, scope);
+  const cached = getCachedSearchMaterials(text, options);
+  if (cached) return cached;
+
+  let pending = searchMaterialsInflight.get(cacheKey);
+  if (!pending) {
+    pending = (async () => {
+      const parsed = parseSearchQuery(text);
+      if (!parsed.terms.length) return [];
+
+      const localPromise = getMappedLocalMaterials();
+      let remoteRows = null;
+      if (supabase) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const conditions = productCandidateConditions(parsed);
+          const pageSize = 1000;
+          const rows = [];
+          for (let from = 0; ; from += pageSize) {
+            let request = liveSearchQuery(scope.category || parsed.detectedCategory, scope.brand || parsed.detectedBrand, controller.signal);
+            if (conditions.length) request = request.or(conditions.join(','));
+            const { data, error } = await request.order('id').range(from, from + pageSize - 1);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < pageSize) break;
+          }
+          remoteRows = rows;
+        } catch (error) {
+          console.warn('[searchMaterials] Using local catalogue:', error.message);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // A successful product-code lookup uses the live registration status.
+      // Text searches also include catalogues kept in the storefront bundle.
+      const local = await withTimeout(localPromise, 4000);
+      const codeOnly = parsed.terms.length === 1 && parsed.isCodeQuery;
+      const liveProducts = (remoteRows || []).map(mapProductRow);
+      const liveIds = new Set(liveProducts.map(item => item.id));
+      const eligibleLocal = remoteRows && codeOnly ? [] : local.filter(item => !liveIds.has(item.id));
+      const ranked = deduplicateProducts(
+        [...liveProducts, ...eligibleLocal].filter(item => visibleSearchProduct(item, scope))
+      )
+        .map(item => ({ item, score: scoreProduct(item, text, parsed) }))
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score
+          || Number(isProductSoldOut(a.item)) - Number(isProductSoldOut(b.item))
+          || compareProductRecommendationPriority(a.item, b.item, scope.category)
+          || String(a.item.code || '').localeCompare(String(b.item.code || ''), 'ko'))
+        .map(entry => entry.item);
+
+      ranked.forEach(setCachedProduct);
+      if (remoteRows || !supabase) {
+        searchMaterialsCache.delete(cacheKey);
+        if (searchMaterialsCache.size >= 64) {
+          searchMaterialsCache.delete(searchMaterialsCache.keys().next().value);
+        }
+        searchMaterialsCache.set(cacheKey, { data: ranked, timestamp: Date.now() });
+      }
+      return ranked;
+    })().finally(() => searchMaterialsInflight.delete(cacheKey));
+    searchMaterialsInflight.set(cacheKey, pending);
+  }
+
+  const results = await pending;
+  signal?.throwIfAborted();
+  return limit ? results.slice(0, limit) : results;
 }

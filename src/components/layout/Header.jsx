@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { Search, ShoppingCart, User, BookOpen, Layers, X } from "lucide-react";
 import { searchMaterials } from "../../utils/supabaseFetcher";
-import { getSearchScore, generateAutocompleteSuggestions, normalizeSearchText, tokenizeSearchQuery, handleSearchRedirect } from "../../utils/searchUtils";
+import { generateAutocompleteSuggestions, tokenizeSearchQuery, handleSearchRedirect } from "../../utils/searchUtils";
 import { getSupabaseImageUrl } from "../../utils/getSupabaseImageUrl";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { FileText, Settings, LogOut } from "lucide-react";
@@ -97,8 +97,7 @@ export default function Header() {
 
   useEffect(() => {
     if (!isHome) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsScrolled(true);
+        setIsScrolled(true);
       return;
     }
 
@@ -125,39 +124,39 @@ export default function Header() {
 
   // Close mobile menu on path changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
   const debouncedQ = useDebounce(q, 300);
-  const [dbMaterials, setDbMaterials] = useState([]);
+  const [suggestionResults, setSuggestionResults] = useState(null);
 
   // Search the catalogue, not only the first 100 home-page products.
   useEffect(() => {
     const controller = new AbortController();
-    setDbMaterials([]);
-    if (!isFocused || !debouncedQ.trim()) return () => controller.abort();
-    searchMaterials(debouncedQ, controller.signal)
-      .then(items => { if (!controller.signal.aborted) setDbMaterials(items); })
-      .catch(error => { if (error.name !== 'AbortError') console.warn(error); });
-    return () => controller.abort();
-  }, [isFocused, debouncedQ]);
-
-  // Sync search input with URL
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const searchParam = params.get("q") || params.get("search");
-    if (searchParam !== null && searchParam !== q) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setQ(searchParam);
-    } else if (searchParam === null && q !== "") {
-      setQ("");
+    const query = debouncedQ.trim();
+    if (isFocused && query) {
+      searchMaterials(query, { category: searchCategory, limit: 8, signal: controller.signal })
+        .then(items => {
+          if (!controller.signal.aborted) setSuggestionResults({ query, category: searchCategory, items });
+        })
+        .catch(error => {
+          if (!controller.signal.aborted) {
+            console.warn(error);
+            setSuggestionResults({ query, category: searchCategory, items: [] });
+          }
+        });
     }
-  }, [location.search]);
+    return () => controller.abort();
+  }, [isFocused, debouncedQ, searchCategory]);
+
+  const urlQuery = new URLSearchParams(location.search);
+  const currentSearchQuery = urlQuery.get("q") || urlQuery.get("search") || "";
+  useEffect(() => {
+    setQ(currentSearchQuery);
+  }, [currentSearchQuery]);
 
   // Close dropdown when clicking outside or navigating
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsFocused(false);
   }, [location.pathname]);
 
@@ -227,33 +226,16 @@ export default function Header() {
     };
   }, [mobileMenuOpen, isScrolled, isHome, location.pathname]);
 
-  // Compute search results based on debounced query
   const searchResults = useMemo(() => {
-    const query = debouncedQ.trim();
+    const query = q.trim();
     if (!query) return { type: "none", items: [] };
-
-    // Check if there are matching products
-    let scored = [];
-    if (dbMaterials && dbMaterials.length > 0) {
-      scored = dbMaterials
-        .map(m => ({ item: m, score: getSearchScore(m, query) }))
-        .filter(x => x.score > 0)
-        .sort((a, b) => b.score - a.score);
+    if (suggestionResults?.query !== query || suggestionResults.category !== searchCategory) {
+      return { type: "loading", items: [] };
     }
-
-    if (scored.length > 0) {
-      // Top 8 results for performance and elegance
-      return { type: "products", items: scored.slice(0, 8).map(x => x.item) };
-    }
-
-    // Check recommendations if no direct product matches
-    const recommendations = generateAutocompleteSuggestions(query);
-    if (recommendations.length > 0) {
-      return { type: "recommendations", items: recommendations };
-    }
-
-    return { type: "empty", items: [] };
-  }, [debouncedQ, dbMaterials]);
+    if (suggestionResults.items.length) return { type: "products", items: suggestionResults.items };
+    const recommendations = searchCategory === "all" ? generateAutocompleteSuggestions(query) : [];
+    return { type: recommendations.length ? "recommendations" : "empty", items: recommendations };
+  }, [q, searchCategory, suggestionResults]);
 
   const onSearch = (e) => {
     e.preventDefault();
@@ -413,12 +395,12 @@ export default function Header() {
                   </div>
                 )}
 
-                {searchResults.type === "empty" && debouncedQ === q && (
+                {searchResults.type === "empty" && (
                   <div className="search-empty">
                     검색 결과가 없습니다.
                   </div>
                 )}
-                {searchResults.type === "empty" && debouncedQ !== q && (
+                {searchResults.type === "loading" && (
                   <div className="search-empty loading">
                     검색 중...
                   </div>

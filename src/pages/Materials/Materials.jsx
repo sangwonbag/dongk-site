@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
-import { getComputedBrand, getMaterialTypeAndLine, formatShapeOrPattern, JANGPAN_STANDARD_THICKNESSES, FLOORING_THICKNESS_BY_BRAND, normalizeBrandName, isSentenceDescription, getKccLineup, KCC_DECOTILE_LINEUPS, resolveKccLineupName, resolveKccLineupSlug, KCC_LINEUP_NAME_TO_SLUG, getKccLineupPriority, getLineupThickness } from "../../utils/brandUtils";
+import { getComputedBrand, getMaterialTypeAndLine, formatShapeOrPattern, JANGPAN_STANDARD_THICKNESSES, FLOORING_THICKNESS_BY_BRAND, normalizeBrandName, isSentenceDescription, getKccLineup, KCC_DECOTILE_LINEUPS, resolveKccLineupName, KCC_LINEUP_NAME_TO_SLUG, getKccLineupPriority, getLineupThickness } from "../../utils/brandUtils";
 import { DONGSHIN_MAJOR_CATEGORIES, DONGSHIN_DETAILED_LINEUPS_MAP, getDongshinMajorCategory, getDongshinDetailedLineup } from "../../utils/dongshinUtils";
 import { 
   EAGON_MAJOR_CATEGORIES, 
@@ -11,18 +11,16 @@ import {
   isEagonProduct, 
   getEagonLineupGroup, 
   getEagonSpecKey, 
-  getEagonMaterialType, 
-  getEagonColorName 
+  getEagonMaterialType
 } from "../../utils/eagonUtils";
 import { HANSOL_GROUPS, HANSOL_SPECS_BY_GROUP, HANSOL_SPEC_LABEL_MAP, isHansolProduct, getHansolGroup, getHansolSpec } from "../../utils/hansolUtils";
-import { isLxEconoPlusProduct, getLxEconoPlusSpecType } from "../../utils/lxEconoPlusUtils";
+import { getLxEconoPlusSpecType } from "../../utils/lxEconoPlusUtils";
 import { LX_PRESTIGE_SPECS, getLxPrestigeSpecType } from "../../utils/lxPrestigeUtils";
 import MaterialCard from "../../components/material/MaterialCard";
-import { fetchFilteredProducts, searchMaterials, getCachedFilteredProducts, getCachedSearchMaterials, withTimeout } from "../../utils/supabaseFetcher";
-import { getSearchScore, isProductNumberQuery, generateAutocompleteSuggestions, POPULAR_KEYWORDS, parseSearchQuery, scoreProduct } from "../../utils/searchUtils";
+import { fetchFilteredProducts, searchMaterials, getCachedFilteredProducts, getCachedSearchMaterials } from "../../utils/supabaseFetcher";
+import { generateAutocompleteSuggestions, POPULAR_KEYWORDS } from "../../utils/searchUtils";
 import { sortProducts, SORT_OPTIONS } from "../../utils/sortUtils";
-import { isProductSoldOut } from "../../utils/soldOutUtils";
-import { sortBrandsByPriority, compareProductRecommendationPriority, getDisplayBrandName } from "../../constants/brandPriority";
+import { sortBrandsByPriority, getDisplayBrandName } from "../../constants/brandPriority";
 import { Skeleton, EmptyState, ErrorState } from "../../components/ui";
 import MobileFilterSheet from "../../components/material/MobileFilterSheet";
 import { X, Search } from "lucide-react";
@@ -136,11 +134,11 @@ export default function Materials() {
 
   // Initial cache lookup for 0ms render on back-navigation or cached filter revisit
   const initialSearch = (searchParams.get("q") || searchParams.get("search") || "").trim();
-  const initialCategory = searchParams.get("category") || "데코타일";
-  const initialBrand = searchParams.get("brand") || (searchParams.get("category") ? "all" : "KCC");
-  const initialThickness = SHOW_ADVANCED_FILTERS ? (normalizeUrlThickness(searchParams.get("thickness")) || "all") : "all";
+  const initialCategory = searchParams.get("category") || (initialSearch ? "all" : "데코타일");
+  const initialBrand = searchParams.get("brand") || (initialSearch || searchParams.has("category") ? "all" : "KCC");
+  const initialThickness = (SHOW_ADVANCED_FILTERS || initialSearch) ? (normalizeUrlThickness(searchParams.get("thickness")) || "all") : "all";
   const initialCachedResult = initialSearch
-    ? getCachedSearchMaterials(initialSearch, { category: "all", brand: "all", thickness: "all" })
+    ? getCachedSearchMaterials(initialSearch, { category: initialCategory, brand: initialBrand, thickness: initialThickness })
     : getCachedFilteredProducts({ category: initialCategory, brand: initialBrand, thickness: initialThickness, page: 0, pageSize: 2000 });
   const initialItems = initialCachedResult ? (Array.isArray(initialCachedResult) ? initialCachedResult : (initialCachedResult.items || [])) : [];
 
@@ -149,38 +147,25 @@ export default function Materials() {
   const [loading, setLoading] = useState(() => !initialCachedResult);
   const [error, setError] = useState(null);
   const [totalCount, setTotalCount] = useState(() => (initialCachedResult && typeof initialCachedResult.totalCount === 'number') ? initialCachedResult.totalCount : initialItems.length);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Request counter ref to prevent race conditions and guarantee loading termination
   const fetchRequestIdRef = useRef(0);
 
   // Unified Search State
   const [searchQuery, setSearchQuery] = useState(initialSearch);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialSearch);
+  const debouncedQuery = initialSearch;
+  const searching = Boolean(debouncedQuery);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const searchInputWrapperRef = useRef(null);
+  const submittedQueryRef = useRef(null);
 
-  // Sync state if URL changes (back/forward navigation)
   useEffect(() => {
-    const currentQ = (searchParams.get("q") || searchParams.get("search") || "").trim();
-    if (currentQ !== searchQuery) {
-      setSearchQuery(currentQ);
-      setDebouncedQuery(currentQ);
-    }
-  }, [searchParams]);
-
-  // 200ms Debounce for instant live search while typing
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery.trim());
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const searching = !!debouncedQuery;
+    if (submittedQueryRef.current !== debouncedQuery) setSearchQuery(debouncedQuery);
+    submittedQueryRef.current = null;
+    setSelectedSuggestionIndex(-1);
+  }, [debouncedQuery]);
 
   // Autocomplete suggestions
   const suggestions = useMemo(() => {
@@ -204,8 +189,8 @@ export default function Materials() {
   const urlCategory = searchParams.get("category");
   const urlBrand = searchParams.get("brand");
 
-  const activeTab = urlCategory || (SHOW_ADVANCED_FILTERS && searching ? "all" : "데코타일");
-  const defaultBrand = urlCategory ? "all" : (SHOW_ADVANCED_FILTERS && searching ? "all" : "KCC");
+  const activeTab = urlCategory || (searching ? "all" : "데코타일");
+  const defaultBrand = (urlCategory || searching) ? "all" : "KCC";
   const activeBrand = urlBrand || defaultBrand;
   
   const isKccDecotile = (activeTab === "데코타일" && (activeBrand === "KCC" || activeBrand.includes("KCC")));
@@ -276,112 +261,86 @@ export default function Materials() {
     return count;
   }, [activeBrand, activeThickness, activeShape, activeLine, activeLxEconoSpec, activeLxPrestigeSpec, isLxDecotile, activeDongshinMajor, activeDongshinDetail, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, sortOption, debouncedQuery]);
 
+  const updateParams = useCallback((updates) => {
+    setSearchParams(prev => {
+      const newParams = new URLSearchParams(prev);
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value == null || (value === "all" && key !== "category" && !(key === "line" && isKccDecotile))) {
+          newParams.delete(key);
+        } else {
+          newParams.set(key, value);
+        }
+      });
+      return newParams;
+    }, { replace: true });
+  }, [isKccDecotile, setSearchParams]);
+
   const handleResetFilters = useCallback(() => {
-    updateParams({ search: null, q: null, brand: "all", type: null, line: null, detail: null, shape: null, thickness: null, spec: null, sort: null });
     setSearchQuery("");
-    setDebouncedQuery("");
-  }, []);
+    updateParams({ search: null, q: null, brand: "all", type: null, line: null, detail: null, shape: null, thickness: null, spec: null, sort: null });
+  }, [updateParams]);
+
+  const searchAllMaterials = useCallback(() => {
+    updateParams({ category: "all", brand: null, type: null, line: null, detail: null, shape: null, thickness: null, spec: null });
+  }, [updateParams]);
+
+  const submitSearch = useCallback((value) => {
+    const query = value.trim();
+    if (query === debouncedQuery) return;
+    submittedQueryRef.current = query;
+    updateParams({
+      q: query || null, search: null,
+      category: query || activeTab === "all" ? null : activeTab,
+      brand: query ? null : activeBrand,
+      line: null, detail: null, shape: null, thickness: null, type: null, spec: null
+    });
+  }, [activeTab, activeBrand, debouncedQuery, updateParams]);
+
+  useEffect(() => {
+    if (searchQuery.trim() === debouncedQuery) return;
+    const timer = setTimeout(() => submitSearch(searchQuery), 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedQuery, submitSearch]);
 
   const handleClearSearch = useCallback(() => {
     setSearchQuery("");
-    setDebouncedQuery("");
+    submitSearch("");
     setIsSearchFocused(false);
     setSelectedSuggestionIndex(-1);
-    updateParams({
-      q: null,
-      search: null,
-      line: null,
-      detail: null,
-      shape: null,
-      type: null,
-      spec: null
-    });
-  }, []);
+  }, [submitSearch]);
 
-  const handleKeywordClick = useCallback((kw) => {
-    setSearchQuery(kw);
-    setDebouncedQuery(kw);
+  const handleKeywordClick = useCallback((query) => {
+    setSearchQuery(query);
+    submitSearch(query);
     setIsSearchFocused(false);
-    updateParams({
-      q: kw,
-      search: null,
-      line: null,
-      detail: null,
-      shape: null,
-      type: null,
-      spec: null
-    });
-  }, []);
+    setSelectedSuggestionIndex(-1);
+  }, [submitSearch]);
 
   const handleSuggestionClick = useCallback((suggestion) => {
-    setSearchQuery(suggestion.query);
-    setDebouncedQuery(suggestion.query);
-    setIsSearchFocused(false);
-    setSelectedSuggestionIndex(-1);
-    const updates = {
-      q: suggestion.query,
-      search: null,
-      line: null,
-      detail: null,
-      shape: null,
-      type: null,
-      spec: null
-    };
-    if (SHOW_ADVANCED_FILTERS) {
-      if (suggestion.category && activeTab === "all") {
-        updates.category = suggestion.category;
-      }
-      if (suggestion.brand && activeBrand === "all") {
-        updates.brand = suggestion.brand;
-      }
-    }
-    updateParams(updates);
-  }, [activeTab, activeBrand]);
+    handleKeywordClick(suggestion.query);
+  }, [handleKeywordClick]);
 
   const handleSearchKeyDown = useCallback((e) => {
-    if (suggestions.length === 0) {
-      if (e.key === "Enter") {
-        updateParams({
-          q: searchQuery.trim() || null,
-          search: null,
-          line: null,
-          detail: null,
-          shape: null,
-          type: null,
-          spec: null
-        });
-        setIsSearchFocused(false);
-      }
-      return;
-    }
-
-    if (e.key === "ArrowDown") {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === "ArrowDown" && suggestions.length) {
       e.preventDefault();
       setSelectedSuggestionIndex(prev => (prev + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === "ArrowUp" && suggestions.length) {
       e.preventDefault();
-      setSelectedSuggestionIndex(prev => (prev - 1 + suggestions.length) % suggestions.length);
+      setSelectedSuggestionIndex(prev => prev < 0 ? suggestions.length - 1 : (prev - 1 + suggestions.length) % suggestions.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < suggestions.length) {
+      if (suggestions[selectedSuggestionIndex]) {
         handleSuggestionClick(suggestions[selectedSuggestionIndex]);
       } else {
-        updateParams({
-          q: searchQuery.trim() || null,
-          search: null,
-          line: null,
-          detail: null,
-          shape: null,
-          type: null,
-          spec: null
-        });
+        submitSearch(searchQuery);
         setIsSearchFocused(false);
       }
     } else if (e.key === "Escape") {
       setIsSearchFocused(false);
       setSelectedSuggestionIndex(-1);
     }
-  }, [suggestions, selectedSuggestionIndex, searchQuery, handleSuggestionClick]);
+  }, [suggestions, selectedSuggestionIndex, searchQuery, submitSearch, handleSuggestionClick]);
 
   // Pagination state (30 items per load)
   const PRODUCTS_PER_LOAD = 30;
@@ -392,7 +351,7 @@ export default function Materials() {
     if (HIDE_SUB_MATERIALS && (searchParams.get("category") === "부자재" || searchParams.get("category") === "부자재류")) {
       updateParams({ category: "데코타일", brand: "KCC" });
     }
-  }, [searchParams]);
+  }, [searchParams, updateParams]);
 
   // Redirect if line param contains MACOSX
   useEffect(() => {
@@ -417,56 +376,37 @@ export default function Materials() {
         }
       }
     }
-  }, [activeTab, searchParams]);
+  }, [activeTab, searchParams, updateParams]);
 
   // Fetch products from Supabase/cache on mount/filter/pagination change
   useEffect(() => {
     const requestId = ++fetchRequestIdRef.current;
     const controller = new AbortController();
 
-    const effectiveThickness = SHOW_ADVANCED_FILTERS ? activeThickness : "all";
+    const effectiveThickness = SHOW_ADVANCED_FILTERS || searching ? activeThickness : "all";
+    const scope = { category: activeTab, brand: activeBrand, thickness: effectiveThickness };
 
-    // Check synchronous memory cache first so cached brand/category switches never flash a skeleton
-    const syncCached = debouncedQuery
-      ? getCachedSearchMaterials(debouncedQuery, { category: "all", brand: "all", thickness: "all" })
-      : getCachedFilteredProducts({ category: activeTab, brand: activeBrand, thickness: effectiveThickness, page: 0, pageSize: 2000 });
+    const syncCached = searching
+      ? getCachedSearchMaterials(debouncedQuery, scope)
+      : getCachedFilteredProducts({ ...scope, page: 0, pageSize: 2000 });
 
     if (syncCached) {
       const items = Array.isArray(syncCached) ? syncCached : (syncCached.items || []);
       setMaterialsList(items);
-      setTotalCount(typeof syncCached.totalCount === 'number' ? syncCached.totalCount : items.length);
+      setTotalCount(syncCached.totalCount ?? items.length);
       setError(null);
       setLoading(false);
-      return () => {
-        controller.abort();
-      };
+      return () => controller.abort();
     }
-
-    // Watchdog timer to guarantee loading state never hangs indefinitely
-    const watchdog = setTimeout(() => {
-      if (requestId === fetchRequestIdRef.current) {
-        setLoading(false);
-      }
-    }, 6000);
 
     async function load() {
       setLoading(true);
       setError(null);
       
       try {
-        const res = debouncedQuery ? await searchMaterials(debouncedQuery, {
-          category: "all",
-          brand: "all",
-          thickness: "all",
-          signal: controller.signal
-        }) : await fetchFilteredProducts({
-          category: activeTab,
-          brand: activeBrand,
-          thickness: effectiveThickness,
-          page: 0,
-          pageSize: 2000,
-          signal: controller.signal
-        });
+        const res = searching
+          ? await searchMaterials(debouncedQuery, { ...scope, signal: controller.signal })
+          : await fetchFilteredProducts({ ...scope, page: 0, pageSize: 2000, signal: controller.signal });
 
         if (requestId === fetchRequestIdRef.current) {
           const items = Array.isArray(res) ? res : (res.items || []);
@@ -486,7 +426,6 @@ export default function Materials() {
           setError(err.message || "자재 정보를 불러오지 못했습니다.");
         }
       } finally {
-        clearTimeout(watchdog);
         if (requestId === fetchRequestIdRef.current) {
           setLoading(false);
         }
@@ -495,11 +434,8 @@ export default function Materials() {
 
     load();
 
-    return () => {
-      clearTimeout(watchdog);
-      controller.abort();
-    };
-  }, [activeTab, activeBrand, activeThickness, debouncedQuery]);
+    return () => controller.abort();
+  }, [activeTab, activeBrand, activeThickness, debouncedQuery, searching, retryCount]);
 
   // Load more handler
   const handleLoadMore = useCallback(() => {
@@ -518,22 +454,7 @@ export default function Materials() {
       const { materialType, displayLine } = getMaterialTypeAndLine(dummyItem);
       updateParams({ type: materialType, line: displayLine });
     }
-  }, [activeTab, activeLine]);
-
-  // Update query params helper
-  const updateParams = (updates) => {
-    setSearchParams(prev => {
-      const newParams = new URLSearchParams(prev);
-      Object.entries(updates).forEach(([key, val]) => {
-        if (val === null || (val === "all" && !(key === "line" && isKccDecotile))) {
-          newParams.delete(key);
-        } else {
-          newParams.set(key, val);
-        }
-      });
-      return newParams;
-    }, { replace: true });
-  };
+  }, [activeTab, activeLine, updateParams]);
 
   // Sync URL for KCC decotile default lineup (센스타일 트랜디 450각)
   useEffect(() => {
@@ -544,23 +465,11 @@ export default function Materials() {
         line: "trendy-450"
       });
     }
-  }, [searching, isKccDecotile, searchParams]);
+  }, [searching, isKccDecotile, searchParams, updateParams]);
 
   const handleCategoryChange = (category) => {
     if (searching) {
-      if (!SHOW_ADVANCED_FILTERS) {
-        setSearchQuery("");
-        setDebouncedQuery("");
-        setIsSearchFocused(false);
-        const defaultBrand = DEFAULT_BRAND_BY_CATEGORY[category] || "all";
-        updateParams({ category, brand: defaultBrand, q: null, search: null, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
-        return;
-      }
-      if (category === "all") {
-        updateParams({ category: "all", brand: "all", line: null, shape: null, thickness: null, spec: null, detail: null });
-      } else {
-        updateParams({ category, brand: "all", line: null, shape: null, thickness: null, spec: null, detail: null });
-      }
+      updateParams({ category, brand: "all", type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
       return;
     }
     // Switch category and reset brand to its default corresponding brand
@@ -575,13 +484,6 @@ export default function Materials() {
   const setActiveBrand = (brand) => {
     const targetBrand = brand === "LX하우시스" ? "LX" : brand;
     if (searching) {
-      if (!SHOW_ADVANCED_FILTERS) {
-        setSearchQuery("");
-        setDebouncedQuery("");
-        setIsSearchFocused(false);
-        updateParams({ brand: targetBrand, q: null, search: null, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
-        return;
-      }
       updateParams({ brand: targetBrand, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
       return;
     }
@@ -638,7 +540,7 @@ export default function Materials() {
         updateParams({ thickness: null });
       }
     }
-  }, [activeBrand, visibleThicknesses, activeThickness, activeTab]);
+  }, [activeBrand, visibleThicknesses, activeThickness, activeTab, updateParams]);
 
   // Visible material types (subcategories) for 마루 category
   const visibleMaterialTypes = useMemo(() => {
@@ -750,7 +652,7 @@ export default function Materials() {
         updateParams({ line: null });
       }
     }
-  }, [activeThickness, visibleLines, activeLine, activeTab]);
+  }, [activeThickness, visibleLines, activeLine, activeTab, updateParams]);
 
   // Calculate item counts for LX EconoPlus specs (600각 77종, 450각 16종, 우드 11종)
   const lxEconoSpecCounts = useMemo(() => {
@@ -952,15 +854,11 @@ export default function Materials() {
 
   // Filter items
   const filtered = useMemo(() => {
+    if (searching) return materialsList;
     if (!materialsList || materialsList.length === 0) return [];
     
     let result = materialsList.filter((m) => {
       if (!m || m.active === false || m.is_active === false) return false;
-
-      // When searching, match score must be > 0 (global search without category/brand restriction)
-      if (searching) {
-        return scoreProduct(m, debouncedQuery) > 0;
-      }
 
       // Category tab check (if activeTab is 'all', all categories pass)
       const tabOk = (activeTab === "all" || m.category === activeTab);
@@ -1086,28 +984,11 @@ export default function Materials() {
     });
 
     return result;
-  }, [materialsList, activeTab, activeBrand, isLxDecotile, activeLxEconoSpec, activeLxPrestigeSpec, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, activeMaterialType, activeLine, activeDongshinMajor, activeDongshinDetail, activeShape, activeThickness, visibleLines, searching, debouncedQuery]);
+  }, [materialsList, activeTab, activeBrand, isLxDecotile, activeLxEconoSpec, activeLxPrestigeSpec, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, activeMaterialType, activeLine, activeDongshinMajor, activeDongshinDetail, activeShape, activeThickness, searching]);
 
-  // Apply sorting pipeline on filtered products (Immutably using useMemo)
-  const sortedProducts = useMemo(() => {
-    if (searching && sortOption === "default") {
-      const parsed = parseSearchQuery(debouncedQuery);
-      const scoreMap = new Map();
-      for (const item of filtered) {
-        scoreMap.set(item, scoreProduct(item, debouncedQuery, parsed));
-      }
-      return [...filtered].sort((a, b) => {
-        const soldA = isProductSoldOut(a) ? 1 : 0;
-        const soldB = isProductSoldOut(b) ? 1 : 0;
-        if (soldA !== soldB) return soldA - soldB;
-
-        const scoreDiff = (scoreMap.get(b) || 0) - (scoreMap.get(a) || 0);
-        if (scoreDiff !== 0) return scoreDiff;
-        return compareProductRecommendationPriority(a, b, activeTab);
-      });
-    }
-    return sortProducts(filtered, sortOption, activeTab);
-  }, [filtered, sortOption, searching, debouncedQuery, activeTab]);
+  const sortedProducts = useMemo(() => (
+    searching && sortOption === "default" ? filtered : sortProducts(filtered, sortOption, activeTab)
+  ), [filtered, sortOption, searching, activeTab]);
 
   const isFilteredSearch = useMemo(() => {
     if (!SHOW_ADVANCED_FILTERS) return searching;
@@ -1127,41 +1008,9 @@ export default function Materials() {
     return visibleCount < sortedProducts.length;
   }, [visibleCount, sortedProducts.length]);
 
-  // Retry handler for user-initiated retry action
-  const handleRetry = useCallback(() => {
-    const requestId = ++fetchRequestIdRef.current;
-    setError(null);
-    setLoading(true);
-
-    (debouncedQuery ? searchMaterials(debouncedQuery, { category: "all", brand: "all", thickness: "all" }) : fetchFilteredProducts({
-      category: activeTab,
-      brand: activeBrand,
-      thickness: SHOW_ADVANCED_FILTERS ? activeThickness : "all",
-      page: 0,
-      pageSize: 2000
-    }))
-      .then(res => {
-        if (requestId === fetchRequestIdRef.current) {
-          const items = Array.isArray(res) ? res : (res.items || []);
-          setMaterialsList(items);
-          if (res && typeof res.totalCount === 'number') {
-            setTotalCount(res.totalCount);
-          }
-        }
-      })
-      .catch(err => {
-        if (err.name === 'AbortError' || err.message === 'aborted') return;
-        if (requestId === fetchRequestIdRef.current) {
-          const isTimeout = err.name === 'TimeoutError' || err.message === 'REQUEST_TIMEOUT';
-          setError(isTimeout ? "네트워크 응답 시간이 초과되었습니다. [다시 시도]를 눌러주세요." : (err.message || "자재 정보를 불러오지 못했습니다."));
-        }
-      })
-      .finally(() => {
-        if (requestId === fetchRequestIdRef.current) {
-          setLoading(false);
-        }
-      });
-  }, [activeTab, activeBrand, activeThickness, debouncedQuery]);
+  const handleRetry = useCallback(() => setRetryCount(count => count + 1), []);
+  const visibleCategories = searching ? ["all", ...CATEGORIES] : CATEGORIES;
+  const scopedSearch = searching && (activeTab !== "all" || activeBrand !== "all" || activeThickness !== "all");
 
   const seoTitle = searching ? `“${debouncedQuery}” 자재 검색 | 동경바닥재` : activeTab
     ? `${activeTab}${activeBrand !== 'all' ? ` (${activeBrand})` : ''} 자재조회 | 동경바닥재`
@@ -1198,7 +1047,7 @@ export default function Materials() {
         <aside className="materials-showcase-sidebar" aria-label="자재 카테고리">
           <div className="materials-sidebar-heading">자재 카테고리</div>
           <nav className="materials-sidebar-nav">
-            {CATEGORIES.map((category) => (
+            {visibleCategories.map((category) => (
               <button
                 type="button"
                 key={category}
@@ -1230,14 +1079,12 @@ export default function Materials() {
                 <input
                   type="text"
                   className="materials-search-input"
+                  aria-label="자재 검색"
                   placeholder="상품코드, 이름, 색상, 패턴으로 검색해 보세요"
                   value={searchQuery}
                   onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setSearchQuery(nextVal);
-                    if (!nextVal.trim() && (searchParams.get("q") || searchParams.get("search"))) {
-                      updateParams({ q: null, search: null });
-                    }
+                    setSearchQuery(e.target.value);
+                    setSelectedSuggestionIndex(-1);
                   }}
                   onFocus={() => setIsSearchFocused(true)}
                   onKeyDown={handleSearchKeyDown}
@@ -1420,13 +1267,13 @@ export default function Materials() {
               <div className="materials-filter-row">
                 <span className="filter-label">카테고리</span>
                 <div className="filter-options">
-                  {CATEGORIES.map((category) => (
+                  {visibleCategories.map((category) => (
                     <button
                       key={category}
                       className={`filter-tab ${activeTab === category ? "active" : ""}`}
                       onClick={() => handleCategoryChange(category)}
                     >
-                      {category}
+                      {category === "all" ? "전체 자재" : category}
                     </button>
                   ))}
                 </div>
@@ -1508,13 +1355,15 @@ export default function Materials() {
                     <>
                       <span className="search-query-highlight">“{debouncedQuery}”</span> 검색 중입니다...
                     </>
+                  ) : error ? (
+                    "검색 결과를 불러오지 못했습니다."
                   ) : (
                     <>
                       <span className="search-query-highlight">“{debouncedQuery}”</span> 검색 결과: 총 <strong>{displayTotalCount}</strong>개 상품
                     </>
                   )}
                 </div>
-                {SHOW_ADVANCED_FILTERS && (activeTab !== "all" || activeBrand !== "all" || activeThickness !== "all") && (
+                {scopedSearch && (
                   <div className="search-active-filter-tags">
                     {activeTab !== "all" && (
                       <span className="search-filter-tag">
@@ -1536,26 +1385,6 @@ export default function Materials() {
                     )}
                   </div>
                 )}
-              </div>
-            )}
-
-            {/* Filter Conflict Notice (임시 숨김: 간소화 모드에서는 전체 상품 검색 적용) */}
-            {SHOW_ADVANCED_FILTERS && searching && sortedProducts.length === 0 && (activeTab !== "all" || activeBrand !== "all" || activeThickness !== "all") && (
-              <div className="search-filter-conflict-notice">
-                <div className="conflict-icon">🔍</div>
-                <div className="conflict-message">현재 선택한 필터에서 검색 결과가 없습니다.</div>
-                <div className="conflict-subtext">
-                  선택하신 조건({activeTab !== 'all' ? `카테고리: ${activeTab} ` : ''}{activeBrand !== 'all' ? `브랜드: ${activeBrand}` : ''})에서는 “{debouncedQuery}” 검색 결과가 없습니다.
-                </div>
-                <button 
-                  type="button" 
-                  className="conflict-search-all-btn"
-                  onClick={() => {
-                    updateParams({ category: "all", brand: "all", thickness: null, type: null, line: null, detail: null, shape: null, spec: null });
-                  }}
-                >
-                  전체 자재에서 검색
-                </button>
               </div>
             )}
 
@@ -1858,8 +1687,8 @@ export default function Materials() {
                         ? "선택한 브랜드와 두께에 해당하는 상품이 없습니다."
                         : "선택하신 분류 및 브랜드의 자재가 준비 중입니다."
                   }
-                  actionLabel={debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
-                  onAction={debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
+                  actionLabel={scopedSearch ? "전체 자재에서 검색" : debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
+                  onAction={scopedSearch ? searchAllMaterials : debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
                 />
               )}
             </div>
@@ -1873,7 +1702,7 @@ export default function Materials() {
       <MobileFilterSheet
         isOpen={isFilterSheetOpen}
         onClose={() => setIsFilterSheetOpen(false)}
-        categories={CATEGORIES}
+        categories={visibleCategories}
         activeTab={activeTab}
         onCategoryChange={handleCategoryChange}
         visibleBrands={visibleBrands}

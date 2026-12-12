@@ -1,15 +1,11 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Search, Loader2, Plus, Check } from 'lucide-react';
 import { useEstimateCart } from '../../contexts/EstimateCartContext';
 import { getComputedBrand } from '../../utils/brandUtils';
-import { searchProductsServer, fetchBrands } from '../../utils/supabaseFetcher';
+import { searchProductsServer } from '../../utils/supabaseFetcher';
 import { getProductImageCandidates } from '../../utils/productImageResolver';
-import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from '../../config/categoryConfig';
 import { ProductImage } from '../../components/ui';
 import './MaterialSearchModal.css';
-
-// Client-side memory cache for search terms and filters
-const localSearchCache = new Map();
 
 const POPULAR_KEYWORDS = [
   '베이지', '콘크리트', '밝은 우드', '그레이 600각', '따뜻한 분위기', '카페트바닥재', '디아망', '센스타일'
@@ -32,16 +28,11 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedBrand, setSelectedBrand] = useState('전체');
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  
-  const abortControllerRef = useRef(null);
-  const latestRequestIdRef = useRef(0);
-
-  // Pre-load brands on mount
-  useEffect(() => {
-    fetchBrands().catch(console.error);
-  }, []);
+  const [completedSearch, setCompletedSearch] = useState(null);
+  const trimmed = debouncedQuery.trim();
+  const searchKey = JSON.stringify([trimmed, selectedCategory, selectedBrand]);
+  const loading = trimmed !== query.trim() || completedSearch?.key !== searchKey;
+  const results = loading ? [] : completedSearch.items;
 
   // Debounce the input query (250ms)
   useEffect(() => {
@@ -63,53 +54,23 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
     return BRANDS_BY_CATEGORY[selectedCategory] || ['전체'];
   }, [selectedCategory]);
 
-  // Execute search / browse
   useEffect(() => {
-    const trimmed = debouncedQuery.trim();
-    const cacheKey = `${trimmed.toLowerCase()}|${selectedCategory}|${selectedBrand}`;
-
-    if (localSearchCache.has(cacheKey)) {
-      setResults(localSearchCache.get(cacheKey));
-      setLoading(false);
-      return;
-    }
-
-    const currentRequestId = ++latestRequestIdRef.current;
-
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
     const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    setLoading(true);
-
-    const searchOptions = {
-      category: selectedCategory === '전체' ? null : selectedCategory,
-      brand: selectedBrand === '전체' ? null : selectedBrand,
-      limit: 60
-    };
+    const searchOptions = { category: selectedCategory, brand: selectedBrand, limit: 60 };
 
     searchProductsServer(trimmed, controller.signal, searchOptions)
-      .then((data) => {
-        if (controller.signal.aborted || currentRequestId !== latestRequestIdRef.current) return;
-        
-        const finalData = HIDE_SUB_MATERIALS ? (data || []).filter(item => !isSubMaterialCategory(item)) : (data || []);
-        localSearchCache.set(cacheKey, finalData);
-        setResults(finalData);
-        setLoading(false);
+      .then(items => {
+        if (!controller.signal.aborted) setCompletedSearch({ key: searchKey, items });
       })
-      .catch((err) => {
-        if (controller.signal.aborted || currentRequestId !== latestRequestIdRef.current || err.name === 'AbortError' || err.message === 'aborted') return;
-        console.error('[Search Modal Error]:', err);
-        setLoading(false);
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          console.error('[Search Modal Error]:', error);
+          setCompletedSearch({ key: searchKey, items: [] });
+        }
       });
 
-    return () => {
-      controller.abort();
-    };
-  }, [debouncedQuery, selectedCategory, selectedBrand]);
+    return () => controller.abort();
+  }, [trimmed, selectedCategory, selectedBrand, searchKey]);
 
   const handleAdd = (item) => {
     const existing = cartItems.find(i => String(i.id) === String(item.id));

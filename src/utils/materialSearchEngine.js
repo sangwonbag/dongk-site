@@ -56,7 +56,7 @@ export const BRAND_DICTIONARY = {
   한솔홈데코: {
     canonical: "한솔홈데코",
     displayName: "한솔홈데코",
-    aliases: ["한솔", "한솔홈데코", "hansol", "sb마루", "sb스톤", "울트라강", "sb강"],
+    aliases: ["한솔", "한솔홈데코", "한솔마루", "hansol"],
     categories: ["마루"]
   },
   개나리: {
@@ -112,6 +112,12 @@ export const BRAND_DICTIONARY = {
     displayName: "재영",
     aliases: ["재영", "jaeyoung"],
     categories: ["데코타일"]
+  },
+  어반: {
+    canonical: "어반",
+    displayName: "어반",
+    aliases: ["어반", "urban"],
+    categories: ["카페트타일"]
   },
   스완: {
     canonical: "스완",
@@ -216,7 +222,7 @@ export const PATTERN_TAXONOMY = {
   },
   '스톤/대리석': {
     canonical: '스톤/대리석',
-    keywords: ['스톤', '돌', '석재', '대리석', '마블', '비앙코', '슬레이트', '트래버틴', '화강암', '쿼츠', '화산석', '그라니트', '그래니트', 'stone', 'marble']
+    keywords: ['스톤', '돌', '석재', '대리석', '마블', '슬레이트', '트래버틴', '화강암', '쿼츠', '화산석', '그라니트', '그래니트', 'stone', 'marble']
   },
   테라조: {
     canonical: '테라조',
@@ -295,7 +301,7 @@ export function normalizeSearchText(text = "") {
   return String(text || "")
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[\s\-_.,/·/()\[\]]+/g, "")
+    .replace(/[\s\-_.,/·()[\]]+/g, "")
     .trim();
 }
 
@@ -311,8 +317,8 @@ export function tokenizeQuery(query = "") {
   return String(query || "")
     .normalize("NFKC")
     .toLowerCase()
-    .split(/[\s,·/+/]+/)
-    .map(t => t.trim())
+    .split(/[\s,·/+]+/)
+    .map(t => t.replace(/^[("'[]+|[)"'\]]+$/g, "").trim())
     .filter(Boolean);
 }
 
@@ -432,490 +438,307 @@ export const LINEUP_DATABASE = [
   }
 ];
 
-// 10. AI형 자연어 복합 검색 쿼리 파서 (Natural Language Intent Parser)
+// Search terms represent required conditions. Aliases for catalogue names stay separate
+// from the broader color and pattern taxonomies used for browsing.
+const namedPatterns = [
+  ["비앙코", "비안코", "bianco"],
+  ["라임오크", "라임 오크", "lime oak"]
+];
+
+const categoryAliases = {
+  데코타일: ["데코타일", "데코 타일", "데코", "LVT", "바닥타일", "타일바닥재", "타일"],
+  장판: ["장판", "모노륨", "륨", "시트바닥재", "륨바닥재"],
+  마루: ["마루"],
+  벽지: ["벽지", "도배지"],
+  카페트타일: ["카페트타일", "카페트 타일", "카페트", "카펫", "카펫타일", "타일카페트", "카페트바닥재"],
+  러버타일: ["러버타일", "고무타일", "헬스장타일"],
+  디럭스타일: ["디럭스타일", "디럭스 타일"],
+  부자재: ["부자재", "부자재류"]
+};
+
+const brandByAlias = new Map();
+const intentByAlias = new Map();
+function registerIntent(type, value, aliases, details = {}) {
+  const term = { type, value, aliases, ...details };
+  for (const alias of aliases) {
+    const key = normalizeSearchText(alias);
+    if (!intentByAlias.has(key)) intentByAlias.set(key, term);
+  }
+}
+
+for (const brand of Object.values(BRAND_DICTIONARY)) {
+  const aliases = [...new Set([brand.canonical, brand.displayName, ...brand.aliases])];
+  registerIntent("brand", brand.canonical, aliases);
+  for (const alias of aliases) brandByAlias.set(normalizeSearchText(alias), brand.canonical);
+}
+registerIntent("category", "카페트타일", ["카페트타일", "카펫타일", "타일카페트"], { tileOnly: true });
+for (const [category, aliases] of Object.entries(categoryAliases)) {
+  registerIntent("category", category, aliases);
+}
+for (const [name, category, aliases] of [
+  ["강마루", "마루", ["강마루"]],
+  ["원목마루", "마루", ["원목마루", "천연마루"]],
+  ["강화마루", "마루", ["강화마루"]],
+  ["실크벽지", "벽지", ["실크", "실크벽지"]],
+  ["합지벽지", "벽지", ["합지", "합지벽지"]],
+  ["방염벽지", "벽지", ["방염", "방염벽지"]],
+  ["롤카페트", "카페트타일", ["롤카페트", "롤카펫"]]
+]) {
+  registerIntent("subtype", name, aliases, { category });
+}
+for (const item of LINEUP_DATABASE) {
+  registerIntent("lineup", item.lineup, item.aliases, { lineup: item });
+}
+for (const aliases of namedPatterns) {
+  registerIntent("named", aliases[0], aliases);
+}
+
+const broadPatternAliases = {
+  콘크리트: ["콘크리트", "시멘트", "노출콘크리트", "concrete", "cement"],
+  "스톤/대리석": ["스톤", "돌", "석재", "대리석", "마블", "stone", "marble"],
+  테라조: ["테라조", "테라조타일", "terrazzo"],
+  우드: ["우드", "나뭇결", "원목", "나무", "wood"],
+  헤링본: ["헤링본", "herringbone"],
+  패브릭: ["패브릭", "직물", "fabric"],
+  "솔리드/무지": ["솔리드", "단색", "무지", "solid"],
+  빈티지: ["빈티지", "러스틱", "vintage", "rustic"]
+};
+for (const [color, family] of Object.entries(COLOR_TAXONOMY)) {
+  const aliases = [...family.exact, `${color}색`];
+  if (color === "라임") aliases.push(...family.related);
+  registerIntent("color", color, aliases, { candidates: [...family.exact, ...family.related] });
+}
+for (const [pattern, aliases] of Object.entries(broadPatternAliases)) {
+  registerIntent("pattern", pattern, aliases);
+}
+for (const [finish, { keywords }] of Object.entries(FINISH_TAXONOMY)) {
+  registerIntent("finish", finish, keywords);
+}
+for (const [space, aliases] of Object.entries(SPACE_TAXONOMY)) {
+  registerIntent("space", space, aliases);
+}
+for (const [style, aliases] of Object.entries(STYLE_TAXONOMY)) {
+  registerIntent("style", style, aliases);
+}
+const fillerWords = new Set([
+  "자재", "바닥재", "제품", "상품", "추천", "추천해줘", "추천해주세요",
+  "알려줘", "찾아줘", "검색", "검색해줘", "느낌", "느낌의", "톤", "패턴", "질감", "타입", "으로", "하고", "및", "의"
+]);
+
+export function getSearchBrandAliases(brand) {
+  const canonical = brandByAlias.get(normalizeSearchText(brand));
+  const info = BRAND_DICTIONARY[canonical];
+  return info ? [...new Set([canonical, info.displayName, ...info.aliases])] : [brand];
+}
+
+export function matchesSearchBrand(brand, expected) {
+  const actual = normalizeSearchText(brand);
+  const target = normalizeSearchText(expected);
+  return actual === target || (brandByAlias.has(target) && brandByAlias.get(actual) === brandByAlias.get(target));
+}
+
+function parseSize(text) {
+  if (/^600(?:각|[x×]600(?:mm)?)$/i.test(text)) return "600각";
+  if (/^(?:450|457(?:\.2)?)(?:각|[x×](?:450|457(?:\.2)?)(?:mm)?)$/i.test(text)) return "450각";
+  return null;
+}
+
+function parseThickness(text, allowBare = false) {
+  const number = text.match(allowBare ? /^\s*(\d+\.\d+)\s*$/ : /^\s*(\d+(?:\.\d+)?)\s*(?:t|mm|㎜)\s*$/i)?.[1];
+  return number ? Number(number) : null;
+}
+
+function isCodeToken(text) {
+  return /^[a-z0-9][a-z0-9_.-]*$/i.test(text) && /\d/.test(text) && normalizeProductCode(text).length >= 2;
+}
+
 export function parseSearchQuery(query) {
-  const raw = String(query || "").trim();
+  const raw = String(query ?? "").normalize("NFKC").trim();
   const norm = normalizeSearchText(raw);
-  const codeNorm = normalizeProductCode(raw);
   const tokens = tokenizeQuery(raw);
+  const terms = [];
+  const bareThicknessAllowed = tokens.some(token => intentByAlias.get(token)?.value === "장판");
 
-  let explicitBrand = null;
-  let explicitCategory = null;
-  let detectedBrand = null;
-  let detectedCategory = null;
-  let detectedLineup = null;
-  let detectedSpec = null;
-  let detectedThickness = null;
-
-  // A. 브랜드 감지
-  for (const [key, brandInfo] of Object.entries(BRAND_DICTIONARY)) {
-    for (const alias of brandInfo.aliases) {
-      const aliasNorm = normalizeSearchText(alias);
-      if (tokens.some(t => normalizeSearchText(t) === aliasNorm) || norm === aliasNorm || norm.startsWith(aliasNorm)) {
-        explicitBrand = brandInfo.canonical;
-        detectedBrand = brandInfo.canonical;
+  for (let start = 0; start < tokens.length;) {
+    let term;
+    let end = Math.min(start + 5, tokens.length);
+    for (; end > start; end--) {
+      const phrase = tokens.slice(start, end).join(" ");
+      const compact = phrase.replace(/\s/g, "");
+      const size = parseSize(compact);
+      const thickness = parseThickness(compact) ?? (bareThicknessAllowed ? parseThickness(compact, true) : null);
+      term = intentByAlias.get(normalizeSearchText(phrase));
+      if (term) break;
+      if (size) {
+        term = { type: "size", value: size };
+        break;
+      }
+      if (thickness) {
+        term = { type: "thickness", value: thickness };
         break;
       }
     }
-    if (explicitBrand) break;
-  }
-
-  // B. 카테고리 감지
-  const categoryKeywords = {
-    "데코타일": ["데코타일", "데코 타일", "데코", "lvt", "바닥타일", "타일바닥재", "타일"],
-    "장판": ["장판", "모노륨", "륨", "시트바닥재", "륨바닥재"],
-    "마루": ["마루", "강마루", "원목마루", "천연마루", "강화마루"],
-    "벽지": ["벽지", "실크벽지", "합지벽지", "방염벽지", "도배지"],
-    "카페트타일": ["카페트타일", "카페트 타일", "카페트", "카펫", "카펫타일", "타일카페트"],
-    "러버타일": ["러버타일", "고무타일", "헬스장타일"]
-  };
-
-  for (const [cat, aliases] of Object.entries(categoryKeywords)) {
-    for (const a of aliases) {
-      const aNorm = normalizeSearchText(a);
-      if (tokens.some(t => normalizeSearchText(t) === aNorm) || norm.includes(aNorm)) {
-        explicitCategory = cat;
-        detectedCategory = cat;
-        break;
+    if (!term) {
+      end = start + 1;
+      const token = tokens[start];
+      if (/^\d+(?:[\s_-]+\d+)*$/.test(raw) && isCodeToken(raw.replace(/\s/g, ""))) {
+        term = { type: "code", value: normalizeProductCode(raw) };
+        end = tokens.length;
+      } else if (/^[a-z]{1,5}$/i.test(token) && /^\d{2,}[a-z]?$/i.test(tokens[end] || "")) {
+        term = { type: "code", value: normalizeProductCode(token + tokens[end]) };
+        end++;
+      } else if (isCodeToken(token)) {
+        term = { type: "code", value: normalizeProductCode(token) };
+      } else if (!fillerWords.has(token) && /[\p{L}\p{N}]/u.test(token)) {
+        term = { type: "text", value: normalizeSearchText(token), aliases: [token] };
       }
     }
-    if (explicitCategory) break;
-  }
-
-  // C. 라인업 감지
-  for (const item of LINEUP_DATABASE) {
-    for (const alias of item.aliases) {
-      const aNorm = normalizeSearchText(alias);
-      if (norm.includes(aNorm) || tokens.some(t => normalizeSearchText(t) === aNorm)) {
-        detectedLineup = item;
-        if (!detectedBrand) detectedBrand = item.brand;
-        if (!detectedCategory) detectedCategory = item.category;
-        break;
-      }
+    if (term && !terms.some(existing => existing.type === term.type && existing.value === term.value)) {
+      terms.push(term);
     }
-    if (detectedLineup) break;
+    start = end;
   }
 
-  // D. 색상 감지 (대표 색상 vs 연관 색상 + 라임/라임오크 구분)
-  let detectedColorFamily = null;
-  let detectedColorDetail = null;
-  let isExactColor = false;
-
-  // 특수 케이스: '라임오크' vs 순수 '라임'
-  const isLimeOak = /라임\s*오크|라임오크/.test(raw);
-  const isLime = /라임|라임그린|연두/.test(raw);
-
-  if (isLime && !isLimeOak) {
-    detectedColorFamily = '라임';
-    detectedColorDetail = '라임';
-    isExactColor = true;
-  } else if (isLimeOak) {
-    detectedColorFamily = '우드';
-    detectedColorDetail = '라임오크';
-    isExactColor = true;
-  } else {
-    for (const [famName, conf] of Object.entries(COLOR_TAXONOMY)) {
-      // 1. 정확 일치 검사
-      for (const ex of conf.exact) {
-        if (tokens.some(t => normalizeSearchText(t) === normalizeSearchText(ex)) || norm.includes(normalizeSearchText(ex))) {
-          detectedColorFamily = famName;
-          detectedColorDetail = ex;
-          isExactColor = true;
-          break;
-        }
-      }
-      if (detectedColorFamily) break;
-
-      // 2. 연관 세부 색상 검사
-      for (const rel of conf.related) {
-        if (tokens.some(t => normalizeSearchText(t) === normalizeSearchText(rel)) || norm.includes(normalizeSearchText(rel))) {
-          detectedColorFamily = famName;
-          detectedColorDetail = rel;
-          isExactColor = false;
-          break;
-        }
-      }
-      if (detectedColorFamily) break;
-    }
-  }
-
-  // E. 패턴 및 질감 감지
-  let detectedPattern = null;
-  let detectedPatternKeyword = null;
-
-  for (const [patName, conf] of Object.entries(PATTERN_TAXONOMY)) {
-    for (const kw of conf.keywords) {
-      const kwNorm = normalizeSearchText(kw);
-      if (tokens.some(t => normalizeSearchText(t) === kwNorm) || norm.includes(kwNorm)) {
-        detectedPattern = conf.canonical;
-        detectedPatternKeyword = kw;
-        break;
-      }
-    }
-    if (detectedPattern) break;
-  }
-
-  // F. 표면 마감 감지
-  let detectedFinish = null;
-  for (const [finName, conf] of Object.entries(FINISH_TAXONOMY)) {
-    for (const kw of conf.keywords) {
-      if (norm.includes(normalizeSearchText(kw))) {
-        detectedFinish = conf.canonical;
-        break;
-      }
-    }
-    if (detectedFinish) break;
-  }
-
-  // G. 공간 및 용도 감지
-  let detectedSpace = null;
-  for (const [spName, keywords] of Object.entries(SPACE_TAXONOMY)) {
-    for (const kw of keywords) {
-      if (norm.includes(normalizeSearchText(kw)) || tokens.some(t => normalizeSearchText(t) === normalizeSearchText(kw))) {
-        detectedSpace = spName;
-        break;
-      }
-    }
-    if (detectedSpace) break;
-  }
-
-  // H. 분위기 및 스타일 감지
-  let detectedStyle = null;
-  for (const [stName, keywords] of Object.entries(STYLE_TAXONOMY)) {
-    for (const kw of keywords) {
-      if (norm.includes(normalizeSearchText(kw))) {
-        detectedStyle = stName;
-        break;
-      }
-    }
-    if (detectedStyle) break;
-  }
-
-  // I. 규격 (600각, 450각)
-  if (/600각|600\s*[x×]\s*600/i.test(raw)) {
-    detectedSpec = "600각";
-  } else if (/450각|457\.?2?각|450\s*[x×]\s*450/i.test(raw)) {
-    detectedSpec = "450각";
-  }
-
-  // J. 두께 (1.8T ~ 5.0T)
-  const thickStrict = raw.match(/(?:^|\s)(1\.8|2\.0|2\.2|2\.7|3\.0|3\.2|4\.5|5\.0|1\.8|2|3|4\.5|5)\s*(?:T|t|mm|㎜)(?:\s|$)/i);
-  if (thickStrict) {
-    detectedThickness = parseFloat(thickStrict[1]).toFixed(1) + 'T';
-  } else if (detectedCategory === '장판') {
-    const jangpanThick = raw.match(/(?:^|\s)(1\.8|2\.0|2\.2|2\.7|3\.0|3\.2|4\.5|5\.0)(?:\s|$)/);
-    if (jangpanThick) {
-      detectedThickness = parseFloat(jangpanThick[1]).toFixed(1) + 'T';
-    }
-  }
-
-  // K. 상품코드 쿼리 판별
-  const isPureCode = /^[A-Z0-9\-_./]+$/i.test(raw.trim()) && /[0-9]/.test(codeNorm) && codeNorm.length >= 2;
-  const isCodeQuery = isPureCode || (tokens.some(t => /^[A-Z0-9\-_]{2,}$/i.test(t) && /[0-9]/.test(t)));
-
+  const detectedLineup = terms.find(term => term.type === "lineup")?.lineup;
+  const detectedCategory = terms.find(term => term.type === "category")?.value
+    ?? terms.find(term => term.category)?.category ?? detectedLineup?.category;
   return {
-    raw,
-    norm,
-    codeNorm,
-    tokens,
-    explicitBrand,
-    explicitCategory,
-    detectedBrand,
-    detectedCategory,
+    raw, norm, tokens, terms,
+    codeNorm: normalizeProductCode(raw),
+    isCodeQuery: terms.some(term => term.type === "code"),
     detectedLineup,
-    detectedColorFamily,
-    detectedColorDetail,
-    isExactColor,
-    detectedPattern,
-    detectedPatternKeyword,
-    detectedFinish,
-    detectedSpace,
-    detectedStyle,
-    detectedSpec,
-    detectedThickness,
-    isCodeQuery
+    detectedCategory,
+    detectedBrand: terms.find(term => term.type === "brand")?.value ?? detectedLineup?.brand,
+    detectedThickness: terms.find(term => term.type === "thickness")?.value?.toFixed(1).concat("T")
   };
 }
 
-// 11. 관련도(Relevance) AI형 랭킹 점수 계산 엔진
-export function scoreProduct(product, query, parsedInfo = null) {
-  if (!product || !query) return 0;
-  const p = parsedInfo || parseSearchQuery(query);
-  const qNorm = p.norm;
-  const qCode = p.codeNorm;
+function scoreCode(code, query) {
+  if (!code) return 0;
+  if (code === query) return 15000;
+  if (code.endsWith(query)) return 11500;
+  if (code.startsWith(query)) return 10000;
+  if (code.includes(query)) return 7000;
+  return 0;
+}
 
-  if (!qNorm) return 0;
+export function matchesSearchThickness(product, thickness) {
+  const target = typeof thickness === "number" ? thickness : parseThickness(String(thickness));
+  const values = [product.thickness, product.specs?.thickness].filter(value => value != null && value !== "");
+  if (values.length) {
+    return values.some(value => parseThickness(String(value)) === target
+      || (/^\d+(?:\.\d+)?$/.test(String(value).trim()) && Number(value) === target));
+  }
+  return target != null && [product.name, product.line, product.description, ...(product.keywords || [])]
+    .some(value => [...String(value || "").matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*(?:t|mm|㎜)(?![a-z0-9])/gi)]
+      .some(match => Number(match[1]) === target));
+}
+
+function matchesSearchSize(product, metadata, size) {
+  const sizes = [product.size_text, product.specs?.size, product.size].filter(Boolean);
+  const dimensions = sizes.length ? sizes : [product.shape, product.spec_type, metadata?.spec_tag];
+  return dimensions.some(value => {
+    const compact = String(value || "").normalize("NFKC").toLowerCase().replace(/\s/g, "");
+    if (parseSize(compact) === size) return true;
+    const sides = compact.match(/(?<![\d.])(\d+(?:\.\d+)?)(?:mm)?[x×](\d+(?:\.\d+)?)/);
+    return sides && (size === "600각"
+      ? sides[1] === "600" && sides[2] === "600"
+      : [sides[1], sides[2]].every(side => ["450", "457", "457.2"].includes(side)));
+  });
+}
+
+export function scoreProduct(product, query, parsed = parseSearchQuery(query)) {
+  if (!product || !parsed.terms.length) return 0;
+
+  const code = normalizeProductCode(product.code || product.product_code);
+  const brand = product.brand || product.brand_name || "";
+  const category = product.category || product.category_name || "";
+  const codeMetadata = metadataByCode.get(code);
+  const meta = product.searchMetadata || metadataById.get(String(product.id).toLowerCase())
+    || (codeMetadata?.category === category && matchesSearchBrand(brand, codeMetadata.brand) ? codeMetadata : null);
+
+  const names = [
+    product.name, product.product_name, product.productName, product.displayTitle, meta?.product_name,
+    product.pattern_name, product.pattern, product.color_name
+  ].filter(Boolean).map(normalizeSearchText);
+  const lines = [product.line, product.series, product.collection, product.type, product.subCategory, meta?.line]
+    .filter(Boolean).map(normalizeSearchText);
+  const identifiers = [...names, ...lines, normalizeSearchText(product.slug || product.id)];
+  const description = normalizeSearchText(product.description);
+  const tagged = [...names, description, ...(product.keywords || []).map(normalizeSearchText)];
+  const contains = (fields, aliases) => aliases.some(alias => {
+    const key = normalizeSearchText(alias);
+    return fields.some(field => field.includes(key));
+  });
 
   let score = 0;
-
-  const codeRaw = String(product.code || product.product_code || "").trim();
-  const pCode = normalizeProductCode(codeRaw);
-  const pCodeDigits = pCode.replace(/\D/g, "");
-  const qCodeDigits = qCode.replace(/\D/g, "");
-
-  // 메타데이터 취득 ($O(1)$)
-  const meta = product.searchMetadata || metadataByCode.get(pCode) || metadataById.get(String(product.id).toLowerCase()) || null;
-
-  const pName = normalizeSearchText(product.name || product.product_name || product.productName || (meta && meta.product_name) || "");
-  const pDisplayTitle = normalizeSearchText(product.displayTitle || "");
-  const pBrand = normalizeSearchText(product.brand || product.brand_name || (meta && meta.brand) || "");
-  const pLine = normalizeSearchText(product.line || product.series || product.collection || product.description || (meta && meta.line) || "");
-  const pCategory = product.category || product.category_name || (meta && meta.category) || "";
-
-  // 1. 상품코드 일치 (최우선 순위: 15,000점)
-  let codeMatched = false;
-  if (pCode && qCode) {
-    if (pCode === qCode) {
-      score += 15000;
-      codeMatched = true;
-    } else if (pCode.startsWith(qCode)) {
-      score += 10000;
-      codeMatched = true;
-    } else if (pCode.endsWith(qCode)) {
-      const afterHyphen = codeRaw.includes('-') ? codeRaw.split('-').pop() : '';
-      if (!codeRaw.includes('-') || normalizeProductCode(afterHyphen).endsWith(qCode) || normalizeProductCode(afterHyphen) === qCode) {
-        score += 8500;
-        codeMatched = true;
+  for (const term of parsed.terms) {
+    const { type, value, aliases, lineup } = term;
+    let points = 0;
+    if (type === "code") {
+      points = scoreCode(code, value);
+    } else if (type === "brand") {
+      if (matchesSearchBrand(brand, value)) points = 2000;
+    } else if (type === "category" || type === "subtype") {
+      const rollCarpet = term.tileOnly && contains(identifiers, ["롤카페트", "롤카펫", "rollcarpet"]);
+      if (category === (term.category || value) && !rollCarpet
+        && (!term.category || contains([...identifiers, description], aliases))) {
+        points = 1500;
       }
-    } else if (pCode.includes(qCode)) {
-      const parts = codeRaw.toUpperCase().split(/[-_/\s]+/);
-      const isPartMatch = parts.some(part => {
-        const normPart = normalizeProductCode(part);
-        return normPart.includes(qCode) || normPart.endsWith(qCode);
-      });
-      if (isPartMatch || !codeRaw.includes('-')) {
-        score += 7000;
-        codeMatched = true;
+    } else if (type === "lineup") {
+      if (category === lineup.category && matchesSearchBrand(brand, lineup.brand)) {
+        const label = lineup.dbKeywords.filter(keyword => !/^[a-z0-9]+$/i.test(keyword) || keyword.length > 3);
+        if (contains([...identifiers, description], [...aliases, ...label]) || lineup.dbKeywords.some(keyword => (
+          /^[a-z0-9]+$/i.test(keyword) && code.startsWith(keyword.toUpperCase())
+        ))) points = 5500;
       }
-    } else if (qCodeDigits.length >= 3 && pCodeDigits === qCodeDigits) {
-      score += 9000;
-      codeMatched = true;
-    } else if (qCodeDigits.length >= 3 && pCodeDigits.includes(qCodeDigits)) {
-      const parts = codeRaw.toUpperCase().split(/[-_/\s]+/);
-      const isPartDigitMatch = parts.some(part => {
-        const normDigits = normalizeProductCode(part).replace(/\D/g, "");
-        return normDigits.length >= 3 && normDigits.includes(qCodeDigits);
-      });
-      if (isPartDigitMatch || !codeRaw.includes('-')) {
-        score += 6500;
-        codeMatched = true;
+    } else if (type === "size") {
+      if (matchesSearchSize(product, meta, value)) points = 2000;
+    } else if (type === "thickness") {
+      if (matchesSearchThickness(product, value)) points = 2500;
+    } else if (type === "color") {
+      const limeOak = value === "라임" && contains(identifiers, namedPatterns[1]);
+      if (!limeOak) {
+        if (product.searchMetadata?.color_family === value || contains(names, aliases)) {
+          points = 3500;
+        } else if (contains(tagged, term.candidates) || (value === "우드" && meta?.pattern_type === "우드")) {
+          points = 1800;
+        }
       }
-    }
-  }
-
-  // 토큰 단위 상품코드 매칭 (예: "6202", "TS 5541")
-  for (const token of p.tokens) {
-    const tCode = normalizeProductCode(token);
-    const tDigits = tCode.replace(/\D/g, "");
-    if (tDigits.length >= 3 && pCode) {
-      if (pCode === tCode) {
-        score += 8000;
-        codeMatched = true;
-      } else if (pCode.endsWith(tCode) || (pCodeDigits && pCodeDigits === tDigits)) {
-        score += 7000;
-        codeMatched = true;
-      } else if (pCode.includes(tCode) || (pCodeDigits && pCodeDigits.includes(tDigits))) {
-        score += 5000;
-        codeMatched = true;
+    } else if (type === "pattern") {
+      if (product.searchMetadata?.pattern_type === value || contains(tagged, aliases)
+        || (value === "패브릭" && category === "카페트타일")) points = 3000;
+    } else if (type === "finish") {
+      if (product.searchMetadata?.finish === value || contains(tagged, aliases)
+        || (value === "무광" && product.hasTrueMatte)) points = 1600;
+    } else if (type === "space") {
+      if (meta?.space_tags?.includes(value) || meta?.usage_tags?.includes(value) || contains([...names, description], aliases)) {
+        points = 2000;
       }
+    } else if (type === "style") {
+      if (meta?.style_tags?.includes(value) || contains([...names, description], aliases)) points = 1800;
+    } else if (contains(identifiers, aliases)) {
+      points = contains(names, aliases) ? 4000 : 2000;
     }
+    if (!points) return 0;
+    score += points;
   }
 
-  // 2. 상품명 일치 (12,000점)
-  let nameMatched = false;
-  if (pName || pDisplayTitle) {
-    if (pName === qNorm || pDisplayTitle === qNorm) {
-      score += 12000;
-      nameMatched = true;
-    } else if (pName.startsWith(qNorm) || pDisplayTitle.startsWith(qNorm)) {
-      score += 6000;
-      nameMatched = true;
-    } else if (pName.includes(qNorm) || pDisplayTitle.includes(qNorm)) {
-      score += 4000;
-      nameMatched = true;
-    }
-  }
-
-  // 3. 라인업 일치 (5,500점)
-  let matchesLineup = false;
-  if (p.detectedLineup) {
-    const targetLine = normalizeSearchText(p.detectedLineup.lineup);
-    const targetKeywords = p.detectedLineup.dbKeywords.map(normalizeSearchText);
-
-    if (pLine.includes(targetLine) || targetKeywords.some(k => pLine.includes(k) || pName.includes(k) || pCode.includes(k))) {
-      matchesLineup = true;
-      score += 5500;
-      if (pBrand === normalizeSearchText(p.detectedLineup.brand) || pBrand.includes(normalizeSearchText(p.detectedLineup.brand))) {
-        score += 2000;
-      }
-    }
-  }
-
-  // 4. 브랜드 일치 (2,000점)
-  let brandMatched = false;
-  if (p.detectedBrand) {
-    const bInfo = BRAND_DICTIONARY[p.detectedBrand];
-    if (bInfo) {
-      const canonicalNorm = normalizeSearchText(bInfo.canonical);
-      const isAliasMatch = bInfo.aliases.map(normalizeSearchText).includes(pBrand);
-      if (pBrand === canonicalNorm || isAliasMatch) {
-        brandMatched = true;
-        score += 2000;
-      }
-    }
-  }
-
-  // 5. 카테고리 일치 (1,000점)
-  let categoryMatched = false;
-  if (p.detectedCategory) {
-    if (pCategory === p.detectedCategory) {
-      categoryMatched = true;
-      score += 1500;
-    } else if (p.detectedCategory === "데코타일" && pCategory.includes("타일")) {
-      categoryMatched = true;
-      score += 800;
-    }
-  }
-
-  // 6. AI 색상 일치 (요구사항 2-A: 대표 색상 최우선, 연관 색상 차순위)
-  let colorMatched = false;
-  if (p.detectedColorFamily && meta) {
-    const pFam = meta.color_family;
-    const pDet = meta.color_detail;
-
-    if (pFam === p.detectedColorFamily) {
-      colorMatched = true;
-      if (p.isExactColor && (pDet === p.detectedColorDetail || pFam === p.detectedColorDetail)) {
-        score += 3500; // 대표 색상 정확 일치
-      } else {
-        score += 2200; // 연관 색상 일치
-      }
-    } else if (meta.search_keywords?.includes(p.detectedColorFamily) || (product.keywords && product.keywords.includes(p.detectedColorFamily))) {
-      colorMatched = true;
-      score += 1500;
-    }
-  }
-
-  // 7. AI 패턴/질감 일치 (요구사항 2-B)
-  let patternMatched = false;
-  if (p.detectedPattern && meta) {
-    if (meta.pattern_type === p.detectedPattern || meta.pattern_type?.includes(p.detectedPattern)) {
-      patternMatched = true;
-      score += 3000;
-    } else if (meta.texture && p.detectedPatternKeyword && meta.texture.includes(p.detectedPatternKeyword)) {
-      patternMatched = true;
-      score += 2000;
-    } else if (meta.search_keywords?.includes(p.detectedPattern)) {
-      patternMatched = true;
-      score += 1500;
-    }
-  }
-
-  // 8. AI 표면 마감 일치
-  let finishMatched = false;
-  if (p.detectedFinish && meta) {
-    if (meta.finish === p.detectedFinish) {
-      finishMatched = true;
-      score += 1500;
-    }
-  }
-
-  // 9. AI 공간/용도 일치 (요구사항 2-C)
-  let spaceMatched = false;
-  if (p.detectedSpace && meta) {
-    if (meta.space_tags?.includes(p.detectedSpace)) {
-      spaceMatched = true;
-      score += 2000;
-    } else if (meta.usage_tags?.includes(p.detectedSpace)) {
-      spaceMatched = true;
-      score += 1500;
-    }
-  }
-
-  // 10. AI 분위기/스타일 일치 (요구사항 2-C)
-  let styleMatched = false;
-  if (p.detectedStyle && meta) {
-    if (meta.style_tags?.includes(p.detectedStyle)) {
-      styleMatched = true;
-      score += 1800;
-    }
-  }
-
-  // 11. 규격 (600각, 450각) 및 두께 일치
-  let specMatched = false;
-  if (p.detectedSpec) {
-    const pSpec = normalizeSearchText(product.size_text || product.specs?.size || product.shape || meta?.spec_tag || "");
-    if (p.detectedSpec === "450각" && (pSpec.includes("450") || pSpec.includes("457"))) {
-      specMatched = true;
-      score += 2000;
-    } else if (p.detectedSpec === "600각" && pSpec.includes("600")) {
-      specMatched = true;
-      score += 2000;
-    }
-  }
-
-  let thicknessMatched = false;
-  if (p.detectedThickness) {
-    const pThick = (product.thickness || "").replace(/[^0-9.]/g, "");
-    const qThick = p.detectedThickness.replace(/[^0-9.]/g, "");
-    const specThick = String(product.specs?.thickness || "").replace(/[^0-9.]/g, "");
-    const descThick = (product.description || "").replace(/[^0-9.]/g, "");
-    const kwThick = (product.keywords || []).some(k => k.replace(/[^0-9.]/g, "") === qThick || k.toUpperCase() === p.detectedThickness.toUpperCase());
-    if ((pThick && pThick === qThick) || (specThick && specThick === qThick) || (descThick && descThick.includes(qThick)) || kwThick) {
-      score += 2500;
-      thicknessMatched = true;
-    }
-  }
-
-  // 12. 복합 조건 일치 가산점 (Cross-Domain Multi-Intent Bonus, 요구사항 3)
-  const conditionCount = [colorMatched, patternMatched, spaceMatched, styleMatched, categoryMatched, specMatched, finishMatched, thicknessMatched].filter(Boolean).length;
-  if (conditionCount >= 3) {
-    score += 5000; // 3개 이상 복합 조건 충족 시 최우선 가산
-  } else if (conditionCount === 2) {
-    score += 2500; // 2개 복합 조건 충족 시 가산
-  }
-
-  // 13. 토큰 단위 매칭 보너스
-  const searchableWords = `${pBrand} ${pCategory} ${pLine} ${pName} ${codeRaw} ${product.description || ''} ${meta?.search_keywords?.join(' ') || ''}`
-    .toLowerCase()
-    .split(/[\s\-_()[\]/·,]+/)
-    .filter(Boolean);
-  const searchableText = searchableWords.join(' ');
-
-  let matchedTokenCount = 0;
-  for (const token of p.tokens) {
-    const tNorm = normalizeSearchText(token);
-    if (!tNorm || tNorm.length < 2) continue;
-
-    if (searchableText.includes(tNorm) || searchableWords.includes(tNorm)) {
-      matchedTokenCount++;
-      score += 400;
-    }
-  }
-
-  if (p.tokens.length >= 2 && matchedTokenCount === p.tokens.length) {
-    score += 2000; // 모든 단어 포함 보너스
-  }
-
-  // 14. 무관한 상품 필터링 (최소 기준 미달 시 배제)
-  if (p.detectedLineup && !matchesLineup && !nameMatched && !codeMatched) {
-    return 0;
-  }
-  const hasAnyHit = codeMatched || nameMatched || matchesLineup || colorMatched || patternMatched || spaceMatched || styleMatched || brandMatched || categoryMatched || thicknessMatched || matchedTokenCount > 0;
-  if (!hasAnyHit) {
-    return 0;
-  }
-
+  if (names.includes(parsed.norm)) return score + 8000;
+  if (contains(names, [parsed.norm])) return score + 2500;
   return score;
 }
 
 // 12. 실시간 자동완성 및 추천 검색어 생성기
-export function generateAutocompleteSuggestions(query, options = {}) {
+export function generateAutocompleteSuggestions(query) {
   const text = String(query || "").trim();
   if (!text) return [];
 
   const parsed = parseSearchQuery(text);
   const qNorm = parsed.norm;
+  if (!qNorm || parsed.terms.some(term => term.type === "named")
+    || (parsed.terms.every(term => term.type === "text")
+      && namedPatterns.some(aliases => aliases.some(alias => normalizeSearchText(alias).startsWith(qNorm))))) return [];
   const suggestions = [];
   const seenTitles = new Set();
 
@@ -928,7 +751,7 @@ export function generateAutocompleteSuggestions(query, options = {}) {
   };
 
   // 1. 색상 + 질감 추천
-  for (const [colorName, conf] of Object.entries(COLOR_TAXONOMY)) {
+  for (const conf of Object.values(COLOR_TAXONOMY)) {
     if (conf.canonical.includes(qNorm) || conf.exact.some(e => e.includes(qNorm))) {
       addSuggestion({
         type: "color",
@@ -948,7 +771,7 @@ export function generateAutocompleteSuggestions(query, options = {}) {
   }
 
   // 2. 질감 / 패턴 추천
-  for (const [patName, conf] of Object.entries(PATTERN_TAXONOMY)) {
+  for (const conf of Object.values(PATTERN_TAXONOMY)) {
     if (conf.canonical.includes(qNorm) || conf.keywords.some(k => k.includes(qNorm))) {
       addSuggestion({
         type: "pattern",
@@ -994,8 +817,8 @@ export function generateAutocompleteSuggestions(query, options = {}) {
   }
 
   // 5. 상품 번호/코드 쿼리 추천
-  if (parsed.isCodeQuery && parsed.codeNorm.length >= 2) {
-    if (parsed.codeNorm.startsWith("6202")) {
+  if (parsed.terms.length === 1 && parsed.terms[0].type === "code") {
+    if (parsed.codeNorm === "6202") {
       addSuggestion({
         type: "product",
         badge: "제품번호",
@@ -1004,7 +827,7 @@ export function generateAutocompleteSuggestions(query, options = {}) {
         query: "6202",
         code: "6202"
       });
-    } else if (parsed.codeNorm.startsWith("30082")) {
+    } else if (["30082", "30082P"].includes(parsed.codeNorm)) {
       addSuggestion({
         type: "product",
         badge: "제품번호",

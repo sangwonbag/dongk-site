@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { X, RotateCcw, Check } from "lucide-react";
 import { formatShapeOrPattern, getLineupThickness } from "../../utils/brandUtils";
 import { DONGSHIN_MAJOR_CATEGORIES } from "../../utils/dongshinUtils";
@@ -79,7 +79,7 @@ export default function MobileFilterSheet({
                   className={`sheet-chip ${activeTab === cat ? "active" : ""}`}
                   onClick={() => onCategoryChange(cat)}
                 >
-                  {cat}
+                  {cat === "all" ? "전체 자재" : cat}
                 </button>
               ))}
             </div>
