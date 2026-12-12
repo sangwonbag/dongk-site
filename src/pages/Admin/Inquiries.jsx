@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, ShieldCheck, KeyRound, X } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { filterInquiries, findInquiry, itemLabel, readInquiry, statuses } from '../../utils/inquiryInbox';
+import { PasswordForm } from './OperatorPassword';
 import InquiryWorkspace from './InquiryWorkspace';
 import './Inquiries.css';
 
@@ -190,11 +191,30 @@ function InquiryPanel({ row, onClose, onUpdate }) {
 }
 
 export default function Inquiries() {
-  const { client, checking, error, verify } = useInquiryAccess();
+  const { client, checking, error, verify, disconnect } = useInquiryAccess();
+  const [changed, setChanged] = useState(false);
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [client]);
-  if (client) return <VerifiedInbox />;
+  if (client && editing) return <MainLayout>
+    <div className="inbox-page">
+      <section className="op-card op-edit">
+        <KeyRound size={30} />
+        <h2>통합관리 비밀번호 변경</h2>
+        <p>변경 후 견적문의 관리에서 새 비밀번호로 다시 인증해 주세요.</p>
+        <PasswordForm operator={client} onCancel={() => setEditing(false)} onComplete={() => {
+          setChanged(true);
+          setEditing(false);
+          disconnect();
+        }} />
+      </section>
+    </div>
+  </MainLayout>;
+  if (client) return <VerifiedInbox onEdit={() => {
+    setEditing(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }} />;
   return <MainLayout>
     <div className="inbox-page inbox-gate">
       <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
@@ -203,23 +223,27 @@ export default function Inquiries() {
         if (checking) return;
         const form = event.currentTarget;
         const fields = new FormData(form);
+        setChanged(false);
+        setEditing(false);
         verify({ email: fields.get('email').trim(), password: fields.get('password') });
         form.elements.password.value = '';
       }}>
         <ShieldCheck size={30} aria-hidden="true" />
         <h1>견적문의 관리</h1>
+        {changed && <p role="status">비밀번호를 변경했습니다. 새 비밀번호로 인증해 주세요.</p>}
         <p>고객 정보 보호를 위해 통합관리 관리자 계정으로 인증해 주세요. 인증하면 이 탭에서 문의와 견적서를 함께 확인할 수 있습니다.</p>
         <label>이메일<input type="email" name="email" autoComplete="username" required disabled={checking} /></label>
         <label>비밀번호<input type="password" name="password" autoComplete="current-password" required disabled={checking} /></label>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="inbox-btn primary" disabled={checking}>{checking ? '인증 확인 중…' : '관리자 인증'}</button>
+        <Link className="inbox-forgot" to="/operator/password">비밀번호 재설정</Link>
       </form>
     </div>
   </MainLayout>;
 }
 
 // Unmounting the entire inbox on sign-out clears rows, the open request and printable data.
-function VerifiedInbox() {
+function VerifiedInbox({ onEdit }) {
   const { client, disconnect, verify } = useInquiryAccess();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState([]);
@@ -287,7 +311,10 @@ function VerifiedInbox() {
     <div className="inbox-page">
       <div className="inbox-flex">
         <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
-        <button type="button" className="inbox-release" onClick={disconnect}><ShieldCheck size={16} /> 인증 해제</button>
+        <div className="op-actions">
+          <button type="button" className="inbox-release" onClick={onEdit}><KeyRound size={16} /> 비밀번호 변경</button>
+          <button type="button" className="inbox-release" onClick={disconnect}><ShieldCheck size={16} /> 인증 해제</button>
+        </div>
       </div>
       <div className="inbox-flex inbox-title">
         <h1>견적문의 관리 <span>{inbox.length}건</span></h1>

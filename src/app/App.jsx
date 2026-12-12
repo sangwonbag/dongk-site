@@ -32,6 +32,7 @@ const RefundPolicy = React.lazy(() => import("../pages/RefundPolicy/RefundPolicy
 const CookiePolicy = React.lazy(() => import("../pages/CookiePolicy/CookiePolicy"));
 
 // Admin & back-office pages: Standard React.lazy without custom wrappers/retry/timeout logic
+const OperatorPassword = React.lazy(() => import("../pages/Admin/OperatorPassword"));
 const Inquiries = React.lazy(() => import("../pages/Admin/Inquiries"));
 const AdminDashboard = React.lazy(() => import("../pages/Admin/Dashboard/AdminDashboard"));
 const AdminPromptAssistant = React.lazy(() => import("../pages/AdminPromptAssistant/AdminPromptAssistant"));
@@ -129,6 +130,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/login-callback" element={<LoginCallback />} />
             <Route path="/auth/callback" element={<LoginCallback />} />
+            <Route path="/operator/password" element={<OperatorPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/account/update-password" element={<ResetPassword />} />
             <Route path="/signup" element={<Signup />} />
