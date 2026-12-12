@@ -17,6 +17,7 @@ const JOB = {
   id: '6f9a1bd0-821e-4d26-bb00-4c807c162a5d',
   source_id: '123',
   kind: 'inquiry',
+  attempts: 1,
   lease_token: 'first-lease',
   payload: {
     id: 123,
@@ -151,7 +152,7 @@ test('authorized worker uses persisted queue data and fixed administrator recipi
     }
   });
   assert.equal(result.statusCode, 200);
-  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 1, retrying: 0 });
+  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 1, retrying: 0, failed: 0, unconfirmed: 0 });
   const claimed = network.calls.find(call => call.url.includes('/claim_admin_email_notifications'));
   assert.deepEqual(claimed.body, { p_secret: ENV.EMAIL_WEBHOOK_SECRET, p_limit: 2 });
   const mail = network.calls.find(call => call.url === 'https://api.resend.com/emails');
@@ -194,7 +195,8 @@ test('unsupported HTTP methods never claim jobs or contact a provider', async ()
 test('provider rejection records a retryable error with the current lease', async () => {
   const network = mockNetwork({ provider: () => response({ error: 'unavailable' }, 503) });
   const result = await invoke(network);
-  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 0, retrying: 1 });
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 0, retrying: 1, failed: 0, unconfirmed: 0 });
   const completed = network.calls.find(call => call.url.includes('/complete_admin_email_notification'));
   assert.equal(completed.body.p_id, JOB.id);
   assert.equal(completed.body.p_lease_token, JOB.lease_token);
@@ -202,10 +204,22 @@ test('provider rejection records a retryable error with the current lease', asyn
   assert.equal(completed.body.p_error, 'email_gateway_http_503');
 });
 
+test('provider rejection on the last attempt counts as a terminal failure', async () => {
+  const network = mockNetwork({
+    jobs: [{ ...JOB, attempts: 8 }],
+    provider: () => response({ error: 'unavailable' }, 503),
+    complete: call => response({ ok: true, id: call.body.p_id, status: 'failed' })
+  });
+  const result = await invoke(network);
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 0, retrying: 0, failed: 1, unconfirmed: 0 });
+});
+
 test('accepted email with failed acknowledgement remains recoverable and reuses its idempotency key', async () => {
   const first = mockNetwork({ complete: () => response({ error: 'database unavailable' }, 503) });
   const firstResult = await invoke(first);
-  assert.deepEqual(firstResult.body, { success: true, claimed: 1, sent: 0, retrying: 1 });
+  assert.equal(firstResult.statusCode, 502);
+  assert.deepEqual(firstResult.body, { success: false, claimed: 1, sent: 0, retrying: 0, failed: 0, unconfirmed: 1 });
   const firstCompletion = first.calls.find(call => call.url.includes('/complete_admin_email_notification'));
   assert.equal(firstCompletion.body.p_provider_message_id, 'provider-message-test');
   assert.equal(firstCompletion.body.p_error, null);
@@ -226,5 +240,21 @@ test('a stale lease acknowledgement object must not count a message as sent', as
     complete: () => response({ ok: false, reason: 'lease_not_current' })
   });
   const result = await invoke(network);
-  assert.deepEqual(result.body, { success: true, claimed: 1, sent: 0, retrying: 1 });
+  assert.equal(result.statusCode, 502);
+  assert.deepEqual(result.body, { success: false, claimed: 1, sent: 0, retrying: 0, failed: 0, unconfirmed: 1 });
+});
+
+test('a lost acknowledgement during a batch does not prevent the next job from completing', async () => {
+  const second = { ...JOB, id: '3d2dab78-def9-48fa-bd90-1effe8d1a9fa', lease_token: 'other-lease' };
+  const network = mockNetwork({
+    jobs: [JOB, second],
+    provider: call => call.headers['Idempotency-Key'].endsWith(JOB.id)
+      ? response({ error: 'unavailable' }, 503) : response({ id: 'second-provider-message' }),
+    complete: call => call.body.p_id === JOB.id
+      ? response({ error: 'database unavailable' }, 503)
+      : response({ ok: true, id: second.id, status: 'sent' })
+  });
+  const result = await invoke(network);
+  assert.equal(result.statusCode, 502);
+  assert.deepEqual(result.body, { success: false, claimed: 2, sent: 1, retrying: 0, failed: 0, unconfirmed: 1 });
 });
