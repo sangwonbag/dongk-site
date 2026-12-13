@@ -1,3 +1,4 @@
+import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -30,14 +31,9 @@ async function run() {
     { url: '/samplebooks', priority: '0.9', changefreq: 'weekly' },
     { url: '/cases', priority: '0.8', changefreq: 'weekly' },
     { url: '/guide', priority: '0.9', changefreq: 'daily' },
-    { url: '/guide/flooring-types', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/vinyl-vs-decotile', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/flooring-price', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/apartment-flooring', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/commercial-flooring', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/pet-flooring', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/vinyl-thickness', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide/decotile-quantity', priority: '0.8', changefreq: 'weekly' },
+    ...Object.keys(GUIDE_ARTICLES).map(slug => ({
+      url: `/guide/${slug}`, priority: '0.8', changefreq: 'weekly'
+    })),
     { url: '/estimate', priority: '0.8', changefreq: 'monthly' },
     { url: '/privacy-policy', priority: '0.5', changefreq: 'yearly' },
     { url: '/terms-of-service', priority: '0.5', changefreq: 'yearly' },

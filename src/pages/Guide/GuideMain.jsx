@@ -1,3 +1,4 @@
+import { buyingGuides } from "../../data/buyingGuides";
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
@@ -13,6 +14,7 @@ import "./Guide.css";
 
 export default function GuideMain() {
   const [activeTab, setActiveTab] = useState("all");
+  const buying = buyingGuides.filter(g => activeTab === "all" || activeTab === g.categoryGroup);
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
 
   const toggleFaq = (idx) => {
@@ -77,6 +79,21 @@ export default function GuideMain() {
           반면, 신발을 신고 이동하거나 가구 긁힘이 빈번한 상가, 매장, 사무실에는 표면 강도가 높고 낱개 보수가 쉬운 <b>3.0mm 데코타일</b>이 최선의 선택입니다.
         </div>
       </div>
+
+      {buying.length > 0 && (
+        <section className="guide-section">
+          <h2 className="guide-section-title">자재 선택과 주문 전 실측</h2>
+          <div className="guide-card-grid">
+            {buying.map(g => (
+              <div key={g.slug} className="guide-card">
+                <h3 className="guide-card-title">{g.title}</h3>
+                <p className="guide-card-tagline">{g.aiSummary}</p>
+                <Link className="guide-card-link" to={`/guide/${g.slug}`}>{g.relatedCategory} 가이드 보기 <ArrowRight size={16} /></Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Section 1: 바닥재 종류 알아보기 */}
       {(activeTab === "all" || activeTab === "types" || activeTab === "price" || activeTab === "thickness") && (

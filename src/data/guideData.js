@@ -1,3 +1,4 @@
+import { buyingGuides } from "./buyingGuides.js";
 /**
  * 동경바닥재 - 바닥재 가이드 (Flooring Guide) 데이터베이스
  * SEO/GEO(AI 검색대응), FAQ, 상품 카테고리 연동 및 가격/수량 계산 로직을 위한 구조화 데이터
@@ -178,6 +179,7 @@ export const ALL_GUIDE_FAQS = [
 ];
 
 export const GUIDE_ARTICLES = {
+  ...Object.fromEntries(buyingGuides.map(article => [article.slug, article])),
   "flooring-types": {
     slug: "flooring-types",
     categoryGroup: "types",

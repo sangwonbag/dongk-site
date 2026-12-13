@@ -260,6 +260,11 @@ export default function GuideDetail() {
         ))}
 
       {/* Calculator Widget */}
+      {article.links && (
+        <nav aria-label="관련 자재와 가이드" style={{display: "flex", flexWrap: "wrap", gap: "16px", marginBottom: "32px"}}>
+          {article.links.map(([label, to]) => <Link key={to} className="guide-card-link" to={to}>{label} <ArrowRight size={16} /></Link>)}
+        </nav>
+      )}
       {article.calculatorType && (
         <section className="guide-calc-widget">
           <h2 className="guide-calc-header">
