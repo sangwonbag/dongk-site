@@ -385,3 +385,23 @@
         font-size: 13.5px;
     }
 }
+.samplebooks-count { scroll-margin-top: 120px; }
+.sb-pagination {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 32px auto;
+}
+.sb-pagination button {
+  min-width: 40px;
+  min-height: 42px;
+  padding: 0 10px;
+  background: white;
+  color: #24364a;
+  border: 1px solid #d6dee6;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sb-pagination button[aria-current="page"] { background: #183652; color: white; }
+.sb-pagination button:disabled { opacity: .45; cursor: default; }

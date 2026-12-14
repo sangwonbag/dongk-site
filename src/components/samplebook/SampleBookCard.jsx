@@ -50,7 +50,6 @@ const SampleBookCard = ({ book, onClick }) => {
                 </div>
 
                 <div className="sb-badges">
-                    {book.isRecommended && <div className="sb-badge-rec">추천</div>}
                     {book.isNew && <div className="sb-badge-new">NEW</div>}
                 </div>
             </div>
@@ -58,6 +57,12 @@ const SampleBookCard = ({ book, onClick }) => {
                 <div className="sb-brand-tag">{brandName}</div>
                 <div className="sb-card-title">{book.title}</div>
                 <div className="sb-card-desc">{book.description}</div>
+                {book.pdfPages && book.pages?.length > 0 && (
+                    <a className="sb-original-pdf" href={book.pdf} target="_blank" rel="noopener noreferrer"
+                       onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                        원본 PDF 보기 ({book.pdfPages}쪽) ↗
+                    </a>
+                )}
                 <div className="sb-card-footer">
                     <span className={`sb-open-btn ${target.status}`}>
                         {target.buttonText}

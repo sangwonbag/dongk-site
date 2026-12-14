@@ -3,7 +3,6 @@ import { useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { sampleBooks } from "../../data/samplebooks.db";
 import { supabase } from "../../lib/supabaseClient";
-import { BRANDS_BY_CATEGORY } from "../../data/categoryMap";
 import { getComputedBrand } from "../../utils/brandUtils";
 import { getSampleBookTarget, openCatalogWindow } from "../../utils/samplebookResolver";
 import SampleBookViewer from "../../components/samplebook/SampleBookViewer";
@@ -20,7 +19,7 @@ function useQuery() {
 
 /** ✅ 상단 탭: 카테고리 (자재 페이지와 동일하게 구성) */
 const CATEGORY_TABS = [
-  { id: "recommended", label: "추천 자재" },
+  { id: "all", label: "전체" },
   { id: "데코타일", label: "데코타일" },
   { id: "장판", label: "장판" },
   { id: "마루", label: "마루" },
@@ -28,10 +27,23 @@ const CATEGORY_TABS = [
   { id: "카페트타일", label: "카페트타일" },
 ];
 
+const PAGE_SIZE = 30;
+const firstBrands = ["KCC", "동신", "유성", "LX"];
+function brandRank(name) {
+  const index = firstBrands.findIndex(b => name?.startsWith(b));
+  return index < 0 ? firstBrands.length : index;
+}
+function categoryRank(category) {
+  const index = CATEGORY_TABS.findIndex(tab => tab.id === category);
+  return index < 0 ? CATEGORY_TABS.length : index;
+}
+
 export default function SampleBooks() {
   const query = useQuery();
 
-  const [activeTab, setActiveTab] = useState("recommended");
+  const [activeTab, setActiveTab] = useState("all");
+  const [page, setPage] = useState(1);
+  const resultsRef = React.useRef(null);
   const [selectedBrand, setSelectedBrand] = useState("all");
   const [selectedMaterialType, setSelectedMaterialType] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -106,12 +118,14 @@ export default function SampleBooks() {
 
   /** ✅ 해당 카테고리에 속한 브랜드 목록 (카테고리별 차등 순서 적용) */
   const brands = useMemo(() => {
-    if (activeTab === "recommended") {
-      return sortBrandsByPriority(["all", "KCC", "동신"]);
+    const names = allSampleBooks.filter(b => activeTab === "all" || b.category === activeTab)
+      .map(b => b.brand).filter(Boolean);
+    const sorted = sortBrandsByPriority([...new Set(names)], activeTab);
+    if (activeTab === "all" || activeTab === "데코타일") {
+      sorted.sort((a, b) => brandRank(a) - brandRank(b));
     }
-    let categoryBrands = [...(BRANDS_BY_CATEGORY[activeTab] || [])];
-    return sortBrandsByPriority(["all", ...categoryBrands], activeTab);
-  }, [activeTab]);
+    return ["all", ...sorted];
+  }, [activeTab, allSampleBooks]);
 
   /** ✅ 최종 필터링: 카테고리 + 브랜드 + 재질 + 스마트 다중 토큰 검색 */
   const filtered = useMemo(() => {
@@ -143,119 +157,35 @@ export default function SampleBooks() {
     };
 
     return allSampleBooks.filter(sb => {
-      let sbComputedBrand = getComputedBrand(sb);
-
-      // KCC 러버타일 샘플북 비노출 처리
-      if ((sb.brand === 'KCC' || sbComputedBrand === 'KCC' || (sb.title && sb.title.includes('KCC'))) && ((sb.title && sb.title.includes('러버')) || (sb.description && sb.description.includes('러버')) || sb.category === '러버타일')) {
-        return false;
-      }
-
-      // 이건마루는 강마루 및 천연마루 샘플북만 노출
-      if (sb.brand === '이건' || sbComputedBrand === '이건' || (sb.title && sb.title.includes('이건'))) {
-        const isGangOrCheon = (sb.title && (sb.title.includes('강마루') || sb.title.includes('천연마루'))) ||
-                              (sb.description && (sb.description.includes('강마루') || sb.description.includes('천연마루')));
-        if (!isGangOrCheon) {
-          return false;
-        }
-      }
-
-      // 구정마루는 강마루 및 천연마루 샘플북만 노출 (원목마루 제외)
-      if (sb.brand === '구정' || sbComputedBrand === '구정' || (sb.title && sb.title.includes('구정'))) {
-        const isWonmok = (sb.title && sb.title.includes('원목')) || (sb.description && sb.description.includes('원목'));
-        const isGangOrCheon = (sb.title && (sb.title.includes('강마루') || sb.title.includes('천연마루') || sb.title.includes('마뷸러스') || sb.title.includes('모던강') || sb.title.includes('구정강') || sb.title.includes('블론테') || sb.title.includes('텍스쳐') || sb.title.includes('프레스티지') || sb.title.includes('브러쉬'))) ||
-                              (sb.description && (sb.description.includes('강마루') || sb.description.includes('천연마루') || sb.description.includes('온돌마루')));
-        if (isWonmok || !isGangOrCheon) {
-          return false;
-        }
-      }
-
-      // 1. 검색어 매칭 검사
-      const searchOk = matchesSearch(sb);
-      if (!searchOk) return false;
-
-      // 2. 카테고리 필터 검사
-      let categoryOk = false;
-      if (activeTab === "recommended") {
-        categoryOk = Boolean(sb.isRecommended);
-      } else {
-        if (queryTerm) {
-          // 특정 탭에서 검색 시 해당 탭 내 결과가 있으면 탭 우선, 없으면 전 카테고리 결과 지원
-          const hasMatchesInActiveTab = allSampleBooks.some(item => 
-            item.category === activeTab && matchesSearch(item)
-          );
-          categoryOk = hasMatchesInActiveTab ? sb.category === activeTab : true;
-        } else {
-          categoryOk = sb.category === activeTab;
-        }
-      }
-
-      // 3. 브랜드 필터 검사
-      let brandOk = false;
-      if (selectedBrand === "all") {
-        brandOk = true;
-      } else {
-        const brandMatches = (
-          sbComputedBrand === selectedBrand ||
-          sb.brand === selectedBrand ||
-          ((selectedBrand === "LX" || selectedBrand === "LX하우시스") && (sb.brand === "LX" || sb.brand === "LX하우시스" || sbComputedBrand.startsWith("LX"))) ||
-          (selectedBrand === "KCC" && (sb.brand === "KCC" || sbComputedBrand.startsWith("KCC"))) ||
-          (selectedBrand === "동신" && (sb.brand === "동신" || sbComputedBrand.startsWith("동신"))) ||
-          (selectedBrand === "현대" && (sb.brand === "현대" || sbComputedBrand.startsWith("현대")))
-        );
-
-        if (activeTab === "recommended") {
-          brandOk = brandMatches;
-        } else if (queryTerm) {
-          // 검색어가 있는 경우 선택된 브랜드 내 일치 항목 유무 확인
-          const hasMatchesInBrand = allSampleBooks.some(item => 
-            (getComputedBrand(item) === selectedBrand || item.brand === selectedBrand) && matchesSearch(item)
-          );
-          brandOk = hasMatchesInBrand ? brandMatches : true;
-        } else {
-          brandOk = brandMatches;
-        }
-      }
-
-      // 4. 벽지 재질 필터 검사
-      let materialOk = false;
-      if (activeTab === "벽지" && !queryTerm) {
-        if (selectedMaterialType === "all") {
-          materialOk = true;
-        } else {
-          materialOk = sb.materialType === selectedMaterialType;
-        }
-      } else {
-        materialOk = true;
-      }
-
-      return categoryOk && brandOk && materialOk;
+      if (activeTab !== "all" && sb.category !== activeTab) return false;
+      if (selectedBrand !== "all" && sb.brand !== selectedBrand) return false;
+      if (activeTab === "벽지" && selectedMaterialType !== "all" && sb.materialType !== selectedMaterialType) return false;
+      return matchesSearch(sb);
     });
   }, [allSampleBooks, activeTab, selectedBrand, selectedMaterialType, searchQuery]);
 
-  /** ✅ 최종 정렬: 카테고리별 우선순위 반영 (데코타일: KCC 트랜디->프로->센스레이 / 장판: LX->KCC->현대) */
-  const sortedSampleBooks = useMemo(() => {
-    const list = [...filtered];
-    const queryTerm = searchQuery.trim().toLowerCase();
+  const sortedSampleBooks = useMemo(() => [...filtered].sort((a, b) => {
+    const byCategory = categoryRank(a.category) - categoryRank(b.category);
+    if (byCategory) return byCategory;
+    if (a.category === "데코타일") {
+      const byBrand = brandRank(a.brand) - brandRank(b.brand);
+      if (byBrand) return byBrand;
+    }
+    return compareSampleBookPriority(a, b, a.category);
+  }), [filtered]);
 
-    return list.sort((a, b) => {
-      if (queryTerm) {
-        const titleA = (a.title || "").toLowerCase();
-        const titleB = (b.title || "").toLowerCase();
-        const brandA = (a.brand || "").toLowerCase();
-        const brandB = (b.brand || "").toLowerCase();
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, selectedBrand, selectedMaterialType, searchQuery]);
 
-        const matchTitleA = titleA.includes(queryTerm);
-        const matchTitleB = titleB.includes(queryTerm);
-        if (matchTitleA !== matchTitleB) return matchTitleA ? -1 : 1;
-
-        const matchBrandA = brandA.includes(queryTerm);
-        const matchBrandB = brandB.includes(queryTerm);
-        if (matchBrandA !== matchBrandB) return matchBrandA ? -1 : 1;
-      }
-
-      return compareSampleBookPriority(a, b, activeTab);
-    });
-  }, [filtered, searchQuery, activeTab]);
+  const pageCount = Math.ceil(sortedSampleBooks.length / PAGE_SIZE);
+  const current = Math.max(1, Math.min(page, pageCount));
+  const start = (current - 1) * PAGE_SIZE;
+  const visibleBooks = sortedSampleBooks.slice(start, start + PAGE_SIZE);
+  function changePage(next) {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ block: "start" });
+  }
 
   /** ✅ 샘플북 클릭 시: 페이지 뷰어 내장 제품은 뷰어 오픈, 공식 카탈로그 검증 제품은 직접 새 창 열기, 미확인은 안내 모달 */
   const handleBookClick = (book) => {
@@ -342,7 +272,7 @@ export default function SampleBooks() {
             )}
           </div>
 
-          <div className="results-header samplebooks-count">
+          <div ref={resultsRef} className="results-header samplebooks-count">
             <div className="results-info">
               <span>총 <strong>{sortedSampleBooks.length}</strong>권의 샘플북</span>
               {searchQuery && <span className="sb-search-tag"> 검색어: "{searchQuery}"</span>}
@@ -350,8 +280,9 @@ export default function SampleBooks() {
           </div>
 
           {sortedSampleBooks.length > 0 ? (
-            <div className={`sb-grid ${activeTab === "recommended" ? "is-recommended" : ""}`}>
-              {sortedSampleBooks.map(book => (
+            <>
+            <div className="sb-grid">
+              {visibleBooks.map(book => (
                 <SampleBookCard
                   key={book.id}
                   book={book}
@@ -359,6 +290,17 @@ export default function SampleBooks() {
                 />
               ))}
             </div>
+            {pageCount > 1 && (
+              <nav className="sb-pagination" aria-label="샘플북 페이지">
+                <button disabled={current === 1} onClick={() => changePage(current - 1)}>이전</button>
+                {Array.from({ length: pageCount }, (_, i) => (
+                  <button key={i} aria-current={current === i + 1 ? "page" : undefined}
+                    onClick={() => changePage(i + 1)}>{i + 1}</button>
+                ))}
+                <button disabled={current === pageCount} onClick={() => changePage(current + 1)}>다음</button>
+              </nav>
+            )}
+            </>
           ) : (
             <EmptyState 
               title={searchQuery ? `'${searchQuery}' 검색 결과가 없습니다` : "샘플북이 준비 중입니다"} 
