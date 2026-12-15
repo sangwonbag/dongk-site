@@ -1,0 +1,26 @@
+{
+  "name": "동경바닥재 자재판매",
+  "short_name": "동경바닥재 주문",
+  "description": "동경바닥재 자재판매 전용 앱 — 쇼핑몰과 동일한 상품·장바구니·주문",
+  "start_url": "/sales",
+  "scope": "/",
+  "id": "/sales",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#153f49",
+  "background_color": "#f5f7f5",
+  "icons": [
+    {
+      "src": "/dk-apple-touch-icon-transparent.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dk-apple-touch-icon-transparent.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
