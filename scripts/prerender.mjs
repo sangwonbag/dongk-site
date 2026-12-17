@@ -68,7 +68,7 @@ async function runPrerender() {
       title: HOME_SEO_TITLE,
       description: HOME_SEO_DESCRIPTION,
       canonical: `${BASE_URL}/`,
-      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + ' · <a href="/product-index">전체 제품 품번 목록</a>'  + guideList + `<section><h2>동경바닥재 방문 및 상담</h2><p>${htmlEscape(COMPANY_CONFIG.companyName)}</p><p>사업장 주소: ${htmlEscape(COMPANY_CONFIG.address)}</p><p>고객센터: <a href="tel:${htmlEscape(COMPANY_CONFIG.phone)}">${htmlEscape(COMPANY_CONFIG.phone)}</a></p><p>운영시간: ${htmlEscape(COMPANY_CONFIG.operatingHours)}</p></section></main>`,
+      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · <a href="/estimate/request">무료 견적</a>' + guideList + `<section><h2>동경바닥재 방문 및 상담</h2><p>자재 및 시공 후 A/S 문의는 고객센터에서 상담해 드립니다.</p><p>${htmlEscape(COMPANY_CONFIG.companyName)}</p><p>사업장 주소: ${htmlEscape(COMPANY_CONFIG.address)}</p><p>고객센터: <a href="tel:${htmlEscape(COMPANY_CONFIG.phone)}">${htmlEscape(COMPANY_CONFIG.phone)}</a></p><p>운영시간: ${htmlEscape(COMPANY_CONFIG.operatingHours)}</p></section></main>`,
       jsonLd: HOME_JSON_LD
     },
     {
@@ -105,8 +105,8 @@ async function runPrerender() {
     {
       route: '/estimate',
       outPath: path.join(distDir, 'estimate', 'index.html'),
-      title: '바닥재·벽지 자재 견적문의 | 동경바닥재',
-      description: '제품명·코드·규격과 현장 정보로 동경바닥재에 자재 납품 및 시공 견적을 문의하세요. 상담 후 개별 견적을 안내합니다.',
+      title: '바닥재·벽지 자재 무료 견적문의 | 동경바닥재',
+      description: '제품명·코드·규격과 현장 정보로 동경바닥재에 자재 납품 및 시공 견적을 문의하세요. 상담 후 무료 맞춤 견적을 안내합니다.',
       canonical: `${BASE_URL}/estimate`
     },
     {

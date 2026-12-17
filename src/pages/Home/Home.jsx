@@ -30,7 +30,6 @@ import { fetchPublishedCases } from "../../utils/constructionCasesService";
 import { fetchPublishedNotices, STATIC_OPERATIONAL_NOTICES } from "../../utils/noticesService";
 import { FALLBACK_CASES } from "../../data/fallbackCases";
 import "./Home.css";
-import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 
 
 
@@ -744,6 +743,40 @@ export default function Home() {
         {/* ================= 2.5. AUTO-ROTATING PROMO BANNER (중앙 자동 전환 홍보 배너) ================= */}
         <HomePromoBanner recentCases={recentCases} />
 
+        <section className="home-service-section" aria-label="무료 견적 및 A/S 문의">
+          <div className="container">
+            <div className="home-service-grid">
+              <Link
+                to="/estimate/request"
+                className="home-service-link home-service-estimate"
+                onMouseEnter={() => preloadRoute('/estimate')}
+                onTouchStart={() => preloadRoute('/estimate')}
+              >
+                <FileText className="home-service-icon" size={22} aria-hidden="true" />
+                <div className="home-service-copy">
+                  <strong>무료 견적</strong>
+                  <span>자재 · 시공 맞춤 견적</span>
+                </div>
+                <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
+              </Link>
+              <a
+                href={KAKAO_CHAT_URL}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="home-service-link"
+                aria-label="A/S 문의 (카카오톡 상담, 새 창)"
+              >
+                <MessageSquare className="home-service-icon" size={22} aria-hidden="true" />
+                <div className="home-service-copy">
+                  <strong>A/S 문의</strong>
+                  <span>자재 · 시공 후 불편사항 상담</span>
+                </div>
+                <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+
         {/* ================= 3. COMPACT NOTICE BAR (공지사항) ================= */}
         <section className="home-notice-section" aria-label="공지사항">
           <div className="container">
@@ -783,10 +816,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        <div className="container" style={{ paddingBlock: 8 }}>
-          <a href={MARU_CATALOG_HUB} style={{ textDecoration: "underline" }}>{MARU_CATALOG_LABEL} 보기</a> · <a href="/product-index" style={{ textDecoration: "underline" }}>제품 품번 전체 목록</a>
-        </div>
 
         {/* ================= 4. RECOMMENDED COLLECTION (추천 자재: 1. 데코타일 / 2. 장판) ================= */}
         <section className="showroom-collection-section">
@@ -1094,14 +1123,14 @@ export default function Home() {
 
                     <div className="value-item">
                       <div className="value-num">02</div>
-                      <h4>현장 맞춤 견적</h4>
-                      <p>공간 유형, 면적, 용도에 맞춘 정확한 소요량 산출과 투명한 견적</p>
+                      <h4>무료 맞춤 견적</h4>
+                      <p>공간 유형, 면적, 용도에 맞춘 자재 및 시공 견적을 무료로 안내</p>
                     </div>
 
                     <div className="value-item">
                       <div className="value-num">03</div>
-                      <h4>원스톱 시공 연계</h4>
-                      <p>자재 구매부터 숙련된 시공팀의 정밀 책임 시공까지 원스톱 관리</p>
+                      <h4>시공 연계 및 A/S 상담</h4>
+                      <p>자재 구매부터 시공 연계, 시공 후 불편사항 상담까지 안내</p>
                     </div>
                   </div>
                 </div>
@@ -1117,10 +1146,10 @@ export default function Home() {
               <div className="estimate-text-block">
                 <span className="estimate-eyebrow">ESTIMATE CONSULTATION</span>
                 <h2 className="estimate-main-title">
-                  공간의 변화, 지금 시작하세요.
+                  무료 견적부터 A/S 상담까지
                 </h2>
                 <p className="estimate-sub-title">
-                  자재 선택부터 시공 상담까지, 동경바닥재 전문가가 친절히 상담해 드립니다.
+                  자재 선택과 시공 견적은 무료로 안내해 드립니다. 자재 및 시공 후 불편사항도 상담해 주세요.
                 </p>
               </div>
 
@@ -1132,7 +1161,7 @@ export default function Home() {
                   onTouchStart={() => preloadRoute('/estimate')}
                 >
                   <FileText size={18} />
-                  <span>견적문의 하기 →</span>
+                  <span>무료 견적 문의 →</span>
                 </Link>
 
                 <div className="estimate-contact-links">
@@ -1151,7 +1180,7 @@ export default function Home() {
                     className="contact-pill phone"
                   >
                     <PhoneCall size={16} />
-                    <span>전화 문의: {OFFICE_PHONE}</span>
+                    <span>A/S·전화 문의: {OFFICE_PHONE}</span>
                   </a>
                 </div>
               </div>

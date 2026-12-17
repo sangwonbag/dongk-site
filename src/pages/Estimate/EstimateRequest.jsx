@@ -723,15 +723,15 @@ export default function EstimateRequest() {
   return (
     <MainLayout className="estimate-request-content">
       <SEO 
-        title="견적문의 | 동경바닥재"
-        description="원하는 자재와 현장 정보를 입력해 주시면 동경바닥재 담당자가 확인 후 맞춤 견적을 안내해 드립니다."
+        title="무료 견적문의 | 동경바닥재"
+        description="원하는 자재와 현장 정보를 입력해 주시면 동경바닥재 담당자가 확인 후 무료 맞춤 견적을 안내해 드립니다."
         canonical="https://dkfloor.co.kr/estimate"
       />
       <div className="container est-page">
         {/* Page Header */}
         <div className="est-header">
-          <h1>견적문의</h1>
-          <p>이름, 연락처, 현장 지역만 적어 주세요. 자재나 평수를 몰라도 상담할 수 있어요.</p>
+          <h1>무료 견적문의</h1>
+          <p>이름, 연락처, 현장 지역만 적어 주세요. 자재나 평수를 몰라도 부담 없이 무료 견적을 문의할 수 있어요.</p>
           <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
         </div>
 
