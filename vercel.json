@@ -4,14 +4,62 @@
   "rewrites": [
     {
       "source": "/materials/:id",
-      "destination": "/"
+      "destination": "/spa-fallback"
     },
     {
       "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
-      "destination": "/"
+      "destination": "/spa-fallback"
     }
   ],
   "headers": [
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/mypage/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/spa-fallback",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/seo-catalog-status.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
     {
       "source": "/operator/password",
       "headers": [

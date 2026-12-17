@@ -79,5 +79,20 @@ for (const route of ['login', 'cart', 'checkout', 'orders', 'admin']) {
   const html = await fs.readFile(path.join(distDir, route, 'index.html'), 'utf8');
   assert.match(html, /name="robots" content="noindex, nofollow"/);
 }
+const fallback = await fs.readFile(path.join(distDir, 'spa-fallback.html'), 'utf8');
+assert.match(fallback, /name="robots" content="noindex, nofollow"/);
+assert.doesNotMatch(fallback, /rel="canonical"/);
+assert.match(fallback, /id="root"/);
+assert.ok(!unique.has('https://dkfloor.co.kr/spa-fallback'));
+const snapshot = JSON.parse(await fs.readFile(path.join(rootDir, '.seo-build/catalog.json'), 'utf8'));
+assert.match(snapshot.databaseFingerprint, /^[0-9a-f]{32}$/);
+// Publish the marker only after every artifact assertion succeeds. No rows,
+// private attributes, API credentials, or prices are included.
+await fs.writeFile(path.join(distDir, 'seo-catalog-status.json'), JSON.stringify({
+  schemaVersion: 1, generatedAt: snapshot.generatedAt, sourceCommit: snapshot.sourceCommit,
+  mode: snapshot.mode, databaseRowCount: snapshot.databaseRowCount,
+  databaseFingerprint: snapshot.databaseFingerprint, canonicalProducts: products.length,
+  sitemapUrls: urls.length,
+}) + '\n');
 console.log(JSON.stringify({ result: 'passed', canonicalProducts: products.length, aliasFiles: aliases,
   sitemapUrls: urls.length, fineoCandidates: fineo.length, fineoIncluded }, null, 2));

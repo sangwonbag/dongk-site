@@ -25,6 +25,11 @@ async function runPrerender() {
   }
 
   const baseHtml = fs.readFileSync(indexPath, 'utf8');
+  // Unknown and newly registered SPA routes must never inherit the homepage
+  // title/canonical or index directive. The requested address still mounts React.
+  fs.writeFileSync(path.join(distDir, 'spa-fallback.html'), renderPageHtml(baseHtml, {
+    title: '동경바닥재 | 페이지 확인 중', noindex: true,
+  }), 'utf8');
   writeCatalogPages(distDir);
 
   const materials = await loadSeoCatalog(rootDir);
@@ -100,14 +105,16 @@ async function runPrerender() {
       outPath: path.join(distDir, 'cases', 'index.html'),
       title: '시공사례 | 동경바닥재 - 데코타일·마루·장판 실제 바닥 시공 포트폴리오',
       description: '동경바닥재의 실제 주거, 사무, 상업 공간 바닥재(데코타일, 마루, 장판, 카페트타일) 시공사례 포트폴리오를 확인하세요.',
-      canonical: `${BASE_URL}/cases`
+      canonical: `${BASE_URL}/cases`,
+      contentHtml: '<main><h1>바닥재 시공사례</h1><p>주거·상업 공간의 데코타일, 장판, 마루 등 실제 시공사진 및 사용 자재를 확인하세요.</p><p><a href="/materials">자재찾기</a> · <a href="/guide">바닥재 가이드</a> · <a href="/estimate">시공 견적문의</a></p></main>'
     },
     {
       route: '/estimate',
       outPath: path.join(distDir, 'estimate', 'index.html'),
       title: '바닥재·벽지 자재 견적문의 | 동경바닥재',
       description: '제품명·코드·규격과 현장 정보로 동경바닥재에 자재 납품 및 시공 견적을 문의하세요. 상담 후 개별 견적을 안내합니다.',
-      canonical: `${BASE_URL}/estimate`
+      canonical: `${BASE_URL}/estimate`,
+      contentHtml: '<main><h1>바닥재·벽지 견적문의</h1><p>제품명, 품번, 현장 위치와 면적을 알려주시면 자재 납품 및 시공 견적을 안내합니다.</p><p><a href="/materials">자재찾기</a> · <a href="/guide">자재별 규격 및 수량 계산 가이드</a></p></main>'
     },
     {
       route: '/guide',
