@@ -290,7 +290,11 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
 
     const handleGoDetail = (e) => {
         if (e) e.stopPropagation();
-        sessionStorage.setItem("materialsScrollY", window.scrollY.toString());
+        if (window.matchMedia("(max-width: 767.98px)").matches) {
+            sessionStorage.removeItem("materialsScrollY");
+        } else {
+            sessionStorage.setItem("materialsScrollY", window.scrollY.toString());
+        }
         // Also save current path+query so "Back to list" in detail view works exactly
         sessionStorage.setItem("materialsLastUrl", window.location.pathname + window.location.search);
         navigate(`/materials/${material.id}`, { state: { initialProduct: material } });

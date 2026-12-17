@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, Layers, FileText, ShoppingCart, User } from "lucide-react";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { scrollToPageTop } from "../../utils/mobileRouteScroll";
 import "./MobileBottomNavigation.css";
 
 export default function MobileBottomNavigation() {
@@ -17,9 +18,16 @@ export default function MobileBottomNavigation() {
   // or keep it visible with safe bottom spacing.
   const isCheckout = pathname === "/checkout";
 
+  const resetCurrentPage = (path) => {
+    if (pathname === path) {
+      scrollToPageTop();
+    }
+  };
+
   const handleMyPageClick = (e) => {
     e.preventDefault();
     if (user) {
+      resetCurrentPage("/mypage");
       navigate("/mypage");
     } else {
       openLoginModal();
@@ -28,6 +36,7 @@ export default function MobileBottomNavigation() {
 
   const handleEstimateClick = (e) => {
     e.preventDefault();
+    resetCurrentPage("/estimate/request");
     navigate("/estimate/request");
   };
 
@@ -94,7 +103,7 @@ export default function MobileBottomNavigation() {
           }
 
           return (
-            <Link key={item.id} to={item.path} className={`mobile-nav-tab ${activeClass}`} aria-label={item.label}>
+            <Link key={item.id} to={item.path} onClick={() => resetCurrentPage(item.path)} className={`mobile-nav-tab ${activeClass}`} aria-label={item.label}>
               <div className="mobile-nav-icon-wrapper">
                 <Icon size={22} className="mobile-nav-icon" />
                 {item.badge > 0 && (

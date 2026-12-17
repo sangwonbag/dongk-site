@@ -510,14 +510,21 @@ export default function Materials() {
   };
   const setActiveShape = (shape) => updateParams({ shape });
 
-  // Scroll restoration on return
+  // Mobile navigation always starts at the top. A stale saved list offset
+  // must not override the common route scroll handler (especially on iOS).
+  // Keep the existing desktop list-return behavior.
   useEffect(() => {
+    if (window.matchMedia("(max-width: 767.98px)").matches) {
+      sessionStorage.removeItem("materialsScrollY");
+      return;
+    }
     const savedScroll = sessionStorage.getItem("materialsScrollY");
     if (savedScroll) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         window.scrollTo(0, parseInt(savedScroll, 10));
         sessionStorage.removeItem("materialsScrollY");
       }, 50);
+      return () => clearTimeout(timer);
     }
   }, []);
 

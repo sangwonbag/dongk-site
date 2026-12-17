@@ -45,6 +45,7 @@ const AdminCatalogIngest = React.lazy(() => import("../pages/Admin/CatalogIngest
 
 // Global Components
 import IntroSplash from "../components/layout/IntroSplash";
+import MobileRouteScroll from "../components/layout/MobileRouteScroll";
 import CookieConsentBanner from "../components/common/CookieConsentBanner";
 import { logPageView } from "../lib/analytics";
 
@@ -96,6 +97,7 @@ export default function App() {
 
   return (
     <>
+      <MobileRouteScroll />
       {showIntro && <IntroSplash onFinish={() => setShowIntro(false)} />}
       <AuthModal isOpen={isLoginModalOpen} onClose={closeLoginModal} onSuccess={handleAuthSuccess} />
       <CookieConsentBanner />

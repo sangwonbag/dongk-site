@@ -28,6 +28,10 @@
 
 @media (max-width: 767.98px) {
     .main-content {
+        /* Keep the footer below the first viewport even during empty/loading states. */
+        min-height: 100vh;
+        min-height: 100dvh;
+        flex-shrink: 0;
         padding-top: calc(var(--mobile-header-height) + env(safe-area-inset-top, 0px));
         padding-bottom: calc(var(--mobile-bottom-nav-height) + 16px + env(safe-area-inset-bottom, 0px));
     }
@@ -46,6 +50,10 @@
     .floating-phone-btn,
     .quick-inquiry-box {
         bottom: calc(var(--mobile-bottom-nav-height) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .main-layout > footer {
+        overflow-anchor: none;
     }
 
     footer {
