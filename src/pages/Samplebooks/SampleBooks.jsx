@@ -10,7 +10,6 @@ import SampleBookCard from "../../components/samplebook/SampleBookCard";
 import { sortBrandsByPriority, compareSampleBookPriority, getDisplayBrandName } from "../../constants/brandPriority";
 import { EmptyState } from "../../components/ui";
 import SEO from "../../components/seo/SEO";
-import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 import "./SampleBooks.css";
 
 function useQuery() {
@@ -212,7 +211,6 @@ export default function SampleBooks() {
       <div className="samplebooks-container">
         <main className="sb-content full">
           <div className="samplebooks-filter-section">
-            <p className="sb-catalog-index-link"><a href={MARU_CATALOG_HUB}>{MARU_CATALOG_LABEL} 전체 보기</a></p>
             {/* ✅ 헤더 & 검색창 */}
             <div className="sb-header-search-bar">
               <div className="sb-search-box">

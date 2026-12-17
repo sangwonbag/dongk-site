@@ -93,7 +93,7 @@ async function runPrerender() {
       title: '샘플북 조회 | 동경바닥재 - 브랜드별 E-카탈로그 및 Sample Book',
       description: 'KCC, LX, 동신, 재영, 이건, 구정 등 바닥재 대표 제조사의 E-카탈로그 및 샘플북을 고해상도로 편리하게 조회하세요.',
       canonical: `${BASE_URL}/samplebooks`,
-      contentHtml: `<main><h1>샘플북 조회</h1><p>브랜드별 바닥재 카탈로그를 확인하세요.</p><p>${catalogHubLink}</p></main>`
+      contentHtml: `<main><h1>샘플북 조회</h1><p>브랜드별 바닥재 카탈로그를 확인하세요.</p></main>`
     },
     {
       route: '/cases',

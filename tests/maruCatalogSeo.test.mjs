@@ -90,7 +90,7 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
   try {
     for (const rel of [
       'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/lib/productIndex.mjs', 'scripts/prepareSeoCatalog.mjs',
-      'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js',
+      'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js', 'src/data/companyConfig.js', 'src/data/localBusinessSeo.js',
       'scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
       const dest = path.join(temp,rel); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(repo,rel),dest);
     }
@@ -117,7 +117,10 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
     assert.ok(urls.includes(site+'/samplebooks'));
     assert.ok(!urls.some(u => /\.pdf|bookId=|\.html$/.test(u)));
     for (const route of routeSet) assertPage(fs.readFileSync(path.join(dist,route.slice(1)+'.html'),'utf8'),route);
-    for (const rel of ['index.html','samplebooks/index.html','guide/index.html','guide/wood-floor-comparison/index.html']) {
+    for (const rel of ['index.html','samplebooks/index.html']) {
+      assert.ok(!fs.readFileSync(path.join(dist,rel),'utf8').includes('href="/maru-catalogs"'),rel);
+    }
+    for (const rel of ['guide/index.html','guide/wood-floor-comparison/index.html']) {
       assert.ok(fs.readFileSync(path.join(dist,rel),'utf8').includes('href="/maru-catalogs"'),rel);
     }
   } finally { fs.rmSync(temp,{recursive:true,force:true}); }
