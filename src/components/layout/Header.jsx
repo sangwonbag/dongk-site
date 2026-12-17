@@ -53,6 +53,7 @@ const HEADER_SEARCH_CATEGORIES = [
   { value: "마루", label: "마루" },
   { value: "벽지", label: "벽지" },
   { value: "카페트타일", label: "카페트타일" },
+  { value: "러버타일", label: "러버타일" },
   { value: "부자재", label: "부자재" }
 ];
 
