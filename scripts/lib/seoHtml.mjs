@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { productGuideLinks } from '../../src/utils/productGuideLinks.mjs';
 
 export function htmlEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -120,6 +121,7 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
       ${item.description ? `<p>${htmlEscape(item.description)}</p>` : ''}
       <p>현장별 납품·시공 조건과 수량에 따른 견적은 문의해 주세요.</p>
       <a href="/estimate?materialId=${encodeURIComponent(String(item.id))}">이 자재 견적문의</a>
+      <section aria-label="관련 자재 가이드와 시공사례"><h2>구매·시공 참고 정보</h2><ul>${productGuideLinks(item.category).map(([label, href]) => `<li><a href="${htmlEscape(href)}">${htmlEscape(label)}</a></li>`).join('')}</ul></section>
     </article>`;
   return { title: `${displayName} ${category} | 동경바닥재`, description, canonical,
     ogImage: imageUrl, ogType: 'product', jsonLd: [product, breadcrumb], contentHtml };

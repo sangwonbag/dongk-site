@@ -89,3 +89,31 @@ test('public product index links all canonical products across distinct paginate
   assert.match(all,/rel="canonical" href="https:\/\/dkfloor.co.kr\/product-index\/decotile\/page\/2"/);
   assert.throws(()=>makeProductIndex([items[0],items[0]]),/Duplicate/);
 });
+
+import { databaseFingerprint } from '../scripts/lib/seoCatalogFingerprint.mjs';
+import { productGuideLinks } from '../src/utils/productGuideLinks.mjs';
+
+test('database freshness detects additions, edits, hides, deleted rows and brand/category changes without requiring updated_at to change', () => {
+  const row = {id: 1, slug:'test', name:'한글: 제품', description:'줄\n바꿈', is_active:true,
+    updated_at:'2026-12-17T08:00:00.123456Z', brands:{id: 1,name:'KCC',is_active:true},
+    categories:{id: 2,name:'데코타일',is_active:true}};
+  const other = {...row,id:2};
+  assert.equal(databaseFingerprint([row,other]),databaseFingerprint([other,row]));
+  for (const edited of [{...row, name:''}, {...row,is_active:false}, {...row,brands:{...row.brands,name:'LX'}}, {...row,categories:{...row.categories,is_active:false}}]) {
+    assert.notEqual(databaseFingerprint([row]),databaseFingerprint([edited]));
+  }
+  assert.notEqual(databaseFingerprint([row]),databaseFingerprint([row,other]));
+  assert.notEqual(databaseFingerprint([row]),databaseFingerprint([]));
+  assert.equal(databaseFingerprint([row]),databaseFingerprint([{...row,updated_at:'2026-12-17T08:00:00.123Z'}]));
+});
+
+test('fallback is an index-safe SPA and material HTML links real category guides', () => {
+  const fallback = renderPageHtml(base,{noindex:true,title:'페이지 확인 중'});
+  assert.match(fallback,/name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(fallback,/rel="canonical"/);
+  assert.match(fallback,/src="\/assets\/app.js"/);
+  const html = renderPageHtml(base,createProductMeta(product));
+  assert.match(html,/href="\/guide\/decotile-quantity"/);
+  assert.ok(productGuideLinks('실크벽지').some(([,href])=>href==='/guide/wallpaper-quantity'));
+  assert.ok(productGuideLinks('강마루').some(([,href])=>href==='/guide/wood-floor-comparison'));
+});

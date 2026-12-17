@@ -3,7 +3,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 
-const SCHEMA_VERSION = 2;
+import { databaseFingerprint } from './seoCatalogFingerprint.mjs';
+
+const SCHEMA_VERSION = 3;
 const SNAPSHOT_RELATIVE_PATH = '.seo-build/catalog.json';
 const SOURCE_MODULES = [
   { file: 'src/data/materials.db.js', exported: 'materials' },
@@ -351,6 +353,7 @@ export async function prepareSeoCatalog(rootDir, { env = process.env, fetchImpl 
     sourceCommit: sourceCommitFromEnvironment(env),
     mode,
     databaseRowCount: databaseRows.length,
+    databaseFingerprint: databaseFingerprint(databaseRows),
     publicProductCount: products.length,
     sources: local.sources,
     catalogHash: digest(JSON.stringify(products)),
@@ -371,6 +374,7 @@ export async function loadSeoCatalog(rootDir, { env = process.env } = {}) {
   catch { throw new Error('Missing/invalid .seo-build/catalog.json. Run scripts/prepareSeoCatalog.mjs first.'); }
   if (snapshot.schemaVersion !== SCHEMA_VERSION || !['live', 'local', 'fixture'].includes(snapshot.mode) || !Array.isArray(snapshot.products)
     || !(snapshot.sourceCommit === null || /^[0-9a-f]{40}$/.test(snapshot.sourceCommit))
+    || !/^[a-f0-9]{32}$/.test(snapshot.databaseFingerprint || '')
     || !snapshot.products.length || snapshot.publicProductCount !== snapshot.products.length
     || snapshot.catalogHash !== digest(JSON.stringify(snapshot.products))) {
     throw new Error('SEO catalog snapshot validation failed. Regenerate the complete snapshot.');

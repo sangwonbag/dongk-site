@@ -26,6 +26,7 @@ import { getMaterialImagePath } from "../../utils/materialImageResolver";
 import { getProductImageUrl, sortProductImagesByType } from "../../utils/productImageResolver";
 import { supabase } from "../../lib/supabaseClient";
 import SEO from "../../components/seo/SEO";
+import { productGuideLinks } from "../../utils/productGuideLinks.mjs";
 import { useAuth } from "../../contexts/AuthContext";
 import { 
   getComputedBrand, 
@@ -3400,6 +3401,12 @@ export default function MaterialDetail() {
             </section>
           )}
 
+          <section aria-label="관련 자재 가이드와 시공사례" style={{ margin: '28px 0', padding: '20px', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
+            <h2 style={{ fontSize: '18px', marginBottom: '12px' }}>구매·시공 참고 정보</h2>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', paddingLeft: '20px' }}>
+              {productGuideLinks(item.category).map(([label, href]) => <li key={href}><a href={href} style={{ textDecoration: 'underline' }}>{label}</a></li>)}
+            </ul>
+          </section>
         </div>
       </div>
 
