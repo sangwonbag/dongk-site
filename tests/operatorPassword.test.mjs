@@ -9,7 +9,7 @@ import {
 const account = { id: 'example-id', email: 'example@example.test' };
 function authFixture(id = account.id) {
   const user = { ...account, id };
-  const result = { data: { session: { user }, user } };
+  const result = { data: { session: { user, expires_at: Date.now() / 1000 + 3600 }, user } };
   const updates = [], signouts = [], logins = [];
   let allowed = true;
   const client = {
@@ -34,7 +34,7 @@ test('operator reset redirects stay isolated from ordinary sign-in and store pas
   assert.equal(parse('/#type=signup'), null);
   assert.deepEqual(parse('/operator/password'), {});
   assert.deepEqual(parse('/operator/password' + data), { access: 'example', refresh: 'temporary' });
-  assert.deepEqual(parse('/' + data), { access: 'example', refresh: 'temporary' });
+  assert.equal(parse('/' + data), null);
   assert.deepEqual(parse('/operator/password?type=recovery&token_hash=fixture'), { tokenHash: 'fixture' });
   for (const suffix of ['#error=expired','#type=signup&access_token=example','#type=recovery','?code=invalid']) {
     assert.equal(parse('/operator/password' + suffix).invalid, true);

@@ -1,52 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "../../lib/supabaseClient";
+import { supabase, takeKakaoCallback } from "../../lib/supabaseClient";
+import { resolveKakaoSession } from "../../lib/kakaoCallback.js";
 import { useAuth } from "../../contexts/AuthContext";
 import MainLayout from "../../components/layout/MainLayout";
 import { getSafeRedirectUrl } from "../../utils/urlUtils";
 
 export default function LoginCallback() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { search } = useLocation();
   const { setUser } = useAuth();
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("로그인 정보를 확인하고 있습니다...");
 
   useEffect(() => {
+    let active = true;
+    let timer;
     async function handleCallback() {
+      if (!active) return;
       try {
         if (!supabase) {
           throw new Error("Supabase 클라이언트가 초기화되지 않았습니다.");
         }
 
-        // 0. PKCE code exchange check
-        const urlParams = new URLSearchParams(window.location.search);
-        const code = urlParams.get("code");
-        if (code && supabase.auth.exchangeCodeForSession) {
-          try {
-            await supabase.auth.exchangeCodeForSession(code);
-          } catch (codeErr) {
-            console.warn("PKCE code exchange notice:", codeErr);
-          }
-        }
-
-        // 1. Get current OAuth session (with short retry for token propagation)
         setStatusMsg("세션 정보를 가져오는 중입니다...");
-        let session = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-          if (sessionError) throw sessionError;
-          if (sessionData?.session?.user) {
-            session = sessionData.session;
-            break;
-          }
-          if (attempt < 2) await new Promise((r) => setTimeout(r, 300));
-        }
-        
-        if (!session || !session.user) {
-          throw new Error("카카오 로그인 세션을 찾을 수 없습니다. 다시 시도해 주세요.");
-        }
-
+        const session = await resolveKakaoSession(supabase.auth, takeKakaoCallback());
+        if (!active) return;
         const user = session.user;
         const userMetadata = user.user_metadata || {};
         
@@ -59,6 +38,7 @@ export default function LoginCallback() {
           .eq("id", user.id)
           .maybeSingle();
 
+        if (!active) return;
         if (profileError) {
           console.error("Profile check error:", profileError);
           throw new Error(`프로필 조회 중 오류가 발생했습니다. (${profileError.message})`);
@@ -101,6 +81,7 @@ export default function LoginCallback() {
             .from("profiles")
             .insert(newProfile);
 
+          if (!active) return;
           if (insertError) {
             console.error("Profile insert error:", insertError);
             throw new Error(`프로필 생성 중 오류가 발생했습니다. (${insertError.message})`);
@@ -130,21 +111,29 @@ export default function LoginCallback() {
         setStatusMsg("로그인 완료! 화면을 이동하고 있습니다...");
         
         // Retrieve redirect target URL
-        const searchParams = new URLSearchParams(location.search);
+        const searchParams = new URLSearchParams(search);
         const redirectUrl = getSafeRedirectUrl(searchParams.get("redirect"), "/");
         
-        setTimeout(() => {
-          navigate(redirectUrl);
+        timer = setTimeout(() => {
+          if (active) navigate(redirectUrl, { replace: true });
         }, 1000);
-
-      } catch (err) {
-        console.error("[Kakao OAuth Callback Exception]", err);
-        setErrorMsg(`카카오 로그인 처리 중 오류가 발생했습니다. 카카오 로그인 설정(동의 항목 등)을 확인해주세요. (${err.message || String(err)})`);
+      } catch {
+        if (active) setErrorMsg("카카오 로그인이 취소되었거나 인증에 실패했습니다. 다시 시도해 주세요.");
+      } finally {
+        if (active) {
+          const url = new URL(window.location.href);
+          const dest = url.searchParams.get("redirect");
+          url.hash = "";
+          url.search = "";
+          if (dest) url.searchParams.set("redirect", dest);
+          window.history.replaceState(window.history.state, "", url.pathname + url.search);
+        }
       }
     }
 
-    handleCallback();
-  }, [navigate, location, setUser]);
+    queueMicrotask(handleCallback);
+    return () => { active = false; clearTimeout(timer); };
+  }, [navigate, search, setUser]);
 
   return (
     <MainLayout>

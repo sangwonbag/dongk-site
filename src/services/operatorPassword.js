@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { isExpired, openRecovery, releaseTemporary, temporaryClient } from './recoverySession.js';
 import { OPERATOR_PASSWORD_PATH } from '../lib/operatorRecoveryLink.js';
 
 export const MIN_PASSWORD_LENGTH = 6;
@@ -40,25 +40,15 @@ export function operatorPasswordError(error) {
 
 // Independent from both the regular shopping session and the tab's inbox session.
 export function temporaryOperatorClient() {
-  return createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-    auth: {
-      storageKey: 'dk_operator_recovery', persistSession: false, autoRefreshToken: false,
-      detectSessionInUrl: false, flowType: 'implicit'
-    }
-  });
+  return temporaryClient('dk_operator_recovery');
 }
+
+export { releaseTemporary };
 
 export async function sendOperatorReset(email, origin, client = temporaryOperatorClient()) {
   const redirectTo = new URL(OPERATOR_PASSWORD_PATH, origin).href;
   const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
   if (error) throw error;
-}
-
-export async function releaseTemporary(client) {
-  if (client) {
-    try { await client.auth.signOut({ scope: 'local' }); }
-    catch { /* Temporary credentials have no persistent storage. */ }
-  }
 }
 
 async function verifiedUser(client, expectedId) {
@@ -72,24 +62,13 @@ async function verifiedUser(client, expectedId) {
 }
 
 export async function openOperatorRecovery(link, makeClient = temporaryOperatorClient) {
-  if (!link || link.invalid || !(link.tokenHash || (link.access && link.refresh))) throw failure('expired');
-  const client = makeClient();
-  try {
-    const result = link.tokenHash
-      ? await client.auth.verifyOtp({ type: 'recovery', token_hash: link.tokenHash })
-      : await client.auth.setSession({ access_token: link.access, refresh_token: link.refresh });
-    if (result.error || !result.data?.session?.user?.id) throw failure('expired');
-    const user = await verifiedUser(client, result.data.session.user.id);
-    return { client, id: user.id, email: user.email };
-  } catch (error) {
-    await releaseTemporary(client);
-    throw error;
-  }
+  return openRecovery(link, makeClient, verifiedUser);
 }
 
-async function savePassword(client, id, password, current) {
+async function savePassword(client, id, password, { current, recovery }) {
   if (password.trim().length < MIN_PASSWORD_LENGTH) throw failure('weak_password');
   await verifiedUser(client, id);
+  if (recovery && isExpired(recovery)) throw failure('expired');
   const attrs = current ? { password, current_password: current } : { password };
   const { data, error } = await client.auth.updateUser(attrs);
   if (error) throw error;
@@ -97,8 +76,8 @@ async function savePassword(client, id, password, current) {
 }
 
 export async function finishOperatorRecovery(recovery, password) {
-  if (!recovery?.client || !recovery.id) throw failure('expired');
-  await savePassword(recovery.client, recovery.id, password);
+  if (isExpired(recovery)) throw failure('expired');
+  await savePassword(recovery.client, recovery.id, password, { recovery });
 }
 
 // Reauthenticate against the server even if the project's current-password
@@ -113,7 +92,7 @@ export async function changeOperatorPassword(operator, current, password, makeCl
     const { data, error } = await temporary.auth.signInWithPassword({ email: account.email, password: current });
     if (error) throw error;
     if (data?.user?.id !== account.id || !data.session) throw failure('no_operator');
-    await savePassword(temporary, account.id, password, current);
+    await savePassword(temporary, account.id, password, { current });
   } finally {
     await releaseTemporary(temporary);
   }

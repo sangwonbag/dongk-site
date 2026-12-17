@@ -1,5 +1,6 @@
 import { closeQuoteSession } from '../services/inquiryQuoteService.js';
 import { supabase } from './supabaseClient.js';
+import { isExpired, verifiedCustomer } from '../services/recoverySession.js';
 
 const AUTH_KEY = 'dk_auth_user';
 
@@ -492,46 +493,39 @@ export const requestPasswordReset = async (email) => {
   }
 };
 
-/**
- * Update password using active Supabase Auth recovery session.
- */
-export const updatePasswordWithSession = async (newPassword) => {
-  if (!supabase) return { success: false, message: '서버 연결에 실패했습니다.' };
-
+// Never fall back to an unrelated storefront session, even after an expired redirect.
+export const updatePasswordWithSession = async (newPassword, recovery) => {
+  const invalid = { success: false, expired: true, message: '인증이 만료되었습니다. 링크를 다시 요청해 주세요.' };
+  if (isExpired(recovery)) return invalid;
   const cleanPassword = String(newPassword || '').trim();
   if (cleanPassword.length < 6) {
     return { success: false, message: '비밀번호는 최소 6자 이상이어야 합니다.' };
   }
 
+  const { client, id } = recovery;
   try {
-    const { data, error } = await supabase.auth.updateUser({
-      password: cleanPassword
-    });
-
+    await verifiedCustomer(client, id);
+    if (isExpired(recovery)) return invalid;
+    const { data, error } = await client.auth.updateUser({ password: cleanPassword });
     if (error) {
-      console.error('updateUser error:', error);
-      return { success: false, message: error.message || '비밀번호 변경에 실패했습니다.' };
-    }
-
-    // Also synchronize SHA-256 password hash in profiles
-    if (data?.user?.id) {
-      try {
-        const hashedPassword = await hashPassword(cleanPassword);
-        await supabase
-          .from('profiles')
-          .update({ password: hashedPassword })
-          .eq('id', data.user.id);
-      } catch (syncErr) {
-        console.warn('Profile password sync error:', syncErr);
+      if (error.code === 'weak_password' || error.code === 'same_password') {
+        return { success: false, message: '이전과 다른 비밀번호를 영문, 숫자, 특수문자를 조합해 입력해 주세요.' };
       }
+      return invalid;
     }
-
-    return { success: true, message: '비밀번호가 성공적으로 변경되었습니다.' };
-
-  } catch (err) {
-    console.error('updatePasswordWithSession exception:', err);
-    return { success: false, message: `비밀번호 변경 처리 중 오류가 발생했습니다. (${err.message || err.toString()})` };
+    if (data?.user?.id !== id) return invalid;
+  } catch {
+    return invalid;
   }
+
+  // Preserve legacy profile login. Never retry the Auth update if only this step fails.
+  try {
+    const hashedPassword = await hashPassword(cleanPassword);
+    const sync = await client.from('profiles').update({ password: hashedPassword })
+      .eq('id', id).select('id').maybeSingle();
+    if (!sync.error && sync.data?.id === id) return { success: true };
+  } catch { /* Report partial success without exposing SDK response data. */ }
+  return { success: true, syncWarning: true };
 };
 
 export const logout = () => {
