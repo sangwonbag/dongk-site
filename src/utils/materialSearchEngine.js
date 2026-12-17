@@ -35,6 +35,12 @@ export const BRAND_DICTIONARY = {
     aliases: ["현대", "현대l&c", "현대엘앤씨", "현대벽지", "hyundai"],
     categories: ["데코타일", "장판", "벽지"]
   },
+  아이바닥: {
+    canonical: "아이바닥",
+    displayName: "아이바닥",
+    aliases: ["아이바닥", "i-badak", "ibadak"],
+    categories: ["러버타일"]
+  },
   이건마루: {
     canonical: "이건마루",
     displayName: "이건마루",

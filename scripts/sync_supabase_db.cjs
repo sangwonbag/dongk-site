@@ -48,7 +48,7 @@ const brands = [
   { id: 18, category_id: 5, name: '스완', slug: 'swan', sort_order: 1, is_active: true },
   { id: 19, category_id: 5, name: '코오롱', slug: 'kolon', sort_order: 2, is_active: true },
   
-  { id: 20, category_id: 6, name: '현대', slug: 'hyundai-rubber', sort_order: 1, is_active: true }
+  { id: 29, category_id: 6, name: '아이바닥', slug: 'i-badak-rubber', sort_order: 2, is_active: true }
 ];
 
 function parsePrice(priceVal) {

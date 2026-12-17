@@ -51,6 +51,8 @@ console.log(`Found ${allFiles.length} image files in materials folder.`);
 const groups = new Map();
 
 function getNormalizedBrand(folderBrand, category) {
+  // Existing rubber-tile assets retain their original paths.
+  if (category === '러버타일' && folderBrand === '현대') return '아이바닥';
   if (category === '장판') {
     if (folderBrand.includes('현대')) return '현대';
     if (folderBrand.includes('KCC')) return 'KCC';
@@ -101,6 +103,7 @@ allFiles.forEach(fullPath => {
   }
   
   let subLine = parts[parts.length - 2] || "";
+  if (category === '러버타일' && brand === '아이바닥' && subLine === '현대') subLine = '아이바닥';
   let isConstruction = false;
   
   if ((subLine === '시공이미지' || subLine === '상세페이지' || subLine.includes('시공이미지') || subLine.includes('상세페이지')) && parts.length >= 4) {
@@ -1078,7 +1081,7 @@ const BRANDS_BY_CATEGORY = {
   "마루": ["구정", "동화", "이건"],
   "벽지": ["LX", "개나리", "디아이디", "서울", "신한"],
   "카페트타일": ["스완", "코오롱"],
-  "러버타일": ["현대"]
+  "러버타일": ["아이바닥"]
 };
 
 const allBrandsSet = new Set();
