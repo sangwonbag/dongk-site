@@ -1,3 +1,4 @@
+import { catalogHubLink, writeCatalogPages } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
@@ -56,6 +57,7 @@ async function runPrerender() {
   }
 
   const baseHtml = fs.readFileSync(indexPath, 'utf8');
+  writeCatalogPages(distDir);
 
   // Load product dataset
   const materialsFilePath = path.join(rootDir, 'src', 'data', 'generatedMaterials.js');
@@ -103,7 +105,7 @@ async function runPrerender() {
     return `<main style="max-width:760px;margin:auto;padding:20px;line-height:1.7">
       <a href="/guide">바닥재 가이드</a><h1>${htmlEscape(g.title)}</h1>
       <p>${htmlEscape(g.aiSummary)}</p>${sections}
-      <nav>${links.map(link).join(' · ')}</nav>${questions}
+      <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}
       <a href="/estimate/request">견적문의</a></main>`;
   }
 
@@ -114,7 +116,7 @@ async function runPrerender() {
       title: '동경바닥재 | KCC·LX·동신 프리미엄 바닥재·데코타일·마루·장판 유통 전문',
       description: '동경바닥재 - KCC, LX, 동신, 재영, 이건 등 정품 데코타일·마루·장판·벽지 제품코드와 규격 정보를 확인하고 자재 납품·시공 견적을 문의하세요.',
       canonical: `${BASE_URL}/`,
-      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a>' + guideList + '</main>',
+      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + guideList + '</main>',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'LocalBusiness',
@@ -149,7 +151,8 @@ async function runPrerender() {
       outPath: path.join(distDir, 'samplebooks', 'index.html'),
       title: '샘플북 조회 | 동경바닥재 - 브랜드별 E-카탈로그 및 Sample Book',
       description: 'KCC, LX, 동신, 재영, 이건, 구정 등 바닥재 대표 제조사의 E-카탈로그 및 샘플북을 고해상도로 편리하게 조회하세요.',
-      canonical: `${BASE_URL}/samplebooks`
+      canonical: `${BASE_URL}/samplebooks`,
+      contentHtml: `<main><h1>샘플북 조회</h1><p>브랜드별 바닥재 카탈로그를 확인하세요.</p><p>${catalogHubLink}</p></main>`
     },
     {
       route: '/cases',
@@ -171,7 +174,7 @@ async function runPrerender() {
       title: '어떤 바닥재가 맞을까요? | 바닥재 가이드 | 동경바닥재',
       description: '집, 상가, 사무실 등 공간과 예산에 맞는 바닥재(장판, 데코타일, 강마루)를 비교하고 실제 판매 제품과 예상 견적까지 확인해 보세요.',
       canonical: `${BASE_URL}/guide`,
-      contentHtml: `<main><h1>바닥재 가이드</h1>${guideList}</main>`
+      contentHtml: `<main><h1>바닥재 가이드</h1><p>${catalogHubLink}</p>${guideList}</main>`
     },
     ...articles.map(article => ({
       route: `/guide/${article.slug}`,

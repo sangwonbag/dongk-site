@@ -2,6 +2,7 @@ import React from 'react';
 import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget } from '../../utils/samplebookResolver';
 import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
+import { maruCatalogPath } from '../../utils/maruCatalogSeo';
 
 const SampleBookCard = ({ book, onClick }) => {
     const autoCover = getAutoMatchedCover(book);
@@ -10,19 +11,12 @@ const SampleBookCard = ({ book, onClick }) => {
     const rawBrandName = getComputedBrand(book);
     const brandName = rawBrandName.replace(/^LX(\s|$)/, 'LX하우시스$1');
     const target = getSampleBookTarget(book);
+    const catalogDetails = maruCatalogPath(book);
 
     return (
         <div 
             className={`sb-card ${target.isVerified ? 'is-verified' : 'is-unverified'}`} 
             onClick={() => onClick(book)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onClick(book);
-                }
-            }}
         >
             <div className="sb-card-cover">
                 {coverSrc ? (
@@ -63,10 +57,15 @@ const SampleBookCard = ({ book, onClick }) => {
                         원본 PDF 보기 ({book.pdfPages}쪽) ↗
                     </a>
                 )}
+                {catalogDetails && (
+                    <a className="sb-catalog-detail-link" href={catalogDetails}
+                       onClick={e => e.stopPropagation()}>{book.title} 카탈로그 정보</a>
+                )}
                 <div className="sb-card-footer">
-                    <span className={`sb-open-btn ${target.status}`}>
+                    <button type="button" className={`sb-open-btn ${target.status}`}
+                            onClick={e => { e.stopPropagation(); onClick(book); }}>
                         {target.buttonText}
-                    </span>
+                    </button>
                 </div>
             </div>
         </div>

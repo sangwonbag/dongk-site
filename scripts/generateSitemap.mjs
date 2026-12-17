@@ -1,3 +1,4 @@
+import { catalogRoutes } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
@@ -114,6 +115,23 @@ async function run() {
     xml += `  </url>\n`;
   }
 
+  // Catalog HTML only. Never submit PDF files, viewer queries or alias URLs.
+  const builtDist = path.join(rootDir, 'dist');
+  const seenRoutes = new Set([...staticRoutes, ...materialUrls].map(route => route.url));
+  for (const route of catalogRoutes) {
+    if (seenRoutes.has(route.url)) throw new Error(`Duplicate sitemap URL: ${route.url}`);
+    const output = path.join(builtDist, route.url.slice(1) + '.html');
+    if (!fs.existsSync(output)) throw new Error(`Missing catalog HTML: ${route.url}. Run prerender first.`);
+    const body = fs.readFileSync(output, 'utf8');
+    if (!body.includes(`rel="canonical" href="${BASE_URL + route.url}"`)) {
+      throw new Error(`Wrong catalog canonical: ${route.url}`);
+    }
+    seenRoutes.add(route.url);
+    xml += `  <url>\n    <loc>${xmlEscape(BASE_URL + route.url)}</loc>\n`;
+    // verifiedAt is an asset verification date, not necessarily an HTML lastmod.
+    xml += `    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority}</priority>\n  </url>\n`;
+  }
+
   xml += `</urlset>\n`;
 
   // Vite copies public/ before postbuild. Update dist/ too, or the deployed sitemap can stay stale.
@@ -124,7 +142,7 @@ async function run() {
     fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml, 'utf8');
   }
 
-  console.log(`[Sitemap] Successfully wrote ${staticRoutes.length + materialUrls.length} URLs to public/sitemap.xml and dist/sitemap.xml`);
+  console.log(`[Sitemap] Successfully wrote ${staticRoutes.length + materialUrls.length + catalogRoutes.length} URLs to public/sitemap.xml and dist/sitemap.xml`);
 }
 
 run().catch(err => {
