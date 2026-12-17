@@ -89,33 +89,33 @@
   ],
   "redirects": [
     {
-      "source": "/materials/장판-현대-참다움-c1152_detail",
-      "destination": "/materials/장판-현대-참다움-c1152",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1152_detail",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1152",
       "permanent": true
     },
     {
-      "source": "/materials/장판-현대-참다움-c1706_detail",
-      "destination": "/materials/장판-현대-참다움-c1706",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1706_detail",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1706",
       "permanent": true
     },
     {
-      "source": "/materials/장판-현대-참다움-c1705_detail",
-      "destination": "/materials/장판-현대-참다움-c1705",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1705_detail",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1705",
       "permanent": true
     },
     {
-      "source": "/materials/장판-현대-아티움-a4301_detail",
-      "destination": "/materials/장판-현대-아티움-a4301",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%95%84%ED%8B%B0%EC%9B%80-a4301_detail",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%95%84%ED%8B%B0%EC%9B%80-a4301",
       "permanent": true
     },
     {
-      "source": "/materials/장판-현대-상세페이지-c1152",
-      "destination": "/materials/장판-현대-참다움-c1152",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%83%81%EC%84%B8%ED%8E%98%EC%9D%B4%EC%A7%80-c1152",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1152",
       "permanent": true
     },
     {
-      "source": "/materials/장판-현대-상세페이지-m2151",
-      "destination": "/materials/장판-현대-참다움-m2151",
+      "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%83%81%EC%84%B8%ED%8E%98%EC%9D%B4%EC%A7%80-m2151",
+      "destination": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-m2151",
       "permanent": true
     },
     {
