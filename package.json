@@ -19,17 +19,22 @@
     "generate:materials": "node scripts/generateMaterials.js"
   },
   "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
     "@react-pdf/renderer": "^4.3.2",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@supabase/supabase-js": "^2.103.0",
+    "@tesseract.js-data/kor": "1.0.0",
     "dotenv": "^17.4.2",
     "jszip": "^3.10.2",
     "lucide-react": "^0.563.0",
     "openai": "^6.35.0",
+    "pdfjs-dist": "5.7.284",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
+    "sharp": "0.35.5",
+    "tesseract.js": "7.0.0",
     "three": "^0.184.0",
     "tus-js-client": "^4.3.1"
   },
@@ -44,7 +49,6 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "pdf-lib": "^1.17.1",
-    "sharp": "^0.35.5",
     "vite": "^7.2.4"
   }
 }

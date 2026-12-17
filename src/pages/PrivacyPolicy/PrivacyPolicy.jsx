@@ -42,6 +42,8 @@ export default function PrivacyPolicy() {
                             }
                             return <p key={idx} className="policy-text-p">{trimmed}</p>;
                         })}
+                        <h3 className="policy-section-subtitle">온라인 자재 주문의 사업자등록증 확인</h3>
+                        <p className="policy-text-p">온라인 자재 주문 신청자의 사업자등록증 양식을 확인하기 위해 제출 파일에서 문서 제목, 사업자등록번호, 상호, 대표자명, 사업장 소재지를 자동으로 읽습니다. 파일과 읽어낸 내용은 확인이 끝난 뒤 저장하지 않으며, 계정에는 확인 완료 여부와 확인 시각만 주문 자격 관리 목적으로 계정 유지 기간 동안 보관합니다. 제출하지 않아도 상품 조회와 견적문의는 이용할 수 있으나 온라인 자재 주문은 이용할 수 없습니다.</p>
                     </div>
                 </div>
             </div>

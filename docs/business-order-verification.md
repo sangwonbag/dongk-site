@@ -1,14 +1,11 @@
-# 사업자등록증 확인 후 온라인 자재 주문
-- 적용 대상은 브랜드와 무관하게 기존 온라인 자재 주문입니다. 상품 조회·가격 노출 정책과 견적 접수는 바꾸지 않습니다. 기존 주문에는 소급하지 않습니다.
-- 고객이 결제 화면에서 한 번 제출하고 지정된 담당자가 확인합니다. 원본은 비공개 Storage에 두고 주문·고객 프로필·메일에 첨부하지 않습니다. 승인 기록은 원본과 분리합니다. 심사 직후 원본을 삭제하며, 실패하면 담당자에게 재시도를 표시합니다. 담당자가 내려받은 사본은 별도로 관리·삭제해야 합니다.
-- 운영 승인 모드는 review입니다. 기존 고객도 새 주문에는 확인이 필요합니다. 마이그레이션의 기본값 disabled는 기능 비활성입니다. schema/스토리지를 먼저 반영하거나 검증 환경의 프로젝트만 사용하세요. 운영 파일 제출은 담당자 및 개인정보 처리 고지를 설정하고 실제 로그인/실사용 승인 흐름을 검증하기 전 켜지 마세요.
+# 전 브랜드 온라인 자재 주문: 사업자등록증 자동 확인
 
-## 운영 적용 체크리스트
-1. 기존 고객 주문, 관리자 주문생성, 문의, 알림 흐름을 독립 프로젝트에서 확인합니다. 운영 Supabase를 바라보는 Vercel Preview에서 인증서나 주문을 제출하지 않습니다. 테스트는 개인정보가 전혀 없는 샘플 파일로 합니다.
-2. 지정된 담당자가 실제 사이트 Supabase Auth에 로그인할 수 있고 이메일이 확인됐는지 확인합니다. 구형 관리자 UI의 로그인 표시나 공개 프로필의 role만으로 문서 조회를 부여하지 않습니다. 검증된 계정의 UUID만 dk_business_verification.reviewers에 등록합니다. 관리자 확인 화면은 /admin/business-verification이며, 접근 이중 확인은 Auth와 별도 서버 allowlist에서 실행합니다.
-3. 개인정보처리방침과 제출 직전 안내에 수집 목적, 항목, 보유·삭제 기준, 제출하지 않을 때의 제한을 반영합니다. 미처리·미완료·삭제 실패 문서는 Supabase Storage API로 정리하는 운영 담당자와 기한을 지정합니다. storage.objects를 SQL로 직접 삭제하면 안 됩니다.
-4. 전 단계가 통과하면 settings.mode를 review로 변경합니다. 문제가 있으면 mode를 disabled로 복구하면 새 주문은 기존 방식으로 돌아갑니다. 복구해도 이미 제출한 문서는 공개되지 않습니다.
-5. 확인 순서: 신규/미인증/심사 중/반려/승인된 로그인으로 주문 권한 확인, 교차계정 원본 열람 차단, 승인 시 원본 삭제 및 재시도, 견적문의 유지. 생산 결제나 실제 문의는 검증에 쓰지 않습니다.
+첫 온라인 자재 주문 전 PDF/JPG/PNG 1회(4MB 이하)를 제출하면 로컬 OCR이 제목, 10자리 등록번호와 체크섬, 상호, 대표자명, 사업장 소재지를 확인합니다. 통과하면 결제 화면에서 관리자 승인 없이 바로 주문할 수 있습니다. 정부 조회·진위·휴폐업 인증은 아닙니다. 잘려 있거나 흐린 파일은 재제출, 상품 열람·가격 정책과 견적문의는 유지합니다.
 
-## 테스트
-scripts/test-business-order-verification.mjs runs the migration in PGlite with a minimal Supabase model; install @electric-sql/pglite in an isolated workspace. It covers status transitions, review without approval, owner binding, anonymous traffic, certificate access/cleanup, disabled rollback, and independent inquiries. It does not replace testing against a real isolated Supabase Storage service and authenticated mobile checkout.
+원본과 판독 텍스트는 서버 메모리에서만 처리하고 저장·전송하지 않습니다. 확인 상태와 시각만 계정에 기록합니다. 서버 판정 RPC는 실제 로그인한 계정만 기록할 수 있으며, 제출 자격 확인에 필요한 전용 서버 키 이외에 넓은 권한의 서비스 키를 쓰지 않습니다.
+
+## 배포
+- 마이그레이션을 먼저 적용하되 설정은 disabled(false). 전용 랜덤 64자리 소문자 16진수 키는 Vercel production 민감 변수 BUSINESS_CERT_VALIDATOR_KEY로만 저장하고, SHA-256 값만 DB 설정에 기록합니다. 키를 프런트엔드·PR·로그에 남기지 않습니다.
+- Preview에서는 고객 제출이 비활성 상태입니다. 운영 Supabase를 가리키는 Preview에서 파일 제출이나 주문을 테스트하지 않습니다. 운영에서는 비공개 운영 프로브로 가상 테스트 양식의 OCR 통과·실패를 확인하며, 프로브는 계정 및 주문을 쓰지 않습니다.
+- 운영 활성화는 서버 호환성을 확인하고, 정상·누락·다른 양식, 로그인 세션, DB 저장 단계, 비회원 및 기존 문의 동작을 검증한 뒤 진행합니다. 롤백은 DB 설정 enabled=false입니다.
+- 형식 로직 테스트: node --test tests/businessCertificateFormat.test.mjs. DB 격리 테스트: PGlite를 임시 작업 공간에 설치해 scripts/test-business-order-verification.mjs 실행. OCR/HTTP 테스트는 개인정보 없는 이미지·스캔 PDF로만 합니다.
