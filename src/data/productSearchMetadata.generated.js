@@ -30090,13 +30090,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.95
   },
   {
-    "product_id": "러버타일-현대-ct10",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct10",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT10",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30114,8 +30114,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT10",
-      "현대 CT10",
-      "현대 "
+      "아이바닥 CT10",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30125,13 +30125,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct101",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct101",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT101",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30149,8 +30149,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT101",
-      "현대 CT101",
-      "현대 "
+      "아이바닥 CT101",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30160,13 +30160,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct11",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct11",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT11",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30184,8 +30184,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT11",
-      "현대 CT11",
-      "현대 "
+      "아이바닥 CT11",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30195,13 +30195,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct23",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct23",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT23",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30219,8 +30219,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT23",
-      "현대 CT23",
-      "현대 "
+      "아이바닥 CT23",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30230,13 +30230,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct402",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct402",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT402",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30254,8 +30254,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT402",
-      "현대 CT402",
-      "현대 "
+      "아이바닥 CT402",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30265,13 +30265,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct43",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct43",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT43",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30289,8 +30289,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT43",
-      "현대 CT43",
-      "현대 "
+      "아이바닥 CT43",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30300,13 +30300,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct47",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct47",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT47",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30324,8 +30324,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT47",
-      "현대 CT47",
-      "현대 "
+      "아이바닥 CT47",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30335,13 +30335,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct52",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct52",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT52",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30359,8 +30359,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT52",
-      "현대 CT52",
-      "현대 "
+      "아이바닥 CT52",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30370,13 +30370,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct54",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct54",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT54",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30394,8 +30394,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT54",
-      "현대 CT54",
-      "현대 "
+      "아이바닥 CT54",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30405,13 +30405,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct56",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct56",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT56",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30429,8 +30429,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT56",
-      "현대 CT56",
-      "현대 "
+      "아이바닥 CT56",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30440,13 +30440,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct57",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct57",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT57",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30464,8 +30464,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT57",
-      "현대 CT57",
-      "현대 "
+      "아이바닥 CT57",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30475,13 +30475,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct806",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct806",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT806",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30499,8 +30499,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT806",
-      "현대 CT806",
-      "현대 "
+      "아이바닥 CT806",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30510,13 +30510,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct82",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct82",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT82",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30534,8 +30534,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT82",
-      "현대 CT82",
-      "현대 "
+      "아이바닥 CT82",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30545,13 +30545,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct83",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct83",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT83",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30569,8 +30569,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT83",
-      "현대 CT83",
-      "현대 "
+      "아이바닥 CT83",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30580,13 +30580,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct86",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct86",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT86",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30604,8 +30604,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT86",
-      "현대 CT86",
-      "현대 "
+      "아이바닥 CT86",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30615,13 +30615,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct91",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct91",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT91",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30639,8 +30639,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT91",
-      "현대 CT91",
-      "현대 "
+      "아이바닥 CT91",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30650,13 +30650,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct921",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct921",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT921",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30674,8 +30674,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT921",
-      "현대 CT921",
-      "현대 "
+      "아이바닥 CT921",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30685,13 +30685,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct93",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct93",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT93",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30709,8 +30709,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT93",
-      "현대 CT93",
-      "현대 "
+      "아이바닥 CT93",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30720,13 +30720,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-ct94",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-ct94",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "CT94",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30744,8 +30744,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "CT94",
-      "현대 CT94",
-      "현대 "
+      "아이바닥 CT94",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30755,13 +30755,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmc10",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmc10",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMC10",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30779,8 +30779,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMC10",
-      "현대 NMC10",
-      "현대 "
+      "아이바닥 NMC10",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30790,13 +30790,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmc33",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmc33",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMC33",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30814,8 +30814,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMC33",
-      "현대 NMC33",
-      "현대 "
+      "아이바닥 NMC33",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30825,13 +30825,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmc40",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmc40",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMC40",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30849,8 +30849,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMC40",
-      "현대 NMC40",
-      "현대 "
+      "아이바닥 NMC40",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30860,13 +30860,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmh31",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmh31",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMH31",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30884,8 +30884,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMH31",
-      "현대 NMH31",
-      "현대 "
+      "아이바닥 NMH31",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30895,13 +30895,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmh44",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmh44",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMH44",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30919,8 +30919,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMH44",
-      "현대 NMH44",
-      "현대 "
+      "아이바닥 NMH44",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30930,13 +30930,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmh48",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmh48",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMH48",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30954,8 +30954,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMH48",
-      "현대 NMH48",
-      "현대 "
+      "아이바닥 NMH48",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -30965,13 +30965,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmh88",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmh88",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMH88",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -30989,8 +30989,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMH88",
-      "현대 NMH88",
-      "현대 "
+      "아이바닥 NMH88",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31000,13 +31000,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmh93",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmh93",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMH93",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31024,8 +31024,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMH93",
-      "현대 NMH93",
-      "현대 "
+      "아이바닥 NMH93",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31035,13 +31035,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmr31",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmr31",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMR31",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31059,8 +31059,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMR31",
-      "현대 NMR31",
-      "현대 "
+      "아이바닥 NMR31",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31070,13 +31070,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmr44",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmr44",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMR44",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31094,8 +31094,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMR44",
-      "현대 NMR44",
-      "현대 "
+      "아이바닥 NMR44",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31105,13 +31105,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmr48",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmr48",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMR48",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31129,8 +31129,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMR48",
-      "현대 NMR48",
-      "현대 "
+      "아이바닥 NMR48",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31140,13 +31140,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmr88",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmr88",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMR88",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31164,8 +31164,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMR88",
-      "현대 NMR88",
-      "현대 "
+      "아이바닥 NMR88",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31175,13 +31175,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-nmr93",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-nmr93",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "NMR93",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31199,8 +31199,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "NMR93",
-      "현대 NMR93",
-      "현대 "
+      "아이바닥 NMR93",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31210,13 +31210,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-stm1021",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-stm1021",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "STM1021",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31234,8 +31234,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "STM1021",
-      "현대 STM1021",
-      "현대 "
+      "아이바닥 STM1021",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",
@@ -31245,13 +31245,13 @@ export const productSearchMetadata = [
     "metadata_confidence": 0.85
   },
   {
-    "product_id": "러버타일-현대-stm3021",
-    "brand": "현대",
+    "product_id": "러버타일-아이바닥-stm3021",
+    "brand": "아이바닥",
     "category": "러버타일",
     "product_name": "",
     "product_code": "STM3021",
     "series": "",
-    "line": "현대",
+    "line": "아이바닥",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
@@ -31269,8 +31269,8 @@ export const productSearchMetadata = [
     "spec_tag": null,
     "search_aliases": [
       "STM3021",
-      "현대 STM3021",
-      "현대 "
+      "아이바닥 STM3021",
+      "아이바닥 "
     ],
     "search_keywords": [
       "무광",

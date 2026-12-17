@@ -41,7 +41,7 @@ export function filterVisibleProducts(list, forceInclude = false) {
  * @param {Array<string>} [categoriesList]
  * @returns {Array<string>}
  */
-export function getVisibleCategories(categoriesList = ["데코타일", "장판", "마루", "벽지", "카페트타일", "부자재"]) {
+export function getVisibleCategories(categoriesList = ["데코타일", "장판", "마루", "벽지", "카페트타일", "러버타일", "부자재"]) {
   if (!HIDE_SUB_MATERIALS) return categoriesList;
   return categoriesList.filter(c => c !== "부자재" && c !== "부자재류");
 }

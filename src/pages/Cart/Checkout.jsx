@@ -29,6 +29,8 @@ import {
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
 import { isProductSoldOut } from "../../utils/soldOutUtils";
+import BusinessOrderVerification from "../../components/checkout/BusinessOrderVerification";
+import { mayOrder, readBusinessOrderStatus } from "../../components/checkout/businessVerification";
 import "./Checkout.css";
 
 const DELIVERY_TIME_OPTIONS = [
@@ -478,6 +480,27 @@ export default function Checkout() {
 
   const totalTypesCount = checkoutItems.length;
 
+  // Keep verification bound to the active account, not a previous login.
+  const verificationUserId = user?.id;
+  const verificationSequence = useRef(0);
+  const [businessCheck, setBusinessCheck] = useState(null);
+  async function refreshBusinessCheck() {
+    if (!verificationUserId) return;
+    const seq = ++verificationSequence.current;
+    setBusinessCheck({ userId: verificationUserId, loading: true });
+    try {
+      const gate = await readBusinessOrderStatus();
+      if (seq === verificationSequence.current) setBusinessCheck({ userId: verificationUserId, gate });
+    } catch {
+      if (seq === verificationSequence.current) setBusinessCheck({ userId: verificationUserId, failed: true });
+    }
+  }
+  useEffect(() => {
+    if (verificationUserId) void refreshBusinessCheck();
+    return () => { verificationSequence.current += 1; };
+  }, [verificationUserId]);
+  const activeBusinessCheck = businessCheck?.userId === verificationUserId ? businessCheck : null;
+
   // 주문 실행
   const handleOrderSubmit = async (e) => {
     e.preventDefault();
@@ -497,6 +520,11 @@ export default function Checkout() {
     // 로그인 여부 검사
     if (!user) {
       openLoginModal();
+      return;
+    }
+
+    if (!mayOrder(activeBusinessCheck?.gate)) {
+      setErrorMsg("사업자등록증 제출 상태를 확인한 뒤 주문해 주세요.");
       return;
     }
 
@@ -1594,10 +1622,18 @@ export default function Checkout() {
                 </label>
               </div>
 
-              <button 
-                type="submit" 
-                className="btn-order-submit" 
-                disabled={loading}
+              <BusinessOrderVerification
+                key={verificationUserId || "guest"}
+                userId={verificationUserId}
+                gate={activeBusinessCheck?.gate}
+                loading={!activeBusinessCheck || activeBusinessCheck.loading}
+                failed={activeBusinessCheck?.failed}
+                onRefresh={refreshBusinessCheck}
+              />
+              <button
+                type="submit"
+                className="btn-order-submit"
+                disabled={loading || (Boolean(verificationUserId) && !mayOrder(activeBusinessCheck?.gate))}
               >
                 {loading ? "주문 접수 중..." : "최종 주문하기"}
               </button>

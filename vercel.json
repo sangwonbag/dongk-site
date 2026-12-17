@@ -87,6 +87,12 @@
       ]
     }
   ],
+  "functions": {
+    "api/business-certificate.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/{tesseract.js,tesseract.js-core,@tesseract.js-data,pdfjs-dist,@napi-rs}/**"
+    }
+  },
   "redirects": [
     {
       "source": "/materials/%EC%9E%A5%ED%8C%90-%ED%98%84%EB%8C%80-%EC%B0%B8%EB%8B%A4%EC%9B%80-c1152_detail",

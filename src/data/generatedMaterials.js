@@ -20504,11 +20504,11 @@ export const materials = [
     "description": "디럭스"
   },
   {
-    "id": "러버타일-현대-ct10",
+    "id": "러버타일-아이바닥-ct10",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT10",
     "code": "CT10",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT10.jpg",
@@ -20519,7 +20519,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20527,11 +20527,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct101",
+    "id": "러버타일-아이바닥-ct101",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT101",
     "code": "CT101",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT101.jpg",
@@ -20542,7 +20542,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20550,11 +20550,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct11",
+    "id": "러버타일-아이바닥-ct11",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT11",
     "code": "CT11",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT11.jpg",
@@ -20565,7 +20565,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20573,11 +20573,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct23",
+    "id": "러버타일-아이바닥-ct23",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT23",
     "code": "CT23",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT23.jpg",
@@ -20588,7 +20588,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20596,11 +20596,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct402",
+    "id": "러버타일-아이바닥-ct402",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT402",
     "code": "CT402",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT402.jpg",
@@ -20611,7 +20611,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20619,11 +20619,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct43",
+    "id": "러버타일-아이바닥-ct43",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT43",
     "code": "CT43",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT43.jpg",
@@ -20634,7 +20634,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20642,11 +20642,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct47",
+    "id": "러버타일-아이바닥-ct47",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT47",
     "code": "CT47",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT47.jpg",
@@ -20657,7 +20657,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20665,11 +20665,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct52",
+    "id": "러버타일-아이바닥-ct52",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT52",
     "code": "CT52",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT52.jpg",
@@ -20680,7 +20680,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20688,11 +20688,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct54",
+    "id": "러버타일-아이바닥-ct54",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT54",
     "code": "CT54",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT54.jpg",
@@ -20703,7 +20703,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20711,11 +20711,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct56",
+    "id": "러버타일-아이바닥-ct56",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT56",
     "code": "CT56",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT56.jpg",
@@ -20726,7 +20726,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20734,11 +20734,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct57",
+    "id": "러버타일-아이바닥-ct57",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT57",
     "code": "CT57",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT57.jpg",
@@ -20749,7 +20749,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20757,11 +20757,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct806",
+    "id": "러버타일-아이바닥-ct806",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT806",
     "code": "CT806",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT806.jpg",
@@ -20772,7 +20772,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20780,11 +20780,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct82",
+    "id": "러버타일-아이바닥-ct82",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT82",
     "code": "CT82",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT82.jpg",
@@ -20795,7 +20795,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20803,11 +20803,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct83",
+    "id": "러버타일-아이바닥-ct83",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT83",
     "code": "CT83",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT83.jpg",
@@ -20818,7 +20818,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20826,11 +20826,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct86",
+    "id": "러버타일-아이바닥-ct86",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT86",
     "code": "CT86",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT86.jpg",
@@ -20841,7 +20841,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20849,11 +20849,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct91",
+    "id": "러버타일-아이바닥-ct91",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT91",
     "code": "CT91",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT91.jpg",
@@ -20864,7 +20864,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20872,11 +20872,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct921",
+    "id": "러버타일-아이바닥-ct921",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT921",
     "code": "CT921",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT921.jpg",
@@ -20887,7 +20887,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20895,11 +20895,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct93",
+    "id": "러버타일-아이바닥-ct93",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT93",
     "code": "CT93",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT93.jpg",
@@ -20910,7 +20910,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20918,11 +20918,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-ct94",
+    "id": "러버타일-아이바닥-ct94",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "CT94",
     "code": "CT94",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/CT94.jpg",
@@ -20933,7 +20933,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20941,11 +20941,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmc10",
+    "id": "러버타일-아이바닥-nmc10",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMC10",
     "code": "NMC10",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMC10.jpg",
@@ -20956,7 +20956,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20964,11 +20964,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmc33",
+    "id": "러버타일-아이바닥-nmc33",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMC33",
     "code": "NMC33",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMC33.jpg",
@@ -20979,7 +20979,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T",
       "size": "500x500mm",
       "packing": ""
@@ -20987,11 +20987,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmc40",
+    "id": "러버타일-아이바닥-nmc40",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMC40",
     "code": "NMC40",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMC40.jpg",
@@ -21002,7 +21002,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21010,11 +21010,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmh31",
+    "id": "러버타일-아이바닥-nmh31",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMH31",
     "code": "NMH31",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMH31.jpg",
@@ -21025,7 +21025,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 3.5T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 3.5T",
       "size": "500x500mm",
       "packing": ""
@@ -21033,11 +21033,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmh44",
+    "id": "러버타일-아이바닥-nmh44",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMH44",
     "code": "NMH44",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMH44.jpg",
@@ -21048,7 +21048,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 3.5T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 3.5T",
       "size": "500x500mm",
       "packing": ""
@@ -21056,11 +21056,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmh48",
+    "id": "러버타일-아이바닥-nmh48",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMH48",
     "code": "NMH48",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMH48.jpg",
@@ -21071,7 +21071,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 3.5T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 3.5T",
       "size": "500x500mm",
       "packing": ""
@@ -21079,11 +21079,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmh88",
+    "id": "러버타일-아이바닥-nmh88",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMH88",
     "code": "NMH88",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMH88.jpg",
@@ -21094,7 +21094,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 3.5T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 3.5T",
       "size": "500x500mm",
       "packing": ""
@@ -21102,11 +21102,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmh93",
+    "id": "러버타일-아이바닥-nmh93",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMH93",
     "code": "NMH93",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMH93.jpg",
@@ -21117,7 +21117,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 3.5T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 3.5T",
       "size": "500x500mm",
       "packing": ""
@@ -21125,11 +21125,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmr31",
+    "id": "러버타일-아이바닥-nmr31",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMR31",
     "code": "NMR31",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMR31.jpg",
@@ -21140,7 +21140,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21148,11 +21148,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmr44",
+    "id": "러버타일-아이바닥-nmr44",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMR44",
     "code": "NMR44",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMR44.jpg",
@@ -21163,7 +21163,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21171,11 +21171,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmr48",
+    "id": "러버타일-아이바닥-nmr48",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMR48",
     "code": "NMR48",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMR48.jpg",
@@ -21186,7 +21186,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21194,11 +21194,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmr88",
+    "id": "러버타일-아이바닥-nmr88",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMR88",
     "code": "NMR88",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMR88.jpg",
@@ -21209,7 +21209,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21217,11 +21217,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-nmr93",
+    "id": "러버타일-아이바닥-nmr93",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "NMR93",
     "code": "NMR93",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/NMR93.jpg",
@@ -21232,7 +21232,7 @@ export const materials = [
     "price": 0,
     "thickness": "3.0T / 4.0T",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "3.0T / 4.0T",
       "size": "500x500mm",
       "packing": ""
@@ -21240,11 +21240,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-stm1021",
+    "id": "러버타일-아이바닥-stm1021",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "STM1021",
     "code": "STM1021",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/STM1021.jpg",
@@ -21255,7 +21255,7 @@ export const materials = [
     "price": 0,
     "thickness": "",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "",
       "size": "제품별 규격 문의",
       "packing": "Box 단위"
@@ -21263,11 +21263,11 @@ export const materials = [
     "description": ""
   },
   {
-    "id": "러버타일-현대-stm3021",
+    "id": "러버타일-아이바닥-stm3021",
     "category": "러버타일",
-    "brand": "현대",
+    "brand": "아이바닥",
     "line": "",
-    "subLine": "현대",
+    "subLine": "아이바닥",
     "name": "STM3021",
     "code": "STM3021",
     "thumbnail": "/images/Thumbnail_Image/materials/%EB%9F%AC%EB%B2%84%ED%83%80%EC%9D%BC/%ED%98%84%EB%8C%80/STM3021.jpg",
@@ -21278,7 +21278,7 @@ export const materials = [
     "price": 0,
     "thickness": "",
     "specs": {
-      "division": "현대",
+      "division": "아이바닥",
       "thickness": "",
       "size": "제품별 규격 문의",
       "packing": "Box 단위"

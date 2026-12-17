@@ -21,6 +21,7 @@ function getMd5StorageKey(absPath) {
 
 // Helper to extract a readable brand name from folder
 function extractBrand(folderName, category) {
+    if (category === '러버타일' && folderName === '현대') return '아이바닥';
     if (folderName.includes('KCC')) return 'KCC';
     if (folderName.toLowerCase().includes('dongshin')) return '동신';
     if (folderName.toLowerCase().includes('yousung')) return '유성';
@@ -859,7 +860,7 @@ function applyRules(category, brand, line, fileName, nameOnly, id, code, brandFo
             }
             break;
         case '러버타일':
-            if (brand === '현대') {
+            if (brand === '아이바닥') {
                     let overrideName = `러버타일 ${code}`;
                     let overrideLine = "";
                     
@@ -1014,6 +1015,9 @@ function processDirectory(dirPath, category, brandFolder, lineFolder) {
 
             const activeLine = lineFolder || "";
             const computedBrand = extractBrand(brandFolder || "기타", category);
+            if (category === '러버타일' && computedBrand === '아이바닥') {
+                id = `러버타일-아이바닥-${finalCode.toLowerCase()}`;
+            }
 
             // Apply rules
             const rules = applyRules(category, computedBrand, activeLine, file.name, cleanName, id, finalCode, brandFolder);
