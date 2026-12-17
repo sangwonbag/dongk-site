@@ -40,6 +40,7 @@ const AdminAnalytics = React.lazy(() => import("../pages/AdminAnalytics/AdminAna
 const AdminConstructionCases = React.lazy(() => import("../pages/AdminConstructionCases/AdminConstructionCases"));
 const AdminMaterials = React.lazy(() => import("../pages/AdminMaterials/AdminMaterials"));
 const AdminProducts = React.lazy(() => import("../pages/AdminProducts/AdminProducts"));
+const BusinessVerification = React.lazy(() => import("../pages/Admin/BusinessVerification/BusinessVerification"));
 const AdminOrders = React.lazy(() => import("../pages/Admin/Orders/AdminOrders"));
 const AdminCatalogIngest = React.lazy(() => import("../pages/Admin/CatalogIngest/AdminCatalogIngest"));
 
@@ -165,6 +166,7 @@ export default function App() {
             <Route path="/order-complete" element={<OrderComplete />} />
             <Route path="/orders" element={<OrderHistory />} />
             <Route path="/admin-orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+            <Route path="/admin/business-verification" element={<AdminRoute><BusinessVerification /></AdminRoute>} />
             <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
             
             <Route path="*" element={<Navigate to="/" replace />} />
