@@ -3,6 +3,7 @@ import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loadSeoCatalog } from './lib/seoCatalog.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,8 +24,6 @@ function xmlEscape(str) {
 async function run() {
   console.log('[Sitemap] Generating automated sitemap.xml...');
 
-  const today = new Date().toISOString().split('T')[0];
-
   // Static Public Routes
   const staticRoutes = [
     { url: '/', priority: '1.0', changefreq: 'daily' },
@@ -42,31 +41,8 @@ async function run() {
     { url: '/cookie-policy', priority: '0.5', changefreq: 'yearly' },
   ];
 
-  // Load generated materials dataset
-  const materialsFilePath = path.join(rootDir, 'src', 'data', 'generatedMaterials.js');
-  let materials = [];
-
-  if (fs.existsSync(materialsFilePath)) {
-    try {
-      const mod = await import(`file://${materialsFilePath}`);
-      materials = mod.generatedMaterials || mod.materials || [];
-    } catch (e) {
-      console.warn('[Sitemap] Failed to import generatedMaterials.js:', e.message);
-    }
-  }
-
-  // Fallback to materials.db.js if empty
-  if (materials.length === 0) {
-    const dbFilePath = path.join(rootDir, 'src', 'data', 'materials.db.js');
-    if (fs.existsSync(dbFilePath)) {
-      try {
-        const mod = await import(`file://${dbFilePath}`);
-        materials = mod.materials || [];
-      } catch (e) {
-        console.warn('[Sitemap] Failed to import materials.db.js:', e.message);
-      }
-    }
-  }
+  // Both outputs consume the exact same validated build snapshot.
+  const materials = await loadSeoCatalog(rootDir);
 
   console.log(`[Sitemap] Found ${materials.length} product materials.`);
 
@@ -75,13 +51,13 @@ async function run() {
 
   for (const item of materials) {
     // Match the canonical URL used by product HTML and the React detail page.
-    const rawId = item.id || item.slug || item.code;
+    const rawId = item.id;
     if (!rawId || seenIds.has(String(rawId))) continue;
     seenIds.add(String(rawId));
 
-    const itemLastMod = item.updated_at
-      ? new Date(item.updated_at).toISOString().split('T')[0]
-      : today;
+    const parsedDate = item.updated_at ? new Date(item.updated_at) : null;
+    const itemLastMod = parsedDate && Number.isFinite(parsedDate.getTime()) && parsedDate.getTime() <= Date.now()
+      ? parsedDate.toISOString() : null;
 
     const encodedId = encodeURIComponent(String(rawId));
     materialUrls.push({
@@ -99,7 +75,6 @@ async function run() {
   for (const route of staticRoutes) {
     xml += `  <url>\n`;
     xml += `    <loc>${xmlEscape(BASE_URL + route.url)}</loc>\n`;
-    xml += `    <lastmod>${today}</lastmod>\n`;
     xml += `    <changefreq>${route.changefreq}</changefreq>\n`;
     xml += `    <priority>${route.priority}</priority>\n`;
     xml += `  </url>\n`;
@@ -109,7 +84,7 @@ async function run() {
   for (const route of materialUrls) {
     xml += `  <url>\n`;
     xml += `    <loc>${xmlEscape(BASE_URL + route.url)}</loc>\n`;
-    xml += `    <lastmod>${route.lastmod}</lastmod>\n`;
+    if (route.lastmod) xml += `    <lastmod>${route.lastmod}</lastmod>\n`;
     xml += `    <changefreq>${route.changefreq}</changefreq>\n`;
     xml += `    <priority>${route.priority}</priority>\n`;
     xml += `  </url>\n`;
@@ -136,6 +111,10 @@ async function run() {
 
   // Vite copies public/ before postbuild. Update dist/ too, or the deployed sitemap can stay stale.
   const sitemapPath = path.join(rootDir, 'public', 'sitemap.xml');
+  fs.mkdirSync(path.dirname(sitemapPath), { recursive: true });
+  if (staticRoutes.length + materialUrls.length + catalogRoutes.length > 50000 || Buffer.byteLength(xml) > 50 * 1024 * 1024) {
+    throw new Error('Sitemap exceeds one-file limits; split into a sitemap index before deployment');
+  }
   fs.writeFileSync(sitemapPath, xml, 'utf8');
   const distDir = path.join(rootDir, 'dist');
   if (fs.existsSync(distDir)) {
@@ -149,3 +128,4 @@ run().catch(err => {
   console.error('[Sitemap Error]:', err);
   process.exit(1);
 });
+

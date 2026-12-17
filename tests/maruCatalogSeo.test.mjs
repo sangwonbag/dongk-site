@@ -88,18 +88,23 @@ test('asset guard rejects missing/wrong type before page writing', () => {
 test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/alias entries', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'dk-catalog-postbuild-'));
   try {
-    for (const rel of ['scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
+    for (const rel of [
+      'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/prepareSeoCatalog.mjs',
+      'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js',
+      'scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
       const dest = path.join(temp,rel); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(repo,rel),dest);
     }
     fs.writeFileSync(path.join(temp,'package.json'),'{"type":"module"}');
     const dist = path.join(temp,'dist');
     fs.mkdirSync(dist); fs.mkdirSync(path.join(temp,'public'));
     fs.writeFileSync(path.join(dist,'index.html'), '<!doctype html><html lang="ko"><head><title>Home</title></head><body><div id="root"></div></body></html>');
-    // Minimal product fixture exercises the old product loop and sitemap retention.
-    fs.writeFileSync(path.join(temp,'src/data/generatedMaterials.js'), 'export const generatedMaterials = [{id:"test-id",code:"TX123",name:"test",brand:"KCC",category:"데코타일"}]');
+    // Use local catalog fixtures without network access.
+    fs.writeFileSync(path.join(temp,'src/data/materials.db.js'), 'export const materials = [{id:"test-id",code:"TX123",name:"test",brand:"KCC",category:"데코타일"}]');
     makeFixtureAssets(dist);
-    execFileSync(process.execPath,['scripts/prerender.mjs'],{cwd:temp});
-    execFileSync(process.execPath,['scripts/generateSitemap.mjs'],{cwd:temp});
+    const options = { cwd: temp, env: { PATH: process.env.PATH, SEO_CATALOG_MODE: 'local' } };
+    execFileSync(process.execPath, ['scripts/prepareSeoCatalog.mjs'], options);
+    execFileSync(process.execPath,['scripts/prerender.mjs'],options);
+    execFileSync(process.execPath,['scripts/generateSitemap.mjs'],options);
     const xml = fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
     assert.equal(xml,fs.readFileSync(path.join(temp,'public/sitemap.xml'),'utf8'));
     const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
@@ -107,6 +112,7 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
     const details = urls.filter(u => u.startsWith(site+MARU_CATALOG_HUB));
     assert.equal(details.length,catalogs.length+1);
     assert.ok(urls.includes(site+'/materials/test-id'));
+    assert.equal(urls.filter(url => url.startsWith(site + '/materials/yuseong-fineo-unique-')).length, 82);
     assert.ok(urls.includes(site+'/guide/wood-floor-comparison'));
     assert.ok(urls.includes(site+'/samplebooks'));
     assert.ok(!urls.some(u => /\.pdf|bookId=|\.html$/.test(u)));

@@ -1,0 +1,55 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+import { loadSeoCatalog, getSeoProductKeys } from './lib/seoCatalog.mjs';
+import { htmlEscape, productOutputPath } from './lib/seoHtml.mjs';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const distDir = path.join(rootDir, 'dist');
+const products = await loadSeoCatalog(rootDir);
+const xml = await fs.readFile(path.join(distDir, 'sitemap.xml'), 'utf8');
+assert.equal(xml, await fs.readFile(path.join(rootDir, 'public/sitemap.xml'), 'utf8'));
+const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1].replace(/&amp;/g, '&'));
+const unique = new Set(urls);
+assert.equal(unique.size, urls.length, 'Duplicate sitemap URLs');
+const sitemapProducts = urls.filter(url => url.startsWith('https://dkfloor.co.kr/materials/'));
+assert.equal(sitemapProducts.length, products.length, 'Sitemap and shared snapshot must contain identical product sets');
+let aliases = 0;
+for (const item of products) {
+  const canonical = `https://dkfloor.co.kr/materials/${encodeURIComponent(item.id)}`;
+  assert.ok(unique.has(canonical), `Missing sitemap URL: ${item.id}`);
+  for (const key of getSeoProductKeys(item)) {
+    const html = await fs.readFile(productOutputPath(distDir, key), 'utf8');
+    assert.equal((html.match(/rel="canonical"/g) || []).length, 1, `Canonical count: ${key}`);
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}"`), `Canonical target: ${key}`);
+    assert.match(html, /<h1>[^]*?<\/h1>/);
+    if (item.code) assert.ok(html.includes(htmlEscape(item.code)), `Product code missing: ${key}`);
+    assert.doesNotMatch(html, /name="robots" content="noindex/);
+    const json = html.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/);
+    assert.ok(json, `Missing JSON-LD: ${key}`);
+    const data = JSON.parse(json[1]);
+    const product = data.find(row => row['@type'] === 'Product');
+    assert.equal(product.url, canonical);
+    assert.equal(product.sku, item.code || item.id);
+    assert.equal(product.offers, undefined, 'No inferred public prices');
+    aliases += key === item.id ? 0 : 1;
+  }
+}
+const fineoModule = await import(pathToFileURL(path.join(rootDir, 'src/data/fineoUniqueMaterials.generated.js')).href);
+const fineo = fineoModule.fineoUniqueMaterials;
+let fineoIncluded = 0;
+for (const item of fineo) {
+  const match = products.find(product => product.id === item.id || product._seoAliases?.includes(item.id));
+  // A future intentional DB deactivation must be reviewed separately. For the
+  // current 82 active local products, every candidate is an acceptance criterion.
+  assert.ok(match, `Fineo candidate missing or inactive; review before acceptance: ${item.id}`);
+  fineoIncluded += 1;
+}
+for (const route of ['login', 'cart', 'checkout', 'orders', 'admin']) {
+  assert.ok(!unique.has(`https://dkfloor.co.kr/${route}`), `Private route in sitemap: ${route}`);
+  const html = await fs.readFile(path.join(distDir, route, 'index.html'), 'utf8');
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+}
+console.log(JSON.stringify({ result: 'passed', canonicalProducts: products.length, aliasFiles: aliases,
+  sitemapUrls: urls.length, fineoCandidates: fineo.length, fineoIncluded }, null, 2));

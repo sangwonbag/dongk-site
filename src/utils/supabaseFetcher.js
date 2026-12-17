@@ -414,6 +414,19 @@ export function mapProductRow(p) {
   }
 
   if (localMatch) {
+    if (localMatch.slug === p.slug && p.slug?.startsWith('yuseong-fineo-unique-')) {
+      for (const field of ['images', 'detailImages', 'descriptionImages', 'cautionImages', 'samplebook_pdf', 'samplebook_cover']) {
+        mapped[field] = localMatch[field];
+      }
+      mapped.slug = p.slug;
+      mapped.size_text = p.size_text;
+      mapped.unit = p.unit;
+      mapped.specs.packing = localMatch.specs?.packing || p.unit;
+      if (!Number(p.price)) {
+        mapped.price_status = 'inquiry';
+        mapped.isPriceInquiry = true;
+      }
+    }
     mapped.collection = mapped.collection || localMatch.collection;
     mapped.series = mapped.series || localMatch.series;
     mapped.note = localMatch.note;

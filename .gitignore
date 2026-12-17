@@ -31,3 +31,7 @@ shinhan_files_recovery.json
 __pycache__/
 test-results/
 playwright-report/
+
+# SEO build snapshot (server-side build intermediate)
+.seo-build/
+

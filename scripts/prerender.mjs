@@ -3,49 +3,14 @@ import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loadSeoCatalog, getSeoProductKeys } from './lib/seoCatalog.mjs';
+import { htmlEscape, renderPageHtml, createProductMeta, productOutputPath } from './lib/seoHtml.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const BASE_URL = 'https://dkfloor.co.kr';
-
-function htmlEscape(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-// Brand normalizer helper
-function getBrandName(item) {
-  let b = (item.brand || item.brandName || '').trim();
-  if (!b && item.code) {
-    const code = String(item.code).toUpperCase();
-    if (code.startsWith('TS')) b = 'KCC';
-    else if (code.startsWith('D') || code.startsWith('DS') || code.startsWith('CH')) b = '동신';
-    else if (code.includes('LX') || code.startsWith('LX')) b = 'LX';
-    else if (code.includes('LG') || code.startsWith('LG')) b = 'LG';
-  }
-  return b || '동경바닥재';
-}
-
-function generateSlug(item) {
-  const cat = (item.category || '').trim();
-  const brand = getBrandName(item);
-  const line = (item.line || item.line_name || '').trim().replace(/\s+/g, '_');
-  const code = (item.code || '').trim().replace(/\s+/g, '_');
-
-  const parts = [];
-  if (cat) parts.push(cat);
-  if (brand) parts.push(brand);
-  if (line) parts.push(line);
-  if (code) parts.push(code);
-
-  return parts.join('-').toLowerCase();
-}
 
 async function runPrerender() {
   console.log('[Prerender] Starting post-build SSG / Static Snapshot Generation...');
@@ -59,30 +24,7 @@ async function runPrerender() {
   const baseHtml = fs.readFileSync(indexPath, 'utf8');
   writeCatalogPages(distDir);
 
-  // Load product dataset
-  const materialsFilePath = path.join(rootDir, 'src', 'data', 'generatedMaterials.js');
-  let materials = [];
-
-  if (fs.existsSync(materialsFilePath)) {
-    try {
-      const mod = await import(`file://${materialsFilePath}`);
-      materials = mod.generatedMaterials || mod.materials || [];
-    } catch (e) {
-      console.warn('[Prerender] Failed to load generatedMaterials.js:', e.message);
-    }
-  }
-
-  if (materials.length === 0) {
-    const dbFilePath = path.join(rootDir, 'src', 'data', 'materials.db.js');
-    if (fs.existsSync(dbFilePath)) {
-      try {
-        const mod = await import(`file://${dbFilePath}`);
-        materials = mod.materials || [];
-      } catch (e) {
-        console.warn('[Prerender] Failed to load materials.db.js:', e.message);
-      }
-    }
-  }
+  const materials = await loadSeoCatalog(rootDir);
 
   console.log(`[Prerender] Loaded ${materials.length} product materials.`);
 
@@ -247,46 +189,7 @@ async function runPrerender() {
     { route: '/admin/orders', outPath: path.join(distDir, 'admin', 'orders', 'index.html'), title: '관리자 주문관리 | 동경바닥재', noindex: true }
   ];
 
-  function generatePageHtml(meta) {
-    let html = baseHtml;
-
-    if (meta.title) {
-      html = html.replace(/<title>.*?<\/title>/i, `<title>${htmlEscape(meta.title)}<\/title>`);
-    }
-
-    let metaTags = '';
-    metaTags += `\n    <meta name="description" content="${htmlEscape(meta.description || '')}" />`;
-    metaTags += `\n    <meta name="robots" content="${meta.noindex ? 'noindex, nofollow' : 'index, follow'}" />`;
-    if (meta.canonical) {
-      metaTags += `\n    <link rel="canonical" href="${htmlEscape(meta.canonical)}" />`;
-    }
-
-    metaTags += `\n    <meta property="og:title" content="${htmlEscape(meta.title || '')}" />`;
-    metaTags += `\n    <meta property="og:description" content="${htmlEscape(meta.description || '')}" />`;
-    metaTags += `\n    <meta property="og:url" content="${htmlEscape(meta.canonical || BASE_URL)}" />`;
-    metaTags += `\n    <meta property="og:image" content="${htmlEscape(meta.ogImage || `${BASE_URL}/dk-apple-touch-icon-transparent.png`)}" />`;
-    metaTags += `\n    <meta property="og:type" content="${meta.ogType || 'website'}" />`;
-    metaTags += `\n    <meta property="og:site_name" content="동경바닥재" />`;
-
-    metaTags += `\n    <meta name="twitter:card" content="summary_large_image" />`;
-    metaTags += `\n    <meta name="twitter:title" content="${htmlEscape(meta.title || '')}" />`;
-    metaTags += `\n    <meta name="twitter:description" content="${htmlEscape(meta.description || '')}" />`;
-    metaTags += `\n    <meta name="twitter:image" content="${htmlEscape(meta.ogImage || `${BASE_URL}/dk-apple-touch-icon-transparent.png`)}" />`;
-
-    if (meta.jsonLd) {
-      const jsonStr = JSON.stringify(meta.jsonLd);
-      metaTags += `\n    <script type="application/ld+json" data-seo="json-ld">${jsonStr}</script>`;
-    }
-
-    html = html.replace(/<meta name="description"[^>]*>/gi, '');
-    html = html.replace('</head>', `${metaTags}\n  </head>`);
-
-    if (meta.contentHtml) {
-      html = html.replace('<div id="root"></div>', `<div id="root">${meta.contentHtml}</div>`);
-    }
-
-    return html;
-  }
+  const generatePageHtml = (meta) => renderPageHtml(baseHtml, meta);
 
   // Generate static pages
   for (const page of staticPages) {
@@ -302,149 +205,38 @@ async function runPrerender() {
     console.log(`[Prerender] Wrote static snapshot: ${page.route} -> ${page.outPath}`);
   }
 
-  // 2. Generate Product Detail SSG snapshots for ALL candidate identifiers
-  let prodCount = 0;
-  const createdPaths = new Set();
-
+  // Validate all product routes BEFORE any product output changes.
+  const outputs = new Map();
   for (const item of materials) {
-    const brand = getBrandName(item);
-    const category = item.category || '바닥재';
-    const line = item.line || '';
-    const name = item.name || item.code || '';
-    const code = item.code || '';
-
-    // Collect all valid URL key aliases for this product
-    const candidateKeys = new Set();
-
-    if (item.id) candidateKeys.add(String(item.id));
-    if (item.product_id) candidateKeys.add(String(item.product_id));
-    if (item.slug) candidateKeys.add(String(item.slug));
-    if (code) {
-      candidateKeys.add(code);
-      candidateKeys.add(code.replace(/\s+/g, '_'));
-      candidateKeys.add(code.replace(/\s+/g, '-'));
-    }
-    const autoSlug = generateSlug(item);
-    if (autoSlug) candidateKeys.add(autoSlug);
-
-    const primaryKey = String(item.id || item.slug || code);
-
-    const displayName = `${brand} ${line} ${name}`.replace(/\s+/g, ' ').trim();
-    const pageTitle = `${brand} ${line ? `${line} ` : ''}${name} ${category} | 동경바닥재`.replace(/\s+/g, ' ').trim();
-
-    const size = item.specs?.size || item.spec || item.size_text || '';
-    const thickness = item.thickness || item.specs?.thickness || '';
-    const packing = item.specs?.packing || item.unit || item.packing || '';
-    const unit = item.unit || '박스';
-    const adhesive = (category === '데코타일') ? '데코타일 본드' : (item.adhesive || '권장 전용 본드');
-
-    const descParts = [];
-    if (brand) descParts.push(`브랜드: ${brand}`);
-    if (category) descParts.push(`카테고리: ${category}`);
-    if (line) descParts.push(`라인업: ${line}`);
-    if (code) descParts.push(`제품코드: ${code}`);
-    if (thickness) descParts.push(`두께: ${thickness}`);
-    if (size) descParts.push(`규격: ${size}`);
-    if (packing) descParts.push(`포장: ${packing}`);
-    if (unit) descParts.push(`판매단위: ${unit}`);
-    if (adhesive) descParts.push(`권장접착제: ${adhesive}`);
-
-    const pageDesc = `${displayName}. ${descParts.join(', ')}. 동경바닥재에서 제품 규격을 확인하고 납품·시공 견적을 문의하세요.`;
-    const canonicalUrl = `${BASE_URL}/materials/${encodeURIComponent(primaryKey)}`;
-    const imgUrl = item.thumbnail ? (item.thumbnail.startsWith('http') ? item.thumbnail : `${BASE_URL}${item.thumbnail}`) : `${BASE_URL}/dk-apple-touch-icon-transparent.png`;
-
-    const productJsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      'name': displayName,
-      'image': [imgUrl],
-      'description': pageDesc,
-      'sku': code || String(primaryKey),
-      'brand': { '@type': 'Brand', 'name': brand },
-      'url': canonicalUrl,
-      'mainEntityOfPage': canonicalUrl,
-      'category': category,
-      'additionalProperty': [
-        ...(thickness ? [{ '@type': 'PropertyValue', 'name': '두께', 'value': String(thickness) }] : []),
-        ...(size ? [{ '@type': 'PropertyValue', 'name': '규격', 'value': String(size) }] : []),
-        ...(packing ? [{ '@type': 'PropertyValue', 'name': '포장 단위', 'value': String(packing) }] : []),
-        ...(unit ? [{ '@type': 'PropertyValue', 'name': '판매 단위', 'value': String(unit) }] : [])
-      ]
-    };
-
-    const breadcrumbJsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      'itemListElement': [
-        { '@type': 'ListItem', 'position': 1, 'name': '홈', 'item': `${BASE_URL}/` },
-        { '@type': 'ListItem', 'position': 2, 'name': '자재찾기', 'item': `${BASE_URL}/materials` },
-        { '@type': 'ListItem', 'position': 3, 'name': category, 'item': `${BASE_URL}/materials?category=${encodeURIComponent(category)}` },
-        { '@type': 'ListItem', 'position': 4, 'name': displayName, 'item': canonicalUrl }
-      ]
-    };
-
-    const contentHtml = `
-      <article style="max-width: 1000px; margin: 0 auto; padding: 20px; font-family: Pretendard, sans-serif;">
-        <nav style="font-size: 14px; color: #666; margin-bottom: 20px;">
-          <a href="/">홈</a> &gt; <a href="/materials">자재찾기</a> &gt; <a href="/materials?category=${encodeURIComponent(category)}">${htmlEscape(category)}</a> &gt; <span>${htmlEscape(displayName)}</span>
-        </nav>
-        <h1 style="font-size: 24px; font-weight: 700; color: #111; margin-bottom: 12px;">${htmlEscape(displayName)}</h1>
-        <div style="display: flex; gap: 30px; flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 280px;">
-            <img src="${htmlEscape(imgUrl)}" alt="${htmlEscape(displayName)}" style="width: 100%; border-radius: 8px; border: 1px solid #eee;" />
-          </div>
-          <div style="flex: 1.2; min-width: 300px;">
-            <h2 style="font-size: 18px; margin-bottom: 16px; color: #333;">자재 상세 정보</h2>
-            <table style="width: 100%; border-collapse: collapse; font-size: 14px; border-top: 2px solid #333;">
-              <tbody>
-                <tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left; width: 120px;">제조 브랜드</th><td style="padding: 10px;">${htmlEscape(brand)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">카테고리</th><td style="padding: 10px;">${htmlEscape(category)}</td></tr>
-                ${line ? `<tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">라인업</th><td style="padding: 10px;">${htmlEscape(line)}</td></tr>` : ''}
-                ${code ? `<tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">자재 식별 코드</th><td style="padding: 10px;">${htmlEscape(code)}</td></tr>` : ''}
-                ${thickness ? `<tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">두께 규격</th><td style="padding: 10px;">${htmlEscape(thickness)}</td></tr>` : ''}
-                ${size ? `<tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">제품 가로세로 규격</th><td style="padding: 10px;">${htmlEscape(size)}</td></tr>` : ''}
-                ${packing ? `<tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">포장 패킹 단위</th><td style="padding: 10px;">${htmlEscape(packing)}</td></tr>` : ''}
-                <tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">판매 단위</th><td style="padding: 10px;">${htmlEscape(unit)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><th style="padding: 10px; background: #f9f9f9; text-align: left;">권장 접착 자재</th><td style="padding: 10px;">${htmlEscape(adhesive)}</td></tr>
-              </tbody>
-            </table>
-            <p style="margin: 20px 0 10px; font-size: 14px; color: #555;">현장별 납품·시공 조건과 수량에 따른 견적은 문의해 주세요.</p>
-            <a href="/estimate?materialId=${encodeURIComponent(String(item.id || item.slug || code))}" style="display: inline-block; padding: 12px 20px; background: #b78b37; color: #fff; border-radius: 6px; text-decoration: none; font-weight: 700;">이 자재 견적문의</a>
-          </div>
-        </div>
-      </article>
-    `;
-
-    const html = generatePageHtml({
-      title: pageTitle,
-      description: pageDesc,
-      canonical: canonicalUrl,
-      ogImage: imgUrl,
-      ogType: 'product',
-      jsonLd: [productJsonLd, breadcrumbJsonLd],
-      contentHtml
-    });
-
-    for (const key of candidateKeys) {
-      if (!key) continue;
-      const outPathDir = path.join(distDir, 'materials', key, 'index.html');
-
-      if (!createdPaths.has(outPathDir)) {
-        createdPaths.add(outPathDir);
-        const outDir = path.dirname(outPathDir);
-        if (!fs.existsSync(outDir)) {
-          fs.mkdirSync(outDir, { recursive: true });
-        }
-        fs.writeFileSync(outPathDir, html, 'utf8');
-        prodCount++;
+    const html = generatePageHtml(createProductMeta(item, BASE_URL));
+    for (const key of getSeoProductKeys(item)) {
+      const output = productOutputPath(distDir, key);
+      const existing = outputs.get(output);
+      if (existing && existing.id !== item.id) {
+        throw new Error(`Product route collision: ${key}`);
       }
+      outputs.set(output, { id: item.id, html });
     }
   }
 
-  console.log(`[Prerender] Successfully generated ${prodCount} product static SSG pages across all candidate identifiers in dist/materials/`);
+  // Vite normally clears dist. Also remove stale product snapshots on a direct
+  // postbuild rerun so an inactive/removed product cannot leave an old HTML file.
+  const materialsDir = path.join(distDir, 'materials');
+  if (fs.existsSync(materialsDir)) {
+    for (const entry of fs.readdirSync(materialsDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) fs.rmSync(path.join(materialsDir, entry.name), { recursive: true });
+    }
+  }
+  for (const [output, { html }] of outputs) {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, html, 'utf8');
+  }
+  console.log(`[Prerender] Generated ${materials.length} canonical products, ${outputs.size} canonical/alias HTML files.`);
+
 }
 
 runPrerender().catch(err => {
   console.error('[Prerender Error]:', err);
   process.exit(1);
 });
+
