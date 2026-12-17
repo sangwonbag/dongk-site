@@ -1557,6 +1557,106 @@
   color: #ffffff;
 }
 
+/* Quick links for free estimates and after-sales support */
+.home-service-section {
+  background: #ffffff;
+  padding: 0 0 10px;
+}
+
+.home-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-service-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #0f172a;
+  background: #f8fafc;
+  text-decoration: none;
+}
+
+.home-service-link.home-service-estimate {
+  background: #fffaf0;
+  border-color: #e8d5af;
+}
+
+.home-service-link:hover,
+.home-service-link:focus-visible {
+  border-color: #b88b36;
+  color: #0f172a;
+}
+
+.home-service-link:focus-visible {
+  outline: 2px solid #9c7320;
+  outline-offset: 2px;
+}
+
+.home-service-icon {
+  color: #92712d;
+  flex: 0 0 auto;
+}
+
+.home-service-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.home-service-copy strong {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.home-service-copy span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.home-service-arrow {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 600px) {
+  .home-service-grid {
+    gap: 8px;
+  }
+  .home-service-link {
+    padding: 10px;
+    gap: 7px;
+  }
+  .home-service-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .home-service-copy strong {
+    font-size: 14px;
+  }
+  .home-service-copy span {
+    font-size: 12px;
+    word-break: keep-all;
+  }
+  .home-service-arrow {
+    width: 13px;
+  }
+}
+
+@media (max-width: 350px) {
+  .home-service-arrow {
+    display: none;
+  }
+}
+
 /* Compact Horizontal Notice Strip (~54px) */
 .home-notice-section {
   background: #f8fafc;
