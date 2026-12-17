@@ -35,6 +35,80 @@ export function productOutputPath(distDir, key) {
   return output;
 }
 
+
+/**
+ * The static SEO snapshot is a real no-JS/failure fallback, not the React
+ * first paint. Inline styles run before any Vite assets download, including
+ * on slow connections. No crawler detection or alternate response.
+ */
+const BOOT_HEAD = `<style id="dk-boot-styles">
+  #dk-boot-shell { display: none; font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171717; background: #f7f7f5; box-sizing: border-box; }
+  html[data-dk-boot="pending"] #dk-boot-shell { display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 24px; }
+  html[data-dk-boot="pending"] #dk-prerender-content { display: none; }
+  html[data-dk-boot="slow"] #dk-boot-shell { display: grid; place-items: center; padding: 32px 20px; }
+  #dk-boot-shell .dk-boot-card { max-width: 420px; width: 100%; text-align: center; }
+  #dk-boot-shell .dk-boot-brand { font-size: 25px; font-weight: 700; letter-spacing: -.04em; margin: 0 0 16px; }
+  #dk-boot-shell .dk-boot-status { font-size: 15px; line-height: 1.6; color: #595959; margin: 0; }
+  #dk-boot-shell .dk-boot-progress { width: 104px; height: 3px; background: #dddcd6; margin: 20px auto 0; overflow: hidden; border-radius: 3px; }
+  #dk-boot-shell .dk-boot-progress::after { content: ""; display: block; height: 100%; width: 40%; background: #3a2a1e; animation: dk-boot-slide 1.2s ease-in-out infinite alternate; }
+  @keyframes dk-boot-slide { from { transform: translateX(0); } to { transform: translateX(150%); } }
+  @media (prefers-reduced-motion: reduce) { #dk-boot-shell .dk-boot-progress::after { animation: none; } }
+  #dk-boot-shell .dk-boot-recovery { display: none; }
+  html[data-dk-boot="slow"] #dk-boot-shell .dk-boot-wait { display: none; }
+  html[data-dk-boot="slow"] #dk-boot-shell .dk-boot-recovery { display: block; }
+  #dk-boot-retry { display: inline-block; margin-top: 12px; padding: 10px 18px; border: 1px solid #3a2a1e; border-radius: 4px; background: #fff; color: #3a2a1e; font: inherit; cursor: pointer; }
+  #dk-prerender-content { box-sizing: border-box; max-width: 1000px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 36px); font: 16px/1.7 Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171717; overflow-wrap: anywhere; }
+  #dk-prerender-content h1 { font-size: clamp(24px, 4vw, 32px); margin: 0 0 16px; }
+  #dk-prerender-content h2 { font-size: 20px; margin: 24px 0 12px; }
+  #dk-prerender-content p { margin: 8px 0; }
+  #dk-prerender-content a { color: #3a2a1e; text-decoration: underline; text-underline-offset: 3px; }
+  #dk-prerender-content ul { padding-left: 24px; margin: 16px 0; }
+  #dk-prerender-content li { margin: 5px 0; }
+  #dk-prerender-content table { border-collapse: collapse; max-width: 100%; }
+  #dk-prerender-content td, #dk-prerender-content th { padding: 6px 8px; border: 1px solid #e5e5e5; }
+  #dk-prerender-content img { max-width: 100%; height: auto; }
+</style>
+<script id="dk-boot-script">
+(function () {
+  document.documentElement.setAttribute('data-dk-boot', 'pending');
+  function showRecovery() {
+    // React createRoot removes the entire temporary shell on its first commit.
+    if (document.getElementById('dk-boot-shell')) {
+      document.documentElement.setAttribute('data-dk-boot', 'slow');
+    } else {
+      document.documentElement.removeAttribute('data-dk-boot');
+    }
+  }
+  window.setTimeout(showRecovery, 10000);
+  window.addEventListener('error', function (event) {
+    var target = event.target;
+    if (target && target.tagName === 'SCRIPT' && target.type === 'module') showRecovery();
+  }, true);
+  document.addEventListener('click', function (event) {
+    if (event.target && event.target.id === 'dk-boot-retry') window.location.reload();
+  });
+})();
+</script>`;
+
+function renderBootRoot(contentHtml) {
+  return `<div id="root">
+    <div id="dk-boot-shell">
+      <div class="dk-boot-card">
+        <p class="dk-boot-brand">동경바닥재</p>
+        <div class="dk-boot-wait" role="status">
+          <p class="dk-boot-status">홈페이지를 불러오는 중입니다.</p>
+          <div class="dk-boot-progress" aria-hidden="true"></div>
+        </div>
+        <div class="dk-boot-recovery">
+          <p class="dk-boot-status" role="status">홈페이지 연결이 지연되고 있습니다. 잠시 기다리거나 다시 시도해 주세요.</p>
+          <button id="dk-boot-retry" type="button">다시 시도</button>
+        </div>
+      </div>
+    </div>
+    <div id="dk-prerender-content">${contentHtml || '<noscript><p>홈페이지 이용을 위해 브라우저에서 JavaScript를 활성화해 주세요.</p></noscript>'}</div>
+  </div>`;
+}
+
 // Every visitor and crawler receives the same HTML. No user-agent branching.
 export function renderPageHtml(baseHtml, meta) {
   let html = baseHtml
@@ -62,12 +136,10 @@ export function renderPageHtml(baseHtml, meta) {
     ...(meta.jsonLd ? [`<script type="application/ld+json" data-seo="json-ld">${serializeJsonLd(meta.jsonLd)}</script>`] : []),
   ];
   if (!/<\/head>/i.test(html)) throw new Error('Missing HTML head');
-  html = html.replace(/<\/head>/i, () => `${tags.join('\n    ')}\n  </head>`);
-  if (meta.contentHtml) {
-    const root = /<div\b[^>]*\bid\s*=\s*["']root["'][^>]*>\s*<\/div>/i;
-    if (!root.test(html)) throw new Error('Expected an empty React root in the Vite base HTML');
-    html = html.replace(root, () => `<div id="root">${meta.contentHtml}</div>`);
-  }
+  html = html.replace(/<\/head>/i, () => `${tags.join('\n    ')}\n    ${BOOT_HEAD}\n  </head>`);
+  const root = /<div\b[^>]*\bid\s*=\s*["']root["'][^>]*>\s*<\/div>/i;
+  if (!root.test(html)) throw new Error('Expected an empty React root in the Vite base HTML');
+  html = html.replace(root, () => renderBootRoot(meta.contentHtml));
   return html;
 }
 

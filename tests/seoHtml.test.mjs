@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { makeProductIndex, renderProductIndex, productPath, productIndexCategory } from '../scripts/lib/productIndex.mjs';
 import assert from 'node:assert/strict';
 import { createProductMeta, htmlEscape, productOutputPath, renderPageHtml, serializeJsonLd } from '../scripts/lib/seoHtml.mjs';
@@ -88,4 +89,57 @@ test('public product index links all canonical products across distinct paginate
   assert.equal(productIndexCategory('디럭스타일').path,'/product-index/decotile');
   assert.match(all,/rel="canonical" href="https:\/\/dkfloor.co.kr\/product-index\/decotile\/page\/2"/);
   assert.throws(()=>makeProductIndex([items[0],items[0]]),/Duplicate/);
+});
+
+test('SPA initial paint uses a scoped loading shell while preserving indexable snapshot and application script', () => {
+  const html = renderPageHtml(base, { title: '홈', canonical: 'https://dkfloor.co.kr/', contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a></main>' });
+  assert.match(html, /html\[data-dk-boot="pending"\] #dk-prerender-content\s*\{\s*display: none/);
+  assert.match(html, /html\[data-dk-boot="pending"\] #dk-boot-shell\s*\{\s*display: grid/);
+  assert.match(html, /#dk-boot-shell\s*\{\s*display: none/);
+  assert.match(html, /<div id="root">\s*<div id="dk-boot-shell">/);
+  assert.match(html, /<div id="dk-prerender-content"><main><h1>동경바닥재<\/h1>/);
+  assert.match(html, /src="\/assets\/app.js"/);
+  assert.ok(html.indexOf('id="dk-boot-script"') < html.indexOf('</head>'));
+  assert.doesNotMatch(html, /userAgent|Googlebot|navigator\.userAgent/);
+  const privateHtml = renderPageHtml(base, { title: '로그인', noindex: true });
+  assert.match(privateHtml, /id="dk-boot-shell"/);
+  assert.match(privateHtml, /name="robots" content="noindex, nofollow"/);
+});
+
+test('boot script switches to recovery only if the temporary shell has not been replaced', () => {
+  const html = renderPageHtml(base, { title: '홈' });
+  const script = html.match(/<script id="dk-boot-script">([\s\S]*?)<\/script>/)[1];
+  function setup(hasShell = true) {
+    let state, timeout, error, click, reloads = 0;
+    const document = {
+      documentElement: {
+        setAttribute(name, value) { assert.equal(name, 'data-dk-boot'); state = value; },
+        removeAttribute(name) { assert.equal(name, 'data-dk-boot'); state = undefined; },
+      },
+      getElementById(id) { return id === 'dk-boot-shell' && hasShell ? {} : null; },
+      addEventListener(name, handler) { if (name === 'click') click = handler; },
+    };
+    const window = {
+      setTimeout(fn, ms) { assert.equal(ms, 10000); timeout = fn; },
+      addEventListener(name, handler, capture) { assert.equal(name, 'error'); assert.equal(capture, true); error = handler; },
+      location: { reload() { reloads++; } },
+    };
+    runInNewContext(script, { document, window });
+    return { state: () => state, timeout, error, click, reloads: () => reloads };
+  }
+  const pending = setup();
+  assert.equal(pending.state(), 'pending');
+  pending.error({ target: { tagName: 'IMG' } });
+  assert.equal(pending.state(), 'pending');
+  pending.timeout();
+  assert.equal(pending.state(), 'slow');
+  pending.click({ target: { id: 'dk-boot-retry' } });
+  assert.equal(pending.reloads(), 1);
+  const failed = setup();
+  failed.error({ target: { tagName: 'SCRIPT', type: 'module' } });
+  assert.equal(failed.state(), 'slow');
+  const mounted = setup(false);
+  mounted.timeout();
+  assert.equal(mounted.state(), undefined);
+  assert.equal(mounted.reloads(), 0);
 });
