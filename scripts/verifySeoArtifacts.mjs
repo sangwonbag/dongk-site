@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { makeProductIndex, productPath } from './lib/productIndex.mjs';
 import { loadSeoCatalog, getSeoProductKeys } from './lib/seoCatalog.mjs';
 import { htmlEscape, productOutputPath } from './lib/seoHtml.mjs';
 
@@ -15,6 +16,17 @@ const unique = new Set(urls);
 assert.equal(unique.size, urls.length, 'Duplicate sitemap URLs');
 const sitemapProducts = urls.filter(url => url.startsWith('https://dkfloor.co.kr/materials/'));
 assert.equal(sitemapProducts.length, products.length, 'Sitemap and shared snapshot must contain identical product sets');
+const linked = new Set();
+for(const p of makeProductIndex(products)){
+  assert.ok(unique.has('https://dkfloor.co.kr'+p.route),'Product index missing from sitemap');
+  const html=await fs.readFile(path.join(distDir,p.route.slice(1)+'.html'),'utf8');
+  assert.ok(html.includes('rel="canonical" href="https://dkfloor.co.kr'+p.route+'"'));
+  for(const item of p.items||[]){
+    assert.ok(html.includes('href="'+htmlEscape(productPath(item.id))+'"'));
+    linked.add(String(item.id));
+  }
+}
+assert.equal(linked.size,products.length,'All canonical products must have crawlable links');
 let aliases = 0;
 for (const item of products) {
   const canonical = `https://dkfloor.co.kr/materials/${encodeURIComponent(item.id)}`;
@@ -29,9 +41,11 @@ for (const item of products) {
     const json = html.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/);
     assert.ok(json, `Missing JSON-LD: ${key}`);
     const data = JSON.parse(json[1]);
-    const product = data.find(row => row['@type'] === 'Product');
+    const product = data.find(row => row['@type'] === 'WebPage');
+    assert.ok(product);
+    assert.ok(!data.some(row=>row['@type']==='Product'), 'No invalid Product rich results');
     assert.equal(product.url, canonical);
-    assert.equal(product.sku, item.code || item.id);
+    assert.equal(product.about.identifier, item.code || item.id);
     assert.equal(product.offers, undefined, 'No inferred public prices');
     aliases += key === item.id ? 0 : 1;
   }

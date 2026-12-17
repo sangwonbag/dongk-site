@@ -7,7 +7,7 @@
       "destination": "/"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
       "destination": "/"
     }
   ],
@@ -15,10 +15,22 @@
     {
       "source": "/operator/password",
       "headers": [
-        { "key": "Cache-Control", "value": "private, no-store" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "X-Frame-Options", "value": "DENY" }
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
       ]
     },
     {
@@ -73,6 +85,48 @@
           "value": "public, max-age=3600, s-maxage=86400"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/materials/장판-현대-참다움-c1152_detail",
+      "destination": "/materials/장판-현대-참다움-c1152",
+      "permanent": true
+    },
+    {
+      "source": "/materials/장판-현대-참다움-c1706_detail",
+      "destination": "/materials/장판-현대-참다움-c1706",
+      "permanent": true
+    },
+    {
+      "source": "/materials/장판-현대-참다움-c1705_detail",
+      "destination": "/materials/장판-현대-참다움-c1705",
+      "permanent": true
+    },
+    {
+      "source": "/materials/장판-현대-아티움-a4301_detail",
+      "destination": "/materials/장판-현대-아티움-a4301",
+      "permanent": true
+    },
+    {
+      "source": "/materials/장판-현대-상세페이지-c1152",
+      "destination": "/materials/장판-현대-참다움-c1152",
+      "permanent": true
+    },
+    {
+      "source": "/materials/장판-현대-상세페이지-m2151",
+      "destination": "/materials/장판-현대-참다움-m2151",
+      "permanent": true
+    },
+    {
+      "source": "/materials/decotile",
+      "destination": "/product-index/decotile",
+      "permanent": true
+    },
+    {
+      "source": "/brands/kcc",
+      "destination": "/materials?category=%EB%8D%B0%EC%BD%94%ED%83%80%EC%9D%BC&brand=KCC",
+      "permanent": true
     }
   ]
 }

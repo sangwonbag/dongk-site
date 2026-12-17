@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { makeProductIndex, renderProductIndex, productPath, productIndexCategory } from '../scripts/lib/productIndex.mjs';
 import assert from 'node:assert/strict';
 import { createProductMeta, htmlEscape, productOutputPath, renderPageHtml, serializeJsonLd } from '../scripts/lib/seoHtml.mjs';
 
@@ -14,15 +15,16 @@ const product = {
   thumbnail: '/images/FSU6101.jpg', price: 0, price_status: 'inquiry', description: '공식 제품 설명',
 };
 
-test('Fineo product HTML has its own canonical, code, H1, specs and matching Product JSON-LD', () => {
+test('Fineo product HTML has its own canonical, code, H1, specs and matching WebPage JSON-LD without invalid product rich result', () => {
   const meta = createProductMeta(product);
   const html = renderPageHtml(base, meta);
   assert.equal(meta.canonical, 'https://dkfloor.co.kr/materials/yuseong-fineo-unique-fsu6101');
   assert.match(html, /<h1>유성 피네오 유니크타일 Pietro Stone FSU6101<\/h1>/);
   assert.match(html, /600 × 600mm/);
   assert.match(html, /9매 \/ 3.24㎡/);
-  assert.equal(meta.jsonLd[0].sku, 'FSU6101');
+  assert.equal(meta.jsonLd[0].about.identifier, 'FSU6101');
   assert.equal(meta.jsonLd[0].url, meta.canonical);
+  assert.equal(meta.jsonLd[0]['@type'], 'WebPage');
   assert.equal(meta.jsonLd[0].offers, undefined);
   assert.doesNotMatch(html, /"price"|"offers"/);
 });
@@ -72,4 +74,18 @@ test('unsafe image schemes fail rendering instead of becoming a public image tag
   for (const thumbnail of ['javascript:alert(1)', 'data:text/html,hello']) {
     assert.throws(() => createProductMeta({ ...product, thumbnail }));
   }
+});
+
+test('public product index links all canonical products across distinct paginated pages; no price or aliases', () => {
+  const items = Array.from({length:205},(_,i)=>({id:'상품-'+i,name:'상품 <'+i+'>',code:'X'+i,category:'데코타일',brand:'KCC',price:100,_seoAliases:['private-alias']}));
+  const pages=makeProductIndex(items);
+  assert.equal(pages.length,4);
+  assert.deepEqual(pages.slice(1).map(p=>p.items.length),[100,100,5]);
+  const all=pages.slice(1).map(renderProductIndex).join('');
+  for(const item of items) assert.equal(all.split('href="'+htmlEscape(productPath(item.id))+'"').length,2);
+  assert.doesNotMatch(all,/private-alias|"price"|상품 </);
+  assert.match(renderProductIndex(pages[0]),/href="\/product-index\/decotile"/);
+  assert.equal(productIndexCategory('디럭스타일').path,'/product-index/decotile');
+  assert.match(all,/rel="canonical" href="https:\/\/dkfloor.co.kr\/product-index\/decotile\/page\/2"/);
+  assert.throws(()=>makeProductIndex([items[0],items[0]]),/Duplicate/);
 });

@@ -1336,6 +1336,7 @@ export default function MaterialDetail() {
         <SEO 
           title="상품 정보 | 동경바닥재"
           description="현재 일시적으로 판매를 중단한 상품입니다."
+          noindex={true}
           canonical="https://dkfloor.co.kr/materials"
         />
         <div className="container" style={{ padding: "120px 0", textAlign: "center", color: "#6B6B6B" }}>
@@ -1362,6 +1363,7 @@ export default function MaterialDetail() {
   if (error || fetchStatus === 'notFound' || fetchStatus === 'timeout' || fetchStatus === 'error') {
     return (
       <MainLayout>
+        {fetchStatus === 'notFound' && <SEO title="상품을 찾을 수 없습니다 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/materials" />}
         <div className="container" style={{ padding: "120px 0", textAlign: "center", color: "#6B6B6B" }}>
           <h2 style={{ fontSize: "22px", color: "#2D2D2D", fontWeight: 600 }}>상품 정보를 불러오지 못했습니다.</h2>
           <p style={{ marginTop: "12px", color: "#8E8E93" }}>{error || "상품 정보를 불러오는 중 문제가 발생했습니다."}</p>
@@ -1416,6 +1418,7 @@ export default function MaterialDetail() {
         <SEO 
           title="상품 정보 | 동경바닥재"
           description="현재 일시적으로 판매를 중단한 상품입니다."
+          noindex={true}
           canonical="https://dkfloor.co.kr/materials"
         />
         <div className="container" style={{ padding: "120px 0", textAlign: "center", color: "#6B6B6B" }}>
@@ -1758,26 +1761,19 @@ export default function MaterialDetail() {
   const detailSeoDescription = `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
 
   const canonicalUrl = `https://dkfloor.co.kr/materials/${encodeURIComponent(item.id || id)}`;
+  // Do not declare a Product rich result when no public offer/review exists.
   const productJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
+    "@type": "WebPage",
     "name": displayName || detailSeoTitle,
-    "image": productImages && productImages.length > 0 ? productImages : [item.thumbnail || "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png"],
     "description": detailSeoDescription,
-    "sku": item.code || String(item.id),
-    "brand": {
-      "@type": "Brand",
-      "name": brandName
-    },
     "url": canonicalUrl,
-    "mainEntityOfPage": canonicalUrl,
-    "category": item.category || "바닥재",
-    "additionalProperty": [
-      ...(seoThickness ? [{ "@type": "PropertyValue", "name": "두께", "value": String(seoThickness) }] : []),
-      ...(seoSize ? [{ "@type": "PropertyValue", "name": "규격", "value": String(seoSize) }] : []),
-      ...(seoPacking ? [{ "@type": "PropertyValue", "name": "포장 단위", "value": String(seoPacking) }] : []),
-      ...(seoUnit ? [{ "@type": "PropertyValue", "name": "판매 단위", "value": String(seoUnit) }] : [])
-    ]
+    "inLanguage": "ko-KR",
+    "about": {
+      "@type": "Thing",
+      "name": displayName || detailSeoTitle,
+      "identifier": item.code || String(item.id)
+    }
   };
 
   const breadcrumbJsonLd = {

@@ -89,7 +89,7 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'dk-catalog-postbuild-'));
   try {
     for (const rel of [
-      'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/prepareSeoCatalog.mjs',
+      'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/lib/productIndex.mjs', 'scripts/prepareSeoCatalog.mjs',
       'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js',
       'scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
       const dest = path.join(temp,rel); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(repo,rel),dest);
@@ -127,7 +127,7 @@ test('SPA catch-all regex excludes catalog namespace and samplebooks; existing r
   const fallback = new RegExp('^'+config.rewrites.find(r => r.source.includes('?!')).source+'$');
   assert.equal(config.cleanUrls,true);
   assert.equal(config.trailingSlash,false);
-  for (const route of [...routeSet,'/samplebooks','/guide','/guide/wood-floor-comparison','/maru-catalogs/not-real','/api/contact','/samplebook-assets/maru/fake.pdf']) assert.equal(fallback.test(route),false,route);
+  for (const route of [...routeSet,'/samplebooks','/guide','/guide/wood-floor-comparison','/maru-catalogs/not-real','/product-index','/product-index/decotile','/api/contact','/samplebook-assets/maru/fake.pdf']) assert.equal(fallback.test(route),false,route);
   for (const route of ['/login','/reset-password','/operator/password','/cart']) assert.equal(fallback.test(route),true,route);
   assert.ok(config.headers.some(h => h.source === '/operator/password' && h.headers.some(x => x.key === 'X-Robots-Tag' && x.value === 'noindex, nofollow')));
 });

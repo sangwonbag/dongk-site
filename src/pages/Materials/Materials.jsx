@@ -1067,6 +1067,7 @@ export default function Materials() {
             {/* 1. Title & Description Heading Block */}
             <div className="materials-heading">
               <h1 className="materials-title">자재찾기</h1>
+              <a href="/product-index" style={{ textDecoration: "underline", fontSize: 13 }}>브랜드별 제품 품번 전체 목록</a>
               <p className="materials-description">
                 동경바닥재가 엄선한 국내 주요 제조사(KCC, 동신, LX 등)의 자재를 상품명 및 자재 코드별로 조회하고 바로 발주하거나 견적을 요청할 수 있습니다.
               </p>

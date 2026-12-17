@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 
 /**
  * SEO Component for managing page-level Meta tags, OpenGraph, Twitter Cards, Canonical URL, Robots, and JSON-LD structured data.
- * React 19 automatically hoists <title>, <meta>, <link>, and <script> tags to document <head>.
- * useEffect provides a client-side DOM sync fallback for seamless SPA route updates.
+ * One DOM sync path updates the initial prerendered tags without React hoisting
+ * a second copy. Initial crawl metadata is emitted by the static build.
  */
 export default function SEO({
   title = "DK Floor | 동경바닥재",
@@ -79,35 +79,7 @@ export default function SEO({
     }
   }, [fullTitle, description, canonical, ogImage, ogType, robotsText, jsonLd]);
 
-  return (
-    <>
-      <title>{fullTitle}</title>
-      <meta name="description" content={description} />
-      <meta name="robots" content={robotsText} />
-      {canonical && <link rel="canonical" href={canonical} />}
-
-      {/* Open Graph */}
-      <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={description} />
-      <meta property="og:url" content={canonical} />
-      <meta property="og:image" content={ogImage} />
-      <meta property="og:type" content={ogType} />
-      <meta property="og:site_name" content="동경바닥재" />
-
-      {/* Twitter Cards */}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={fullTitle} />
-      <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={ogImage} />
-
-      {/* JSON-LD Structured Data */}
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          data-seo="json-ld"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-    </>
-  );
+  // Use only the effect above; React hoisting plus manual DOM sync created
+  // duplicate title/canonical/JSON-LD on initially prerendered documents.
+  return null;
 }
