@@ -1,3 +1,4 @@
+import "./WallpaperCalculator.js";
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
@@ -205,6 +206,8 @@ export default function GuideDetail() {
         </div>
       )}
 
+      {article.calculatorType === "wallpaper" && <dk-wallpaper />}
+
       {/* Comparison Matrix Table */}
       {article.comparisonTable && (
         <section className="guide-section">
@@ -269,7 +272,7 @@ export default function GuideDetail() {
           {article.links.map(([label, to]) => <Link key={to} className="guide-card-link" to={to}>{label} <ArrowRight size={16} /></Link>)}
         </nav>
       )}
-      {article.calculatorType && (
+      {article.calculatorType && article.calculatorType !== "wallpaper" && (
         <section className="guide-calc-widget">
           <h2 className="guide-calc-header">
             <Calculator size={22} inline style={{ marginRight: "8px", verticalAlign: "middle" }} />
