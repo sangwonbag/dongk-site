@@ -1,5 +1,7 @@
 import { catalogHubLink, writeCatalogPages } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
+import { COMPANY_CONFIG } from '../src/data/companyConfig.js';
+import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from '../src/data/localBusinessSeo.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -63,23 +65,11 @@ async function runPrerender() {
     {
       route: '/',
       outPath: path.join(distDir, 'index.html'),
-      title: '동경바닥재 | KCC·LX·동신 프리미엄 바닥재·데코타일·마루·장판 유통 전문',
-      description: '동경바닥재 - KCC, LX, 동신, 재영, 이건 등 정품 데코타일·마루·장판·벽지 제품코드와 규격 정보를 확인하고 자재 납품·시공 견적을 문의하세요.',
+      title: HOME_SEO_TITLE,
+      description: HOME_SEO_DESCRIPTION,
       canonical: `${BASE_URL}/`,
-      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + ' · <a href="/product-index">전체 제품 품번 목록</a>' + guideList + '</main>',
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'LocalBusiness',
-        'name': '동경바닥재 (DK Floor)',
-        'alternateName': 'DK Floor',
-        'url': BASE_URL,
-        'logo': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
-        'image': `${BASE_URL}/dk-apple-touch-icon-transparent.png`,
-        'description': '국내 주요 브랜드(KCC, LX, 동신, 재영, 이건 등) 데코타일, 마루, 장판, 벽지 등 프리미엄 바닥재 전문 유통 브랜드',
-        'telephone': '1668-5244',
-        'priceRange': '₩₩',
-        'address': { '@type': 'PostalAddress', 'addressCountry': 'KR' }
-      }
+      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + ' · <a href="/product-index">전체 제품 품번 목록</a>'  + guideList + `<section><h2>동경바닥재 방문 및 상담</h2><p>${htmlEscape(COMPANY_CONFIG.companyName)}</p><p>사업장 주소: ${htmlEscape(COMPANY_CONFIG.address)}</p><p>고객센터: <a href="tel:${htmlEscape(COMPANY_CONFIG.phone)}">${htmlEscape(COMPANY_CONFIG.phone)}</a></p><p>운영시간: ${htmlEscape(COMPANY_CONFIG.operatingHours)}</p></section></main>`,
+      jsonLd: HOME_JSON_LD
     },
     {
       route: '/materials',
