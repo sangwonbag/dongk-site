@@ -96,16 +96,13 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
     ['제품코드', code], ['두께', thickness], ['규격', size], ['포장', packing], ['판매 단위', unit],
   ].filter(([, value]) => value !== '' && value != null);
   const description = `${displayName}. ${rows.map(([label, value]) => `${label}: ${value}`).join(', ')}. 동경바닥재에서 제품 규격과 납품·시공 견적을 확인하세요.`;
+  // Price and stock are not public. Use a descriptive WebPage rather than an
+  // invalid Product rich-result item (which requires Offer/Review/AggregateRating).
   const product = {
-    '@context': 'https://schema.org', '@type': 'Product', name: displayName,
-    image: [imageUrl], description, sku: code || String(item.id),
-    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
-    url: canonical, mainEntityOfPage: canonical, category,
-    additionalProperty: rows.filter(([label]) => !['제조 브랜드', '카테고리', '제품코드'].includes(label))
-      .map(([label, value]) => ({ '@type': 'PropertyValue', name: label, value: String(value) })),
+    '@context': 'https://schema.org', '@type': 'WebPage', name: displayName,
+    url: canonical, description, inLanguage: 'ko-KR', image: [imageUrl],
+    about: { '@type': 'Thing', name: displayName, identifier: code || String(item.id) },
   };
-  // Prices are intentionally absent: authenticated pricing and 문의-only products
-  // must never acquire fabricated public zero-price Offers.
   const breadcrumb = {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: '홈', item: `${baseUrl}/` },
@@ -115,7 +112,7 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
   };
   const contentHtml = `
     <article style="max-width:1000px;margin:0 auto;padding:20px;font-family:Pretendard,sans-serif">
-      <nav><a href="/">홈</a> &gt; <a href="/materials">자재찾기</a> &gt; ${htmlEscape(displayName)}</nav>
+      <nav><a href="/">홈</a> &gt; <a href="/materials">자재찾기</a> &gt; <a href="/product-index">전체 제품 목록</a> &gt; ${htmlEscape(displayName)}</nav>
       <h1>${htmlEscape(displayName)}</h1>
       <img src="${htmlEscape(imageUrl)}" alt="${htmlEscape(displayName)}" style="max-width:100%;width:480px" />
       <h2>자재 상세 정보</h2>

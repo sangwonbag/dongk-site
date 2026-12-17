@@ -3,6 +3,7 @@ import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { writeProductIndex, productIndexCategory, productPath } from './lib/productIndex.mjs';
 import { loadSeoCatalog, getSeoProductKeys } from './lib/seoCatalog.mjs';
 import { htmlEscape, renderPageHtml, createProductMeta, productOutputPath } from './lib/seoHtml.mjs';
 
@@ -27,6 +28,8 @@ async function runPrerender() {
   const materials = await loadSeoCatalog(rootDir);
 
   console.log(`[Prerender] Loaded ${materials.length} product materials.`);
+  const productIndexPages = writeProductIndex(distDir, materials);
+  const productIndexLinks = '<ul>' + productIndexPages[0].groups.map(g => `<li><a href="${htmlEscape(g.path)}">${htmlEscape(g.label)} 제품·품번 목록 (${g.items.length}개)</a></li>`).join('') + '</ul>';
 
   // 1. Static Pages Meta & snapshot generation
   const articles = Object.values(GUIDE_ARTICLES);
@@ -44,10 +47,15 @@ async function runPrerender() {
       `<details><summary>${htmlEscape(q.question)}</summary><p>${htmlEscape(q.answer)}</p></details>`
     ).join('');
     const links = g.links || [[g.relatedCategory, '/materials?category=' + encodeURIComponent(g.relatedCategory)]];
+    const table = g.comparisonTable ? '<table><thead><tr>' + g.comparisonTable.headers.map(h=>`<th scope="col">${htmlEscape(h)}</th>`).join('') + '</tr></thead><tbody>' + g.comparisonTable.rows.map(row=>'<tr>'+row.map(v=>'<td>'+htmlEscape(v)+'</td>').join('')+'</tr>').join('') + '</tbody></table>' : '';
+    const codeSet = new Set((g.recommendedCodes || []).map(c=>String(c).replace(/\s+/g,'').toLowerCase()));
+    const recommended = materials.filter(item=>item.category===g.relatedCategory && codeSet.has(String(item.code||'').replace(/\s+/g,'').toLowerCase())).slice(0,12);
+    const recommendedHtml = recommended.length ? '<h2>관련 제품 상세 정보</h2><ul>'+recommended.map(p=>`<li>${link([[p.brand,p.name,p.code].filter(Boolean).join(' '),productPath(p.id)])}</li>`).join('')+'</ul>' : '';
+    const categoryIndex = g.relatedCategory ? productIndexPages.find(p=>p.route===productIndexCategory(g.relatedCategory).path) : null;
     return `<main style="max-width:760px;margin:auto;padding:20px;line-height:1.7">
       <a href="/guide">바닥재 가이드</a><h1>${htmlEscape(g.title)}</h1>
-      <p>${htmlEscape(g.aiSummary)}</p>${sections}
-      <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}
+      <p>${htmlEscape(g.aiSummary)}</p>${table}${sections}
+      <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}${recommendedHtml}${categoryIndex?'<p>'+link([g.relatedCategory+' 품번 목록',categoryIndex.route])+'</p>':''}
       <a href="/estimate/request">견적문의</a></main>`;
   }
 
@@ -58,7 +66,7 @@ async function runPrerender() {
       title: '동경바닥재 | KCC·LX·동신 프리미엄 바닥재·데코타일·마루·장판 유통 전문',
       description: '동경바닥재 - KCC, LX, 동신, 재영, 이건 등 정품 데코타일·마루·장판·벽지 제품코드와 규격 정보를 확인하고 자재 납품·시공 견적을 문의하세요.',
       canonical: `${BASE_URL}/`,
-      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + guideList + '</main>',
+      contentHtml: '<main><h1>동경바닥재</h1><a href="/materials">자재찾기</a> · <a href="/cases">시공사례</a> · <a href="/guide">바닥재 가이드</a> · <a href="/samplebooks">샘플북</a> · ' + catalogHubLink + ' · <a href="/product-index">전체 제품 품번 목록</a>' + guideList + '</main>',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'LocalBusiness',
@@ -79,6 +87,7 @@ async function runPrerender() {
       title: '자재찾기 | 동경바닥재 - 데코타일, 장판, 마루, 벽지, 카페트타일 조회',
       description: '동경바닥재 자재찾기 - KCC, LX, 동신, 재영, 이건 등 국내 주요 바닥재 자재를 상품명, 제품코드, 규격별로 편리하게 검색하고 상세 정보를 확인하세요.',
       canonical: `${BASE_URL}/materials`,
+      contentHtml: `<main><h1>자재찾기</h1><p>브랜드별 상품코드 및 제품 규격을 확인하세요.</p><a href="/product-index">전체 제품 품번 목록</a>${productIndexLinks}</main>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',

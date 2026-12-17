@@ -3,6 +3,7 @@ import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { makeProductIndex } from './lib/productIndex.mjs';
 import { loadSeoCatalog } from './lib/seoCatalog.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,6 +46,11 @@ async function run() {
   const materials = await loadSeoCatalog(rootDir);
 
   console.log(`[Sitemap] Found ${materials.length} product materials.`);
+  for(const page of makeProductIndex(materials)) {
+    const output=path.join(rootDir,'dist',page.route.slice(1)+'.html');
+    if(!fs.existsSync(output)) throw new Error('Missing product index: '+page.route);
+    staticRoutes.push({url:page.route,priority:'0.7',changefreq:'weekly'});
+  }
 
   const materialUrls = [];
   const seenIds = new Set();

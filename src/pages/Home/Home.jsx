@@ -799,7 +799,7 @@ export default function Home() {
         </section>
 
         <div className="container" style={{ paddingBlock: 8 }}>
-          <a href={MARU_CATALOG_HUB} style={{ textDecoration: "underline" }}>{MARU_CATALOG_LABEL} 보기</a>
+          <a href={MARU_CATALOG_HUB} style={{ textDecoration: "underline" }}>{MARU_CATALOG_LABEL} 보기</a> · <a href="/product-index" style={{ textDecoration: "underline" }}>제품 품번 전체 목록</a>
         </div>
 
         {/* ================= 4. RECOMMENDED COLLECTION (추천 자재: 1. 데코타일 / 2. 장판) ================= */}
