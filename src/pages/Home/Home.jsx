@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import LazySection from "../../components/common/LazySection";
 import SEO from "../../components/seo/SEO";
+import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "../../data/localBusinessSeo.js";
 import { ProductImage } from "../../components/ui";
 import HomePromoBanner from "../../components/home/HomePromoBanner";
 import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
@@ -31,22 +32,7 @@ import { FALLBACK_CASES } from "../../data/fallbackCases";
 import "./Home.css";
 import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 
-const HOME_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "동경바닥재 (DK Floor)",
-  "alternateName": "DK Floor",
-  "url": "https://dkfloor.co.kr",
-  "logo": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
-  "image": "https://dkfloor.co.kr/dk-apple-touch-icon-transparent.png",
-  "description": "국내 주요 브랜드(KCC, LX, 동신, 재영, 이건 등) 데코타일, 마루, 장판, 벽지 전문 유통. 자재 선택부터 시공 상담까지 한곳에서 진행하는 프리미엄 원스톱 바닥재 서비스",
-  "telephone": "02-487-9775",
-  "priceRange": "₩₩",
-  "address": {
-    "@type": "PostalAddress",
-    "addressCountry": "KR"
-  }
-};
+
 
 // Lightweight homepage snapshot of registered KCC Trendy products in materials.db.js.
 // Keep each product's image, specification and canonical detail ID together.
@@ -715,8 +701,8 @@ export default function Home() {
   return (
     <MainLayout>
       <SEO 
-        title="동경바닥재 | KCC·LX 바닥재 통합검색 쇼핑몰 · 데코타일·마루·장판 유통 및 시공"
-        description="동경바닥재 - 상품번호, 브랜드, 색상별 통합 자재 검색. KCC 센스타일, LX하우시스, 동신, 동화 등 바닥재 유통부터 실제 시공사례 확인·견적 상담까지."
+        title={HOME_SEO_TITLE}
+        description={HOME_SEO_DESCRIPTION}
         canonical="https://dkfloor.co.kr/"
         jsonLd={HOME_JSON_LD}
       />
