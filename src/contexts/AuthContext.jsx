@@ -28,6 +28,11 @@ export function AuthProvider({ children }) {
             .maybeSingle()
             .then(({ data: profile, error: profileErr }) => {
               if (!profileErr && profile) {
+                // A background read for account A may finish after OAuth signs in B.
+                // Only enrich the same local account that started this request.
+                const currentUser = getCurrentUser();
+                if (!currentUser?.isLoggedIn || currentUser.id !== localUser.id ||
+                    currentUser.username !== localUser.username) return;
                 const updatedUser = { ...localUser, ...profile, isLoggedIn: true };
                 localStorage.setItem('dk_auth_user', JSON.stringify(updatedUser));
                 setUser(updatedUser);

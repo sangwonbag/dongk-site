@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
-import { supabase } from "../../lib/supabaseClient";
+import { takeCustomerLink } from "../../lib/operatorRecoveryLink.js";
+import { openCustomerRecovery, releaseTemporary } from "../../services/recoverySession.js";
 import { updatePasswordWithSession } from "../../lib/auth";
 import { Eye, EyeOff, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import SEO from "../../components/seo/SEO";
@@ -20,44 +21,41 @@ export default function ResetPassword() {
   const [errorMsg, setErrorMsg] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
 
+  const recovery = useRef(null);
+  const submitting = useRef(false);
+  const [email, setEmail] = useState("");
+  const [ambiguous, setAmbiguous] = useState(false);
+  const [syncWarning, setSyncWarning] = useState(false);
+
   useEffect(() => {
-    let mounted = true;
-
-    async function checkRecoverySession() {
-      if (!supabase) {
-        setIsChecking(false);
-        return;
-      }
-
-      // Check current session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (mounted) {
-        if (session) {
-          setIsSessionReady(true);
-        }
-        setIsChecking(false);
-      }
-    }
-
-    checkRecoverySession();
-
-    // Listen to Auth state changes for recovery token detection
-    const { data: { subscription } } = supabase?.auth.onAuthStateChange(async (event, session) => {
-      if (!mounted) return;
-      if (event === "PASSWORD_RECOVERY" || session) {
+    let active = true;
+    // StrictMode runs setup twice. Only the mounted effect consumes the link.
+    queueMicrotask(async () => {
+      if (!active) return;
+      const link = takeCustomerLink();
+      try {
+        if (link?.ambiguous) { setAmbiguous(true); return; }
+        const verified = await openCustomerRecovery(link);
+        if (!active) { await releaseTemporary(verified.client); return; }
+        recovery.current = verified;
+        setEmail(verified.email);
         setIsSessionReady(true);
-        setIsChecking(false);
+      } catch {
+        if (active) setIsSessionReady(false);
+      } finally {
+        if (active) setIsChecking(false);
       }
-    }) || { data: { subscription: null } };
-
+    });
     return () => {
-      mounted = false;
-      subscription?.unsubscribe();
+      active = false;
+      releaseTemporary(recovery.current?.client);
+      recovery.current = null;
     };
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current || !recovery.current) return;
     setErrorMsg("");
 
     const cleanPass = newPassword.trim();
@@ -78,18 +76,28 @@ export default function ResetPassword() {
       return;
     }
 
+    submitting.current = true;
     setIsSubmitting(true);
-
+    const session = recovery.current;
     try {
-      const res = await updatePasswordWithSession(cleanPass);
-      if (res.success) {
-        setIsSuccess(true);
+      const res = await updatePasswordWithSession(cleanPass, session);
+      if (session !== recovery.current) return;
+      if (res.success || res.expired) {
+        recovery.current = null;
+        releaseTemporary(session.client);
+        setNewPassword("");
+        setConfirmPassword("");
+        setEmail("");
+        setIsSessionReady(false);
+        setSyncWarning(Boolean(res.syncWarning));
+        setIsSuccess(res.success);
       } else {
         setErrorMsg(res.message || "비밀번호 변경에 실패했습니다.");
       }
-    } catch (err) {
-      setErrorMsg(err.message || "비밀번호 변경 중 오류가 발생했습니다.");
+    } catch {
+      setErrorMsg("비밀번호 변경 중 오류가 발생했습니다.");
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -106,8 +114,9 @@ export default function ResetPassword() {
               </div>
               <h2 className="success-title">비밀번호가 변경되었습니다</h2>
               <p className="success-desc">
-                새로운 비밀번호로 성공적으로 업데이트되었습니다.<br />
-                새 비밀번호로 다시 로그인해 주세요.
+                {syncWarning
+                  ? "계정 비밀번호는 변경됐지만 회원 정보와 동기화되지 않았습니다. 고객센터에 문의해 주세요."
+                  : "새 비밀번호로 다시 로그인해 주세요."}
               </p>
               <button
                 type="button"
@@ -127,10 +136,11 @@ export default function ResetPassword() {
               <div className="invalid-icon-wrap">
                 <AlertCircle size={44} color="#ef4444" />
               </div>
-              <h2 className="invalid-title">만료되거나 유효하지 않은 링크입니다</h2>
+              <h2 className="invalid-title">{ambiguous ? "링크의 연결 경로를 확인할 수 없습니다" : "만료되거나 유효하지 않은 링크입니다"}</h2>
               <p className="invalid-desc">
-                비밀번호 재설정 링크의 유효시간이 지났거나 이미 사용된 링크입니다.<br />
-                로그인 화면에서 비밀번호 찾기를 다시 요청해 주세요.
+                {ambiguous
+                  ? "고객은 로그인 화면에서 비밀번호 찾기를, 관리자는 통합관리에서 비밀번호 재설정을 다시 요청해 주세요."
+                  : "로그인 화면에서 비밀번호 찾기를 다시 요청해 주세요."}
               </p>
               <button
                 type="button"
@@ -139,6 +149,7 @@ export default function ResetPassword() {
               >
                 로그인 화면으로 돌아가기
               </button>
+              {ambiguous && <p><a href="/operator/password">관리자 재설정 메일 다시 요청하기</a></p>}
             </div>
           ) : (
             <div className="reset-pwd-form-wrap">
@@ -154,7 +165,7 @@ export default function ResetPassword() {
                 </button>
                 <h1 className="reset-pwd-title">새 비밀번호 설정</h1>
                 <p className="reset-pwd-subtitle">
-                  동경바닥재 계정의 새로운 비밀번호를 설정해 주세요.
+                  {email} 계정의 새로운 비밀번호를 설정해 주세요.
                 </p>
               </div>
 
