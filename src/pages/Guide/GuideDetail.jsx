@@ -8,6 +8,7 @@ import MaterialCard from "../../components/material/MaterialCard";
 import { ChevronDown, ArrowRight, Sparkles, Calculator, HelpCircle, ChevronRight } from "lucide-react";
 import "./Guide.css";
 import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
+import { calculateTileQuantity, calculateWallpaperQuantity } from "../../utils/guideQuantity.mjs";
 
 export default function GuideDetail() {
   const { slug } = useParams();
@@ -20,7 +21,13 @@ export default function GuideDetail() {
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
 
   // Calculator states
-  const [calcPyung, setCalcPyung] = useState(24);
+  const [calcPyung, setCalcPyung] = useState("20");
+  const [boxArea, setBoxArea] = useState("3.34");
+  const [waste, setWaste] = useState("5");
+  const [wallLength, setWallLength] = useState("14");
+  const [rollWidth, setRollWidth] = useState("1.06");
+  const [rollLength, setRollLength] = useState("15.6");
+  const [cutLength, setCutLength] = useState("2.4");
 
   useEffect(() => {
     let isMounted = true;
@@ -106,22 +113,25 @@ export default function GuideDetail() {
     setOpenFaqIndex(openFaqIndex === idx ? null : idx);
   };
 
-  // Calculator computation
-  // Search-facing guides show quantities and invite a quote; do not publish estimated prices.
-  const calcResult = useMemo(() => {
-    const p = Math.max(1, parseInt(calcPyung, 10) || 1);
-    if (article?.calculatorType === "decotile-quantity") {
-      const boxes = Math.ceil(p * 1.05);
-      return {
-        boxText: `약 ${boxes}박스 (실평수 ${p}평 + 로스율 5% 포함)`,
-        tip: "* 실제 필요 수량은 현장 형태와 자재 포장규격에 따라 달라질 수 있습니다."
-      };
-    }
-    return {
-      boxText: `${p}평 현장에 맞는 자재·시공 조건을 상담으로 확인할 수 있습니다.`,
-      tip: "* 제품, 현장 조건, 수량에 따른 금액은 견적문의로 안내합니다."
-    };
-  }, [calcPyung, article]);
+  const isTileCalculator = article?.calculatorType === "decotile-quantity";
+  const isWallpaperCalculator = article?.calculatorType === "wallpaper-quantity";
+  const tile = useMemo(() => calculateTileQuantity(calcPyung, boxArea, waste), [calcPyung, boxArea, waste]);
+  const wallpaper = useMemo(() => calculateWallpaperQuantity(wallLength, rollWidth, rollLength, cutLength), [wallLength, rollWidth, rollLength, cutLength]);
+  const calcResult = isTileCalculator
+    ? tile && { boxText: `약 ${tile.boxes}박스`, tip: `실면적 ${tile.netArea.toFixed(2)}㎡ · 로스 포함 ${tile.orderArea.toFixed(2)}㎡. 제품 표기 면적과 재단 조건을 확인하세요.` }
+    : isWallpaperCalculator
+      ? wallpaper && { boxText: `약 ${wallpaper.rolls}롤 (${wallpaper.strips}폭)`, tip: `한 롤당 ${wallpaper.stripsPerRoll}폭. 무늬 맞춤, 모서리와 문·창 주변의 재단량을 반영해 실측 후 확정하세요.` }
+      : { boxText: "현장에 맞는 자재·시공 조건을 상담으로 확인할 수 있습니다.", tip: "제품과 현장 조건에 따라 금액이 달라집니다." };
+  const calcFields = isWallpaperCalculator ? [
+    ["wallLength", "도배할 벽 길이 합계 (m)", wallLength, setWallLength, .01, 10000, .01],
+    ["rollWidth", "롤 폭 (m)", rollWidth, setRollWidth, .01, 10, .01],
+    ["rollLength", "롤 길이 (m)", rollLength, setRollLength, .01, 1000, .01],
+    ["cutLength", "한 폭 재단 길이 (m, 여유·무늬 포함)", cutLength, setCutLength, .01, 100, .01]
+  ] : [
+    ["calcPyung", "실제 시공 면적 (평)", calcPyung, setCalcPyung, .01, 100000, .01],
+    ["boxArea", "박스당 면적 (㎡)", boxArea, setBoxArea, .01, 100, .01],
+    ["waste", "재단 로스율 (%)", waste, setWaste, 0, 100, .1]
+  ];
 
   if (!article) {
     return (
@@ -273,33 +283,31 @@ export default function GuideDetail() {
         <section className="guide-calc-widget">
           <h2 className="guide-calc-header">
             <Calculator size={22} inline style={{ marginRight: "8px", verticalAlign: "middle" }} />
-            {article.calculatorType === "decotile-quantity" ? "데코타일 필요 박스 수 계산기" : "공간 평수 기준 맞춤 견적문의"}
+            {isTileCalculator ? "데코타일 필요 박스 수 계산기" : isWallpaperCalculator ? "벽지 폭수·롤수 계산기" : "맞춤 견적문의"}
           </h2>
           <p className="guide-calc-desc">
-            평수를 입력해 예상 자재 수량을 확인하고 실제 납품·시공 금액은 견적문의로 안내받으세요.
+            {isWallpaperCalculator ? "실측 벽 길이와 제품의 롤 규격, 여유와 무늬를 포함한 재단 길이를 입력하세요. 천장 시공분은 별도로 계산하세요." : "제품별 박스 면적과 로스율을 입력해 필요 자재 수량을 확인하세요."}
           </p>
 
-          <div className="guide-calc-form" style={{ maxWidth: "320px" }}>
-            <div className="guide-calc-field">
-              <label>시공할 공간 평수 (평)</label>
-              <input
-                type="number"
-                min="1"
-                max="200"
-                value={calcPyung}
-                onChange={(e) => setCalcPyung(e.target.value)}
-              />
-            </div>
-          </div>
+          {isWallpaperCalculator && <div className="guide-calc-form" style={{ gap: "8px", flexWrap: "wrap" }}>
+            <button type="button" className="guide-tab-btn" onClick={() => { setRollWidth("1.06"); setRollLength("15.6"); }}>실크 예시 1.06 × 15.6m</button>
+            <button type="button" className="guide-tab-btn" onClick={() => { setRollWidth("0.53"); setRollLength("12.5"); }}>합지 예시 0.53 × 12.5m</button>
+          </div>}
+          {(isTileCalculator || isWallpaperCalculator) && <div className="guide-calc-form" style={{ flexWrap: "wrap", gap: "12px" }}>
+            {calcFields.map(([id, label, value, update, min, max, step]) => <div key={id} className="guide-calc-field" style={{ minWidth: "140px", flex: "1 1 140px" }}>
+              <label htmlFor={id}>{label}</label>
+              <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(event) => update(event.target.value)} />
+            </div>)}
+          </div>}
 
           <div className="guide-calc-result">
             <div>
-              <div className="guide-result-value">{calcResult.boxText}</div>
+              <div className="guide-result-value">{calcResult?.boxText || "유효한 규격과 수량을 입력해 주세요."}</div>
               <div style={{ fontSize: "15px", color: "#374151", marginTop: "6px" }}>
                 개별 상품 가격 및 시공비는 공개하지 않으며 상담 후 안내합니다.
               </div>
               <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "8px" }}>
-                {calcResult.tip}
+                {calcResult?.tip || (isWallpaperCalculator ? "재단 길이는 롤 길이보다 길 수 없습니다." : "면적은 0보다 커야 하며 로스율은 0~100%입니다.")}
               </div>
             </div>
             <button className="guide-calc-btn" onClick={() => navigate("/estimate/request")}>

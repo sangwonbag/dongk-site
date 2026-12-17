@@ -16,6 +16,20 @@ const unique = new Set(urls);
 assert.equal(unique.size, urls.length, 'Duplicate sitemap URLs');
 const sitemapProducts = urls.filter(url => url.startsWith('https://dkfloor.co.kr/materials/'));
 assert.equal(sitemapProducts.length, products.length, 'Sitemap and shared snapshot must contain identical product sets');
+// The business identity and guide content must exist in initial crawler HTML.
+const homeHtml = await fs.readFile(path.join(distDir, 'index.html'), 'utf8');
+assert.match(homeHtml, /하남시 서하남로 37/);
+assert.match(homeHtml, /02-487-9775/);
+const homeLd = JSON.parse(homeHtml.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/)[1]);
+assert.equal(homeLd.telephone, '02-487-9775');
+assert.equal(homeLd.address.addressLocality, '하남시');
+for (const slug of ['decotile-quantity', 'wallpaper-quantity']) {
+  const canonical = 'https://dkfloor.co.kr/guide/' + slug;
+  assert.ok(unique.has(canonical), 'Quantity guide missing from sitemap: ' + slug);
+  const html = await fs.readFile(path.join(distDir, 'guide', slug, 'index.html'), 'utf8');
+  assert.ok(html.includes('rel="canonical" href="' + canonical + '"'));
+  assert.match(html, /<h1>[^]*?<\/h1>/);
+}
 const linked = new Set();
 for(const p of makeProductIndex(products)){
   assert.ok(unique.has('https://dkfloor.co.kr'+p.route),'Product index missing from sitemap');
