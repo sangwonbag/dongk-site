@@ -165,35 +165,56 @@ export function createNotificationHandler({ env = process.env, fetchImpl = globa
       return res.status(502).json({ success: false, error: 'queue_unavailable' });
     }
 
-    let sent = 0;
-    let retrying = 0;
+    const outcomes = { sent: 0, retrying: 0, failed: 0, unconfirmed: 0 };
     for (const job of jobs) {
       let providerMessageId = null;
       let deliveryError = null;
       try {
         providerMessageId = await deliver(job, env, fetchImpl);
       } catch (error) {
-        deliveryError = error.name === 'TimeoutError' || error.name === 'AbortError'
-          ? 'email_gateway_timeout' : error.message;
-        retrying += 1;
-        console.warn('[AdminNotification] Delivery will retry:', job.id, deliveryError);
+        if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+          deliveryError = 'email_gateway_timeout';
+        } else if (/^email_gateway_(http_[0-9]{3}|missing_message_id)$/.test(error?.message || '')) {
+          deliveryError = error.message;
+        } else {
+          deliveryError = 'email_gateway_request_error';
+        }
       }
+      const logContext = { queueId: job.id, kind: job.kind, attempt: job.attempts };
       try {
         const completed = await rpc('complete_admin_email_notification', {
           p_secret: env.EMAIL_WEBHOOK_SECRET, p_id: job.id, p_lease_token: job.lease_token,
           p_provider_message_id: providerMessageId, p_error: deliveryError
         }, env, fetchImpl);
         if (completed?.ok !== true) throw new Error('queue_lease_lost');
-        if (!deliveryError) sent += 1;
+        if (!deliveryError && completed.status === 'sent') {
+          outcomes.sent += 1;
+          console.info('[AdminNotification] Job sent:', logContext);
+        } else if (deliveryError && completed.status === 'pending') {
+          outcomes.retrying += 1;
+          console.warn('[AdminNotification] Job retry scheduled:', { ...logContext, deliveryError });
+        } else if (deliveryError && completed.status === 'failed') {
+          outcomes.failed += 1;
+          console.error('[AdminNotification] Job failed:', { ...logContext, deliveryError });
+        } else {
+          throw new Error('unexpected_queue_completion_status');
+        }
       } catch (error) {
         // Leave the lease recoverable. The persisted payload and Resend idempotency key
         // prevent another message when delivery succeeded but this acknowledgement failed.
-        if (!deliveryError) retrying += 1;
-        console.error('[AdminNotification] Queue acknowledgement failed:', job.id, error.message);
+        outcomes.unconfirmed += 1;
+        const errorCode = error?.message || '';
+        const knownError = /^(queue_lease_lost|unexpected_queue_completion_status|database_complete_admin_email_notification_http_[0-9]{3})$/;
+        console.error('[AdminNotification] Queue acknowledgement failed:', {
+          ...logContext, providerAccepted: Boolean(providerMessageId),
+          deliveryError, errorCode: knownError.test(errorCode) ? errorCode : 'queue_completion_error'
+        });
       }
     }
-    console.info('[AdminNotification] Batch finished:', { claimed: jobs.length, sent, retrying });
-    return res.status(200).json({ success: true, claimed: jobs.length, sent, retrying });
+    const result = { claimed: jobs.length, ...outcomes };
+    console.info('[AdminNotification] Batch finished:', result);
+    const success = outcomes.unconfirmed === 0;
+    return res.status(success ? 200 : 502).json({ success, ...result });
   };
 }
 
