@@ -29,6 +29,7 @@ import { fetchPublishedCases } from "../../utils/constructionCasesService";
 import { fetchPublishedNotices, STATIC_OPERATIONAL_NOTICES } from "../../utils/noticesService";
 import { FALLBACK_CASES } from "../../data/fallbackCases";
 import "./Home.css";
+import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 
 const HOME_JSON_LD = {
   "@context": "https://schema.org",
@@ -796,6 +797,10 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <div className="container" style={{ paddingBlock: 8 }}>
+          <a href={MARU_CATALOG_HUB} style={{ textDecoration: "underline" }}>{MARU_CATALOG_LABEL} 보기</a>
+        </div>
 
         {/* ================= 4. RECOMMENDED COLLECTION (추천 자재: 1. 데코타일 / 2. 장판) ================= */}
         <section className="showroom-collection-section">

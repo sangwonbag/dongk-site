@@ -7,6 +7,7 @@ import { fetchAllProducts } from "../../utils/supabaseFetcher";
 import MaterialCard from "../../components/material/MaterialCard";
 import { ChevronDown, ArrowRight, Sparkles, Calculator, HelpCircle, ChevronRight } from "lucide-react";
 import "./Guide.css";
+import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 
 export default function GuideDetail() {
   const { slug } = useParams();
@@ -259,6 +260,9 @@ export default function GuideDetail() {
           </section>
         ))}
 
+      {article.slug === "wood-floor-comparison" && (
+        <p><a href={MARU_CATALOG_HUB} className="guide-card-link">{MARU_CATALOG_LABEL} 보기 <ArrowRight size={16} /></a></p>
+      )}
       {/* Calculator Widget */}
       {article.links && (
         <nav aria-label="관련 자재와 가이드" style={{display: "flex", flexWrap: "wrap", gap: "16px", marginBottom: "32px"}}>

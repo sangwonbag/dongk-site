@@ -405,3 +405,6 @@
 }
 .sb-pagination button[aria-current="page"] { background: #183652; color: white; }
 .sb-pagination button:disabled { opacity: .45; cursor: default; }
+
+.sb-catalog-index-link { margin: 0 0 12px; font-size: 14px; }
+.sb-catalog-index-link a { color: #57411f; text-decoration: underline; text-underline-offset: 3px; }

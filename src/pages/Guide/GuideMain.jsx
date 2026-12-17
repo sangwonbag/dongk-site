@@ -11,6 +11,7 @@ import {
 } from "../../data/guideData";
 import { ChevronDown, ArrowRight, HelpCircle, Compass, Sparkles } from "lucide-react";
 import "./Guide.css";
+import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 
 export default function GuideMain() {
   const [activeTab, setActiveTab] = useState("all");
@@ -55,6 +56,8 @@ export default function GuideMain() {
           실제 판매 중인 브랜드 자재와 맞춤 견적문의까지 원스톱으로 확인해 보세요.
         </p>
       </header>
+
+      <p><a href={MARU_CATALOG_HUB} className="guide-card-link">{MARU_CATALOG_LABEL} 보기 <ArrowRight size={16} /></a></p>
 
       {/* Category Tabs */}
       <div className="guide-category-tabs">

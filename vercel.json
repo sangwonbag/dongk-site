@@ -7,7 +7,7 @@
       "destination": "/"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
       "destination": "/"
     }
   ],

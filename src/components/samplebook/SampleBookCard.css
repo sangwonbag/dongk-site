@@ -213,3 +213,8 @@
 .sb-card.is-unverified:hover {
     border-color: #cbd5e1;
 }
+
+button.sb-open-btn { font-family: inherit; cursor: pointer; }
+button.sb-open-btn.internal_pages { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; padding: 4px 10px; border-radius: 4px; }
+.sb-catalog-detail-link { margin-bottom: 10px; color: #57411f; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.sb-card a:focus-visible, .sb-card button:focus-visible { outline: 2px solid #a97935; outline-offset: 2px; }
