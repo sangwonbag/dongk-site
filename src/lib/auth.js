@@ -1,4 +1,4 @@
-import { closeQuoteSession } from '../services/inquiryQuoteService.js';
+import { closeQuoteSession, verifyOperator } from '../services/inquiryQuoteService.js';
 import { supabase } from './supabaseClient.js';
 import { isExpired, verifiedCustomer } from '../services/recoverySession.js';
 
@@ -184,8 +184,36 @@ export const login = async (id, password) => {
   }
 
   try {
-    const hashedPassword = await hashPassword(cleanPassword);
     const isEmailInput = cleanId.includes('@');
+    if (isEmailInput) {
+      let operator;
+      try {
+        operator = await verifyOperator({ email: cleanId, password: cleanPassword });
+      } catch (error) {
+        if (!['LOGIN_FAILED', 'QUOTE_ADMIN_REQUIRED'].includes(error.message)) {
+          await closeQuoteSession().catch(() => {});
+          throw error;
+        }
+      }
+      if (operator) {
+        const { data } = await operator.auth.getSession();
+        const account = data?.session?.user;
+        if (!account) throw new Error('Operator session missing');
+        const user = {
+          id: account.id,
+          username: cleanId,
+          name: '관리자',
+          email: account.email,
+          role: 'admin',
+          inquiryOperator: true,
+          isLoggedIn: true
+        };
+        localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+        return { success: true, user, statusType: 'success' };
+      }
+    }
+
+    const hashedPassword = await hashPassword(cleanPassword);
 
     // 5초 기준 안전 타임아웃 래퍼 (타임아웃 발생 시 throw하지 않고 에러 객체 반환)
     const withQueryTimeout = async (p, ms = 5000) => {
