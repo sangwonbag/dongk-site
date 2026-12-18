@@ -32,7 +32,7 @@ export default function AdminRoute({ children }) {
   return (
     <>
       <SEO title="관리자 | 동경바닥재" noindex={true} />
-      <InquiryAccessProvider key={user?.id || user?.username}>{children}</InquiryAccessProvider>
+      <InquiryAccessProvider key={user?.id + ':' + Boolean(user?.inquiryOperator)} operatorId={user?.inquiryOperator ? user.id : null}>{children}</InquiryAccessProvider>
     </>
   );
 }
