@@ -37,7 +37,7 @@ test('private traffic: inserts, deduplication, administrator exclusion and Korea
       create schema cron;
       create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
     `);
-    await db.exec(await fs.readFile(new URL('../supabase/migrations/20261218234100_restore_site_traffic.sql',import.meta.url),'utf8'));
+    await db.exec(await fs.readFile(new URL('../supabase/migrations/20261218234301_restore_site_traffic.sql',import.meta.url),'utf8'));
     await db.exec(`set role anon;
       select public.dk_record_page_view('11111111-1111-4111-8111-111111111111','/');
       select public.dk_record_page_view('11111111-1111-4111-8111-111111111111','/');
