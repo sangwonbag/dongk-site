@@ -263,8 +263,8 @@ export default function AdminDashboard() {
               <span className="stat-lbl">견적문의 현황</span>
               <FileText size={16} className="stat-icon text-emerald" />
             </div>
-            {checking ? <span className="stat-desc">관리자 인증 확인 중</span> : !inquiryClient ? (
-              <Link to="/admin/inquiries" className="stat-lbl text-emerald">관리자 인증 후 확인</Link>
+            {checking ? <span className="stat-desc">로그인 확인 중</span> : !inquiryClient ? (
+              <Link to="/admin/inquiries" className="stat-lbl text-emerald">견적문의 열기</Link>
             ) : inquiries ? (
               <>
                 <strong className="stat-val highlighted-green">신규 {inquiries.new}건</strong>
@@ -303,7 +303,7 @@ export default function AdminDashboard() {
             <button type="button" onClick={() => navigate('/admin/inquiries?unread=1')} style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '14px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' }}>
               <span style={{ fontSize: '12px', color: '#15803d', fontWeight: '700' }}>읽지 않은 견적문의</span>
               <span style={{ display: 'block', fontSize: inquiries ? '20px' : '14px', fontWeight: '700', color: '#15803d', marginTop: '4px' }}>
-                {inquiries ? `${inquiries.unread}건` : !checking && !inquiryClient ? '인증하고 보기' : '–'}
+                {inquiries ? `${inquiries.unread}건` : !checking && !inquiryClient ? '목록 보기' : '–'}
               </span>
             </button>
             <div onClick={() => navigate('/admin-orders?filter=미수주문')} style={{ backgroundColor: '#fff1f2', border: '1px solid #fecdd3', padding: '14px', borderRadius: '8px', cursor: 'pointer' }}>
