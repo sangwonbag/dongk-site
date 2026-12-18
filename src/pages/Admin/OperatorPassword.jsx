@@ -158,7 +158,7 @@ export default function OperatorPassword() {
         {step === 'done' && <>
           <CheckCircle2 size={32} />
           <h1 role="status">비밀번호를 변경했습니다.</h1>
-          <p>견적문의 관리에서 새 비밀번호로 인증해 주세요.</p>
+          <p>사이트 로그인에서 관리자 이메일과 새 비밀번호로 로그인해 주세요.</p>
         </>}
       </section>
       <Link to="/admin/inquiries" className="op-back"><ArrowLeft size={16} />견적문의 관리로 돌아가기</Link>

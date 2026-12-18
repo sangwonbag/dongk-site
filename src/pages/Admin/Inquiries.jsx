@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, ShieldCheck, KeyRound, X } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ChevronRight, Mail, Phone, RefreshCw, Search, KeyRound, X } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
+import { useAuth } from '../../contexts/AuthContext';
 import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { filterInquiries, findInquiry, itemLabel, readInquiry, statuses } from '../../utils/inquiryInbox';
 import { PasswordForm } from './OperatorPassword';
@@ -191,8 +192,15 @@ function InquiryPanel({ row, onClose, onUpdate }) {
 }
 
 export default function Inquiries() {
-  const { client, checking, error, verify, disconnect } = useInquiryAccess();
-  const [changed, setChanged] = useState(false);
+  const { client, checking, error } = useInquiryAccess();
+  const { logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const returnToLogin = () => {
+    const destination = location.pathname + location.search + location.hash;
+    logout();
+    navigate('/login?redirect=' + encodeURIComponent(destination), { replace: true });
+  };
   const [editing, setEditing] = useState(false);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -202,11 +210,10 @@ export default function Inquiries() {
       <section className="op-card op-edit">
         <KeyRound size={30} />
         <h2>통합관리 비밀번호 변경</h2>
-        <p>변경 후 견적문의 관리에서 새 비밀번호로 다시 인증해 주세요.</p>
+        <p>변경 후 사이트 로그인에서 새 비밀번호로 로그인해 주세요.</p>
         <PasswordForm operator={client} onCancel={() => setEditing(false)} onComplete={() => {
-          setChanged(true);
           setEditing(false);
-          disconnect();
+          returnToLogin();
         }} />
       </section>
     </div>
@@ -218,33 +225,22 @@ export default function Inquiries() {
   return <MainLayout>
     <div className="inbox-page inbox-gate">
       <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
-      <form className="inbox-login" onSubmit={event => {
-        event.preventDefault();
-        if (checking) return;
-        const form = event.currentTarget;
-        const fields = new FormData(form);
-        setChanged(false);
-        setEditing(false);
-        verify({ email: fields.get('email').trim(), password: fields.get('password') });
-        form.elements.password.value = '';
-      }}>
-        <ShieldCheck size={30} aria-hidden="true" />
+      <section className="inbox-login">
         <h1>견적문의 관리</h1>
-        {changed && <p role="status">비밀번호를 변경했습니다. 새 비밀번호로 인증해 주세요.</p>}
-        <p>고객 정보 보호를 위해 통합관리 관리자 계정으로 인증해 주세요. 인증하면 이 탭에서 문의와 견적서를 함께 확인할 수 있습니다.</p>
-        <label>이메일<input type="email" name="email" autoComplete="username" required disabled={checking} /></label>
-        <label>비밀번호<input type="password" name="password" autoComplete="current-password" required disabled={checking} /></label>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" className="inbox-btn primary" disabled={checking}>{checking ? '인증 확인 중…' : '관리자 인증'}</button>
-        <Link className="inbox-forgot" to="/operator/password">비밀번호 재설정</Link>
-      </form>
+        {checking ? <p role="status">로그인 상태를 확인하고 있습니다.</p> : <>
+          <p>사이트 로그인에서 통합관리 관리자 이메일로 로그인하면 견적문의를 바로 볼 수 있습니다.</p>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" className="inbox-btn primary" onClick={returnToLogin}>사이트 로그인으로 이동</button>
+          <Link className="inbox-forgot" to="/operator/password">관리자 비밀번호 재설정</Link>
+        </>}
+      </section>
     </div>
   </MainLayout>;
 }
 
 // Unmounting the entire inbox on sign-out clears rows, the open request and printable data.
 function VerifiedInbox({ onEdit }) {
-  const { client, disconnect, verify } = useInquiryAccess();
+  const { client, verify } = useInquiryAccess();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -313,7 +309,6 @@ function VerifiedInbox({ onEdit }) {
         <Link to="/admin" className="inbox-back"><ArrowLeft size={16} /> 관리자 홈</Link>
         <div className="op-actions">
           <button type="button" className="inbox-release" onClick={onEdit}><KeyRound size={16} /> 비밀번호 변경</button>
-          <button type="button" className="inbox-release" onClick={disconnect}><ShieldCheck size={16} /> 인증 해제</button>
         </div>
       </div>
       <div className="inbox-flex inbox-title">

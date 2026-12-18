@@ -1,13 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { closeQuoteSession, hasOperatorSession, quoteError, verifyOperator } from '../services/inquiryQuoteService';
+import { hasOperatorSession, quoteError, verifyOperator } from '../services/inquiryQuoteService';
 
 const InquiryAccess = createContext({ client: null, checking: false });
 export const useInquiryAccess = () => useContext(InquiryAccess);
 
-export function InquiryAccessProvider({ children }) {
+export function InquiryAccessProvider({ children, operatorId }) {
   const [client, setClient] = useState(null);
-  const [checking, setChecking] = useState(hasOperatorSession);
+  const [checking, setChecking] = useState(() => Boolean(operatorId && hasOperatorSession()));
   const [error, setError] = useState('');
   const generation = useRef(0);
 
@@ -19,20 +19,11 @@ export function InquiryAccessProvider({ children }) {
     setError('');
   }, [invalidate]);
 
-  const disconnect = useCallback(async () => {
-    lock();
-    const current = generation.current;
-    setChecking(true);
-    try { await closeQuoteSession(); }
-    catch { /* local sign-out still clears the tab's session */ }
-    finally { if (generation.current === current) setChecking(false); }
-  }, [lock]);
-
-  const verify = useCallback(async credentials => {
+  const verify = useCallback(async () => {
     const current = ++generation.current;
-    if (credentials) setChecking(true);
+    if (!operatorId) return;
     try {
-      const verified = await verifyOperator(credentials);
+      const verified = await verifyOperator(undefined, operatorId);
       if (current !== generation.current) return;
       setClient(verified);
       setError('');
@@ -43,14 +34,14 @@ export function InquiryAccessProvider({ children }) {
     } finally {
       if (current === generation.current) setChecking(false);
     }
-  }, []);
+  }, [operatorId]);
 
   useEffect(() => {
     let active = true;
     // Defer the restore until the mounted instance is known (React StrictMode).
     queueMicrotask(() => { if (active) verify(); });
     const onStorage = event => {
-      if (event.key === 'dk_auth_user' && !event.newValue) disconnect();
+      if (event.key === 'dk_auth_user') lock();
     };
     window.addEventListener('storage', onStorage);
     return () => {
@@ -58,13 +49,13 @@ export function InquiryAccessProvider({ children }) {
       invalidate();
       window.removeEventListener('storage', onStorage);
     };
-  }, [verify, disconnect, invalidate]);
+  }, [verify, lock, invalidate]);
 
   useEffect(() => {
     if (!client) return;
     const recheck = () => { if (!document.hidden) verify(); };
-    const subscription = client.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT') lock();
+    const subscription = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || session?.user.id !== operatorId) lock();
     }).data.subscription;
     const timer = window.setInterval(recheck, 60000);
     document.addEventListener('visibilitychange', recheck);
@@ -75,9 +66,9 @@ export function InquiryAccessProvider({ children }) {
       window.removeEventListener('pageshow', recheck);
       subscription.unsubscribe();
     };
-  }, [client, verify, lock]);
+  }, [client, verify, lock, operatorId]);
 
-  return <InquiryAccess.Provider value={{ client, checking, error, verify, disconnect }}>
+  return <InquiryAccess.Provider value={{ client, checking, error, verify }}>
     {children}
   </InquiryAccess.Provider>;
 }

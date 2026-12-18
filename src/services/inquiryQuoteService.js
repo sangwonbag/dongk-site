@@ -1,19 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Keep the operator session separate from the storefront customer login.
-const key = 'dk_quote_ops_v1';
+// Share the administrator login across site pages and tabs, separately from customer sessions.
+const key = 'dk_admin_session_v1';
 let operator;
 function operatorClient() {
   if (!operator) {
     operator = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-      auth: { storage: window.sessionStorage, storageKey: key, detectSessionInUrl: false }
+      auth: { storage: window.localStorage, storageKey: key, detectSessionInUrl: false }
     });
   }
   return operator;
 }
 
 export function hasOperatorSession() {
-  return Boolean(window.sessionStorage.getItem(key));
+  return Boolean(window.localStorage.getItem(key));
 }
 
 export async function closeQuoteSession() {
@@ -23,13 +23,13 @@ export async function closeQuoteSession() {
     await client.auth.signOut({ scope: 'local' });
   } finally {
     // Lock the tab even when the network is unavailable during sign-out.
-    window.sessionStorage.removeItem(key);
+    window.localStorage.removeItem(key);
   }
 }
 
 // A session only identifies a user. The server checks the active session,
 // verified email and current administrator membership before any inbox query.
-export async function verifyOperator(credentials) {
+export async function verifyOperator(credentials, expectedId) {
   if (!credentials && !hasOperatorSession()) return null;
   const client = operatorClient();
   if (credentials) {
@@ -37,7 +37,7 @@ export async function verifyOperator(credentials) {
     if (error) throw new Error('LOGIN_FAILED');
   }
   const { data: session } = await client.auth.getSession();
-  if (!session.session) return null;
+  if (!session.session || (expectedId && session.session.user.id !== expectedId)) return null;
   const { data, error } = await client.rpc('dk_has_inquiry_access');
   if (error) throw error;
   if (data !== true) {

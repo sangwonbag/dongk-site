@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
         setAuthStatus('authenticated');
 
         // 백그라운드에서 계정 유효성 비차단 확인 (화면 정지 없음)
-        if (supabase) {
+        if (supabase && !localUser.inquiryOperator) {
           supabase
             .from('profiles')
             .select('id, username, name, phone, company_name, user_type, role')
