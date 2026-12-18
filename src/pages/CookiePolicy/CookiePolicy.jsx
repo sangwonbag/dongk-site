@@ -1,15 +1,19 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import MainLayout from "../../components/layout/MainLayout";
 import { getCookiePolicyText } from "../../data/termsText";
 import { COMPANY_CONFIG } from "../../data/companyConfig";
 import SEO from "../../components/seo/SEO";
+import { readTrafficConsent, saveTrafficConsent } from "../../lib/trafficPreferences";
 import "../PrivacyPolicy/PrivacyPolicy.css";
 
 export default function CookiePolicy() {
+    const [trafficEnabled, setTrafficEnabled] = useState(false);
+    const [trafficPreferenceError, setTrafficPreferenceError] = useState(false);
     const text = getCookiePolicyText(COMPANY_CONFIG);
 
     useEffect(() => {
         window.scrollTo(0, 0);
+        setTrafficEnabled(readTrafficConsent(localStorage));
     }, []);
 
     return (
@@ -25,6 +29,18 @@ export default function CookiePolicy() {
                     <p className="policy-date">시행일자: 2026년 7월 1일</p>
                     <div className="policy-divider"></div>
                     <div className="policy-content">
+                        <h3 className="policy-section-subtitle">선택 방문 통계</h3>
+                        <p>동의한 브라우저 탭의 무작위 식별자, 조회 페이지 유형, 기록 시각을 최대 30일간 보관합니다. 방문 통계를 끄면 새 기록을 보관하지 않습니다. 견적문의와 주문은 통계를 끈 상태에서도 이용할 수 있습니다.</p>
+                        <button type="button" onClick={() => {
+                            try {
+                                saveTrafficConsent(!trafficEnabled, localStorage, sessionStorage);
+                                setTrafficEnabled(!trafficEnabled);
+                                setTrafficPreferenceError(false);
+                            } catch {
+                                setTrafficPreferenceError(true);
+                            }
+                        }}>{trafficEnabled ? "방문 통계 끄기" : "방문 통계 켜기"}</button>
+                        {trafficPreferenceError && <p role="status">설정을 저장할 수 없습니다. 브라우저의 저장소 설정을 확인해 주세요.</p>}
                         {text.split("\n\n").map((paragraph, idx) => {
                             const trimmed = paragraph.trim();
                             if (trimmed.startsWith("-") || trimmed.includes("\n-")) {

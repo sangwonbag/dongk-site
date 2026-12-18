@@ -11,7 +11,6 @@ import {
   BarChart2, 
   Users, 
   Clock, 
-  UserCheck, 
   DollarSign, 
   TrendingUp, 
   TrendingDown, 
@@ -25,33 +24,13 @@ import {
 } from 'lucide-react';
 import './AdminAnalytics.css';
 
-// User-agent parser helper
-const parseUA = (ua) => {
-  if (!ua) return '알 수 없음';
-  if (ua.includes('Mobi') || ua.includes('Android') || ua.includes('iPhone')) {
-    if (ua.includes('iPhone')) return '모바일 (iPhone)';
-    if (ua.includes('Android')) return '모바일 (Android)';
-    return '모바일';
-  }
-  if (ua.includes('Windows')) return 'PC (Windows)';
-  if (ua.includes('Macintosh')) return 'PC (Mac)';
-  if (ua.includes('Linux')) return 'PC (Linux)';
-  return '기타 기기';
-};
-
-// Mask session ID for privacy
-const maskSession = (sess) => {
-  if (!sess) return '';
-  if (sess.length <= 12) return sess;
-  return sess.substring(0, 6) + '...' + sess.substring(sess.length - 4);
-};
-
 export default function AdminAnalytics() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   
   const [activeTab, setActiveTab] = useState('operations'); // 'operations' | 'traffic'
-  const [logs, setLogs] = useState([]);
+  const [trafficStats, setTrafficStats] = useState(null);
+  const [trafficError, setTrafficError] = useState(false);
   const [orders, setOrders] = useState([]);
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,30 +44,23 @@ export default function AdminAnalytics() {
   const fetchAnalyticsData = async () => {
     setLoading(true);
     setErrorMsg('');
+    setTrafficError(false);
     try {
-      if (!supabase) {
-        throw new Error('Supabase client is not initialized.');
-      }
-      
-      // Parallel fetch for logs, orders, and workers
-      const [logRes, orderData, workerData] = await Promise.all([
-        supabase
-          .from('visitor_logs')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(1000),
-        getAdminOrders().catch(() => []),
-        getConstructionWorkers().catch(() => [])
+      const [traffic, orderResult, workerResult] = await Promise.allSettled([
+        supabase ? supabase.rpc('dk_traffic_summary') : Promise.reject(new Error('no_supabase')),
+        getAdminOrders(), getConstructionWorkers()
       ]);
-
-      if (logRes.error) throw logRes.error;
-
-      setLogs(logRes.data || []);
-      setOrders(orderData || []);
-      setWorkers(workerData || []);
-    } catch (err) {
-      console.error('[AdminAnalytics Fetch Error]', err);
-      setErrorMsg(err.message || '통계 데이터를 가져오는데 실패했습니다.');
+      if (traffic.status === 'fulfilled' && !traffic.value.error && traffic.value.data) {
+        setTrafficStats(traffic.value.data);
+      } else {
+        setTrafficStats(null);
+        setTrafficError(true);
+      }
+      if (orderResult.status === 'fulfilled') setOrders(orderResult.value || []);
+      if (workerResult.status === 'fulfilled') setWorkers(workerResult.value || []);
+      if (orderResult.status === 'rejected' || workerResult.status === 'rejected') {
+        setErrorMsg('일부 운영 통계를 불러오지 못했습니다.');
+      }
     } finally {
       setLoading(false);
     }
@@ -280,73 +252,9 @@ export default function AdminAnalytics() {
     };
   }, [filteredOrders]);
 
-  // 방문자 데이터 연산
-  const trafficStats = useMemo(() => {
-    if (logs.length === 0) {
-      return {
-        todayUnique: 0,
-        yesterdayUnique: 0,
-        last7DaysUnique: 0,
-        last30DaysUnique: 0,
-        totalUnique: 0,
-        topPaths: [],
-        recentVisits: []
-      };
-    }
-
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
-    const startOf7DaysAgo = new Date(startOfToday.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const startOf30DaysAgo = new Date(startOfToday.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    const nonAdminLogs = logs.filter(log => !log.is_admin);
-
-    const getUniqueSessions = (startDate, endDate = null) => {
-      const filtered = nonAdminLogs.filter(log => {
-        const d = new Date(log.created_at);
-        if (endDate) return d >= startDate && d < endDate;
-        return d >= startDate;
-      });
-      return new Set(filtered.map(log => log.session_id)).size;
-    };
-
-    const todayUnique = getUniqueSessions(startOfToday);
-    const yesterdayUnique = getUniqueSessions(startOfYesterday, startOfToday);
-    const last7DaysUnique = getUniqueSessions(startOf7DaysAgo);
-    const last30DaysUnique = getUniqueSessions(startOf30DaysAgo);
-    const totalUnique = new Set(nonAdminLogs.map(log => log.session_id)).size;
-
-    const pathCounts = {};
-    nonAdminLogs.forEach(log => {
-      pathCounts[log.page_path] = (pathCounts[log.page_path] || 0) + 1;
-    });
-    const topPaths = Object.entries(pathCounts)
-      .map(([path, count]) => ({ path, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-
-    const recentVisits = logs.slice(0, 50).map(log => ({
-      ...log,
-      device: parseUA(log.user_agent),
-      maskedSession: maskSession(log.session_id)
-    }));
-
-    return {
-      todayUnique,
-      yesterdayUnique,
-      last7DaysUnique,
-      last30DaysUnique,
-      totalUnique,
-      topPaths,
-      recentVisits
-    };
-  }, [logs]);
-
   const formatDate = (isoString) => {
     if (!isoString) return '';
-    const date = new Date(isoString);
-    return `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(isoString));
   };
 
   if (authLoading || loading) {
@@ -655,8 +563,12 @@ export default function AdminAnalytics() {
         {/* =========================================================
             TAB 2: 방문자 트래픽 통계
             ========================================================= */}
-        {activeTab === 'traffic' && (
+        {activeTab === 'traffic' && trafficError && (
+          <p role="status" className="analytics-error-banner">방문 통계를 불러오지 못했습니다. 운영 통계와 견적 접수에는 영향이 없습니다.</p>
+        )}
+        {activeTab === 'traffic' && trafficStats && (
           <div>
+            <p className="card-subtitle">동의한 브라우저 탭 기준 · 한국시간 · 수집 시작 이후의 기록만 집계</p>
             {/* 1. Traffic Tallies */}
             <div className="analytics-summary-grid">
               <div className="analytics-summary-card">
@@ -664,8 +576,8 @@ export default function AdminAnalytics() {
                   <Users size={22} />
                 </div>
                 <div className="card-info">
-                  <span className="card-label">오늘 방문자</span>
-                  <strong className="card-value">{trafficStats.todayUnique}명</strong>
+                  <span className="card-label">오늘 방문 세션</span>
+                  <strong className="card-value">{trafficStats.todayUnique}개</strong>
                 </div>
               </div>
 
@@ -674,8 +586,8 @@ export default function AdminAnalytics() {
                   <Users size={22} />
                 </div>
                 <div className="card-info">
-                  <span className="card-label">어제 방문자</span>
-                  <strong className="card-value">{trafficStats.yesterdayUnique}명</strong>
+                  <span className="card-label">어제 방문 세션</span>
+                  <strong className="card-value">{trafficStats.yesterdayUnique}개</strong>
                 </div>
               </div>
 
@@ -684,8 +596,8 @@ export default function AdminAnalytics() {
                   <Users size={22} />
                 </div>
                 <div className="card-info">
-                  <span className="card-label">최근 7일 방문자</span>
-                  <strong className="card-value">{trafficStats.last7DaysUnique}명</strong>
+                  <span className="card-label">최근 7일 방문 세션</span>
+                  <strong className="card-value">{trafficStats.last7DaysUnique}개</strong>
                 </div>
               </div>
 
@@ -694,8 +606,8 @@ export default function AdminAnalytics() {
                   <Users size={22} />
                 </div>
                 <div className="card-info">
-                  <span className="card-label">최근 30일 방문자</span>
-                  <strong className="card-value">{trafficStats.last30DaysUnique}명</strong>
+                  <span className="card-label">최근 30일 방문 세션</span>
+                  <strong className="card-value">{trafficStats.last30DaysUnique}개</strong>
                 </div>
               </div>
 
@@ -704,8 +616,8 @@ export default function AdminAnalytics() {
                   <Users size={22} />
                 </div>
                 <div className="card-info">
-                  <span className="card-label">전체 누적 방문자</span>
-                  <strong className="card-value">{trafficStats.totalUnique}명</strong>
+                  <span className="card-label">최근 30일 페이지 조회</span>
+                  <strong className="card-value">{trafficStats.totalViews}회</strong>
                 </div>
               </div>
             </div>
@@ -748,7 +660,7 @@ export default function AdminAnalytics() {
                   <Clock size={18} />
                   <h2>최근 방문 로그 (50건)</h2>
                 </div>
-                <p className="card-subtitle">실시간 페이지 진입 내역 및 기기 환경 정보</p>
+                <p className="card-subtitle">최근에 조회된 페이지 유형과 시각</p>
 
                 <div className="logs-table-wrapper">
                   {trafficStats.recentVisits.length === 0 ? (
@@ -758,28 +670,14 @@ export default function AdminAnalytics() {
                       <thead>
                         <tr>
                           <th>방문 일시</th>
-                          <th>세션 ID</th>
                           <th>진입 경로</th>
-                          <th>접속 기기</th>
-                          <th>구분</th>
                         </tr>
                       </thead>
                       <tbody>
                         {trafficStats.recentVisits.map(visit => (
-                          <tr key={visit.id} className={visit.is_admin ? 'admin-row' : ''}>
+                          <tr key={visit.id}>
                             <td>{formatDate(visit.created_at)}</td>
-                            <td className="font-mono">{visit.maskedSession}</td>
                             <td className="path-cell" title={visit.page_path}>{visit.page_path}</td>
-                            <td>{visit.device}</td>
-                            <td>
-                              {visit.is_admin ? (
-                                <span className="badge-admin-visit">
-                                  <UserCheck size={11} /> 관리자
-                                </span>
-                              ) : (
-                                <span className="badge-user-visit">일반</span>
-                              )}
-                            </td>
                           </tr>
                         ))}
                       </tbody>
