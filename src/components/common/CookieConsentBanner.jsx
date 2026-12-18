@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ShieldCheck, X } from "lucide-react";
 import "./CookieConsentBanner.css";
 
-const COOKIE_CONSENT_KEY = "dk_cookie_consent";
+import { COOKIE_CONSENT_KEY, TRAFFIC_CONSENT_EVENT, saveTrafficConsent } from "../../lib/trafficPreferences";
 
 export default function CookieConsentBanner() {
   const [isVisible, setIsVisible] = useState(false);
@@ -11,7 +11,8 @@ export default function CookieConsentBanner() {
   useEffect(() => {
     try {
       const consent = localStorage.getItem(COOKIE_CONSENT_KEY);
-      if (!consent) {
+      const pref = consent ? JSON.parse(consent) : null;
+      if (!pref || (pref.trafficVersion !== 2 && pref.analytics !== false)) {
         // Show banner after brief delay to avoid layout shift
         const timer = setTimeout(() => setIsVisible(true), 800);
         return () => clearTimeout(timer);
@@ -23,13 +24,8 @@ export default function CookieConsentBanner() {
 
   const handleConsent = (allAccepted = true) => {
     try {
-      const consentData = {
-        necessary: true,
-        analytics: allAccepted,
-        marketing: false,
-        consentedAt: new Date().toISOString()
-      };
-      localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(consentData));
+      saveTrafficConsent(allAccepted, localStorage, sessionStorage);
+      window.dispatchEvent(new Event(TRAFFIC_CONSENT_EVENT));
     } catch {
       // Ignore
     }
@@ -53,7 +49,7 @@ export default function CookieConsentBanner() {
             동경바닥재는 원활한 서비스 제공을 위해 필수 쿠키 및 로컬 저장소를 사용합니다.
           </p>
           <p className="cookie-banner-desc">
-            로그인 세션 유지, 장바구니 및 견적 임시 저장 등 필수적인 기능에 활용되며, 마케팅 추적 목적으로는 이용되지 않습니다.{" "}
+            필수 항목은 로그인과 장바구니에 사용됩니다. 방문 통계에 동의하면 무작위 탭 식별자, 방문한 페이지 유형, 접속 시각을 최대 30일 보관합니다. 계정, 상세 주소, 검색어는 방문 통계에 저장하지 않습니다.{" "}
             <Link to="/cookie-policy" className="cookie-link">
               쿠키정책 보기
             </Link>
@@ -72,7 +68,7 @@ export default function CookieConsentBanner() {
             className="cookie-btn-primary" 
             onClick={() => handleConsent(true)}
           >
-            모두 수락
+            필수 및 방문 통계 수락
           </button>
           <button 
             type="button" 

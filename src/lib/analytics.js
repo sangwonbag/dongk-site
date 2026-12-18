@@ -1,53 +1,21 @@
 import { supabase } from './supabaseClient';
 import { isAdmin } from './auth';
+import { readTrafficConsent, trafficPath, TRAFFIC_TAB_KEY } from './trafficPreferences';
 
-// Helper to retrieve or initialize a session-scoped visitor ID
-const getSessionId = () => {
+export const logPageView = async (pathname) => {
   try {
-    let sessionId = sessionStorage.getItem('dk_visitor_session_id');
-    if (!sessionId) {
-      // Create a unique session ID
-      sessionId = 'sess_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now();
-      sessionStorage.setItem('dk_visitor_session_id', sessionId);
+    if (window.location.hostname !== 'dkfloor.co.kr' || !supabase || isAdmin() || !readTrafficConsent(localStorage)) return;
+    const path = trafficPath(pathname);
+    if (!path) return;
+    let visit = sessionStorage.getItem(TRAFFIC_TAB_KEY);
+    if (!visit) {
+      visit = crypto.randomUUID();
+      sessionStorage.setItem(TRAFFIC_TAB_KEY, visit);
     }
-    return sessionId;
-  } catch (e) {
-    console.error('[Analytics] Failed to access sessionStorage:', e);
-    return 'sess_fallback_' + Date.now();
-  }
-};
-
-/**
- * Logs a page view event to the visitor_logs table in Supabase.
- * @param {string} path - The URL path of the page being visited.
- */
-export const logPageView = async (path) => {
-  if (!supabase) {
-    // If Supabase is not configured, silently ignore
-    return;
-  }
-
-  try {
-    const sessionId = getSessionId();
-    const isUserAdmin = isAdmin();
-    const userAgent = navigator.userAgent || '';
-    const referrer = document.referrer || '';
-
-    // Insert the log entry
-    const { error } = await supabase
-      .from('visitor_logs')
-      .insert({
-        session_id: sessionId,
-        page_path: path,
-        referrer: referrer,
-        user_agent: userAgent,
-        is_admin: isUserAdmin
-      });
-
-    if (error) {
-      console.warn('[Analytics] Failed to save log:', error.message);
-    }
-  } catch (err) {
-    console.error('[Analytics] Exception in logPageView:', err);
+    // Analytics never blocks navigation or quote submission.
+    const { error } = await supabase.rpc('dk_record_page_view', { p_visit_id: visit, p_path: path });
+    if (error) console.warn('[Analytics] Visit could not be recorded:', error.code);
+  } catch {
+    // Storage may be disabled.
   }
 };

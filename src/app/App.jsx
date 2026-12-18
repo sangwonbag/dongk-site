@@ -48,6 +48,7 @@ import IntroSplash from "../components/layout/IntroSplash";
 import MobileRouteScroll from "../components/layout/MobileRouteScroll";
 import CookieConsentBanner from "../components/common/CookieConsentBanner";
 import { logPageView } from "../lib/analytics";
+import { TRAFFIC_CONSENT_EVENT } from "../lib/trafficPreferences";
 
 function LegacyInquiryRedirect() {
   const { id } = useParams();
@@ -67,7 +68,10 @@ export default function App() {
 
   // Track page views dynamically
   React.useEffect(() => {
-    logPageView(location.pathname);
+    const record = () => logPageView(location.pathname);
+    record();
+    window.addEventListener(TRAFFIC_CONSENT_EVENT, record);
+    return () => window.removeEventListener(TRAFFIC_CONSENT_EVENT, record);
   }, [location.pathname]);
 
   // Hash route support (#orders, #admin-orders)
