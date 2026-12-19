@@ -1,3 +1,4 @@
+import { requireVerifiedOrderAdmin } from './orderAccess.js';
 import { supabase } from '../lib/supabaseClient.js';
 
 /**
@@ -72,6 +73,7 @@ export const updateOrderWorkerAssignment = async (orderId, {
   assistant_worker_name,
   construction_team_name
 }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const updatePayload = {
@@ -108,6 +110,7 @@ export const checkWorkerScheduleConflict = async ({
   constructionTimeSlot,
   currentOrderId
 }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!constructionDate || (!workerId && !workerName)) {
     return { hasConflict: false };
   }

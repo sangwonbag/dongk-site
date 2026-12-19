@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../../components/layout/MainLayout';
 import { supabase } from '../../../lib/supabaseClient';
+import { requireVerifiedOrderAdmin } from '../../../services/orderAccess';
 import { parseAdminMemoTags } from '../../../services/orderService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useInquiryAccess } from '../../../contexts/InquiryAccessContext';
@@ -114,7 +115,9 @@ export default function AdminDashboard() {
 
       // Fetch Orders safely (using only existing columns and parsing admin_memo tags)
       try {
-        const { data } = await supabase.from('orders').select('status, created_at, payment_status, total_amount, admin_memo');
+        const orderClient = await requireVerifiedOrderAdmin();
+        const { data,error:orderError } = await orderClient.from('orders').select('status, created_at, payment_status, total_amount, admin_memo');
+        if (orderError) throw orderError;
         orderRows = (data || []).map(row => {
           const { tags } = parseAdminMemoTags(row.admin_memo || '');
           const finalBilling = Math.max(0, (Number(row.total_amount) || 0) + (tags.extra_charge_amount || 0) - (tags.extra_discount_amount || 0));
@@ -133,7 +136,7 @@ export default function AdminDashboard() {
           };
         });
       } catch (err) {
-        console.warn('orders table load fallback:', err);
+        throw err;
       }
 
       // Calculate statistics
@@ -254,8 +257,8 @@ export default function AdminDashboard() {
               <span className="stat-lbl">자재주문 현황</span>
               <Clipboard size={16} className="stat-icon text-indigo" />
             </div>
-            <strong className="stat-val highlighted">{loading ? '-' : `${stats.pendingOrders}건`}</strong>
-            <span className="stat-desc">오늘 신규 주문: {loading ? '-' : `${stats.todayNewOrders}건`}</span>
+            <strong className="stat-val highlighted">{loading || error ? '-' : `${stats.pendingOrders}건`}</strong>
+            <span className="stat-desc">오늘 신규 주문: {loading || error ? '-' : `${stats.todayNewOrders}건`}</span>
           </div>
 
           <div className="stat-card">

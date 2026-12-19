@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient.js';
+import { requireVerifiedOrderAdmin } from './orderAccess.js';
 
 /**
  * Google Calendar Integration Service for Dongkyung Flooring
@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabaseClient.js';
  * 1. Sync or Update Order Construction Schedule on Google Calendar
  */
 export const syncGoogleCalendarEvent = async (order) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!order || !order.id) {
     throw new Error('올바른 주문 정보를 전달해 주세요.');
   }
@@ -109,6 +110,7 @@ ${order.construction_memo || '특이사항 없음'}`.trim();
  * 2. Delete or Cancel Google Calendar Event
  */
 export const cancelGoogleCalendarEvent = async (order) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!order || !order.id) return { success: false };
 
   const syncPayload = {

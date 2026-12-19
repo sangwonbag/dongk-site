@@ -168,24 +168,15 @@ const serviceSource=readFileSync(new URL("../src/services/orderService.js",impor
   .replace(/^export\s+/gm,"");
 const makeMockService=(hasShippingColumns,trafficFields={})=>{
   const writes=[];
-  const supabase={from(table){
-    let inserted;
-    const query={
-      select(){return query;},
-      limit(){return Promise.resolve({data:[],error:hasShippingColumns?null:{message:"column missing"}});},
-      insert(payload){
-        writes.push({table,payload:clone(payload)});
-        inserted=clone(payload);
-        return table==="orders"?query:Promise.resolve({error:null});
-      },
-      single(){return Promise.resolve({data:{id:"mock-order",...inserted},error:null});}
-    };
-    return query;
+  const supabase={rpc(name,{p_header,p_items}){
+    assert.equal(name,'dk_create_customer_order');
+    writes.push({table:"orders",payload:clone(p_header)},{table:"order_items",payload:clone(p_items)});
+    return Promise.resolve({data:{id:"mock-order",...clone(p_header),order_items:clone(p_items)},error:null});
   }};
   const api=vm.runInNewContext(serviceSource+"\n({createOrder,mapOrderToKo});",{
     supabase,
     trafficInsertFields:()=>trafficFields,
-    getCurrentUser:()=>({id:"00000000-0000-4000-8000-000000000001",isLoggedIn:true}),
+    requireCustomerOrderIdentity:async()=>"00000000-0000-4000-8000-000000000001",
     formatFlooringProductName:item=>item.name,
     getProductUnit:()=>"평",
     getShippingOrderFields,
@@ -219,12 +210,9 @@ for (const hasShippingColumns of [true,false]) {
     assert.equal("shipping_groups" in header,false,"no unknown DB column is written");
     assert.equal(readShippingMemo(header.memo).valid,true);
     assert.equal(readShippingMemo(header.memo).groups.length,2);
-    if (hasShippingColumns) {
-      assert.equal(header.delivery_fee_status,"cod");
-      assert.equal(header.delivery_fee,"일부 착불");
-    } else {
-      assert.equal("delivery_method" in header,false);
-    }
+    // The production DB stores the validated shipping snapshot in memo; customer
+    // submission must not rely on raw table schema reads or optional columns.
+    assert.equal("delivery_method" in header,false);
     assert.equal(result.delivery_fee_status,"cod");
     assert.equal(result.delivery_fee,"일부 착불");
     assert.equal(result.free_shipping_eligible,false);
