@@ -59,6 +59,7 @@ export default function GuideMain() {
 
       <p><a href={MARU_CATALOG_HUB} className="guide-card-link">{MARU_CATALOG_LABEL} 보기 <ArrowRight size={16} /></a></p>
 
+      <p><a className="guide-card-link" href="/knowledge">브랜드별 제품·규격 정보와 자재 수량 계산기 <ArrowRight size={16} /></a></p>
       {/* Category Tabs */}
       <div className="guide-category-tabs">
         {GUIDE_CATEGORIES.map(cat => (

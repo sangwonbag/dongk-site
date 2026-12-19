@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "postbuild": "node scripts/prepareSeoCatalog.mjs && node scripts/prerender.mjs && node scripts/generateSitemap.mjs && node scripts/verifySeoArtifacts.mjs",
-    "test:seo": "node --test tests/seoCatalog.test.mjs tests/seoHtml.test.mjs tests/maruCatalogSeo.test.mjs tests/guideQuantityLocalSeo.test.mjs",
+    "test:seo": "node --test tests/seoCatalog.test.mjs tests/seoHtml.test.mjs tests/maruCatalogSeo.test.mjs tests/guideQuantityLocalSeo.test.mjs tests/knowledgePages.test.mjs",
     "generate:image-manifest": "node scripts/generate-image-manifest.mjs",
     "lint": "eslint .",
     "test:catalog-seo": "node --test tests/maruCatalogSeo.test.mjs",

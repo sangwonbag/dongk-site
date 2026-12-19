@@ -6,6 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { writeProductIndex, productIndexCategory, productPath } from './lib/productIndex.mjs';
+import { writeKnowledge } from './lib/knowledgePages.mjs';
+import { loadKnowledgeCases } from './lib/knowledgeCases.mjs';
 import { loadSeoCatalog, getSeoProductKeys } from './lib/seoCatalog.mjs';
 import { htmlEscape, renderPageHtml, createProductMeta, productOutputPath } from './lib/seoHtml.mjs';
 
@@ -25,12 +27,20 @@ async function runPrerender() {
   }
 
   const baseHtml = fs.readFileSync(indexPath, 'utf8');
+  // IndexNow verification token is not committed; preview does not publish it.
+  if (process.env.VERCEL_ENV === 'production' && process.env.INDEXNOW_KEY) {
+    const key=process.env.INDEXNOW_KEY;
+    if(!/^[a-zA-Z0-9-]{8,128}$/.test(key))throw Error('Invalid IndexNow key format');
+    fs.writeFileSync(path.join(distDir,key+'.txt'),key,'utf8');
+  }
+
   writeCatalogPages(distDir);
 
   const materials = await loadSeoCatalog(rootDir);
 
   console.log(`[Prerender] Loaded ${materials.length} product materials.`);
   const productIndexPages = writeProductIndex(distDir, materials);
+  const knowledge = writeKnowledge(rootDir, distDir, materials, await loadKnowledgeCases(rootDir));
   const productIndexLinks = '<ul>' + productIndexPages[0].groups.map(g => `<li><a href="${htmlEscape(g.path)}">${htmlEscape(g.label)} 제품·품번 목록 (${g.items.length}개)</a></li>`).join('') + '</ul>';
 
   // 1. Static Pages Meta & snapshot generation
@@ -77,7 +87,7 @@ async function runPrerender() {
       title: '자재찾기 | 동경바닥재 - 데코타일, 장판, 마루, 벽지, 카페트타일 조회',
       description: '동경바닥재 자재찾기 - KCC, LX, 동신, 재영, 이건 등 국내 주요 바닥재 자재를 상품명, 제품코드, 규격별로 편리하게 검색하고 상세 정보를 확인하세요.',
       canonical: `${BASE_URL}/materials`,
-      contentHtml: `<main><h1>자재찾기</h1><p>브랜드별 상품코드 및 제품 규격을 확인하세요.</p><a href="/product-index">전체 제품 품번 목록</a>${productIndexLinks}</main>`,
+      contentHtml: `<main><h1>자재찾기</h1><p>브랜드별 상품코드 및 제품 규격을 확인하세요.</p><a href="/product-index">전체 제품 품번 목록</a> · <a href="/knowledge/brands">브랜드별 제품·규격 정보</a>${productIndexLinks}</main>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -100,7 +110,8 @@ async function runPrerender() {
       outPath: path.join(distDir, 'cases', 'index.html'),
       title: '시공사례 | 동경바닥재 - 데코타일·마루·장판 실제 바닥 시공 포트폴리오',
       description: '동경바닥재의 실제 주거, 사무, 상업 공간 바닥재(데코타일, 마루, 장판, 카페트타일) 시공사례 포트폴리오를 확인하세요.',
-      canonical: `${BASE_URL}/cases`
+      canonical: `${BASE_URL}/cases`,
+      contentHtml: `<main><h1>시공사례</h1><a href="/knowledge/cases">공개 시공사례별 사용 자재와 실제 사진</a></main>`
     },
     {
       route: '/estimate',
@@ -115,7 +126,7 @@ async function runPrerender() {
       title: '어떤 바닥재가 맞을까요? | 바닥재 가이드 | 동경바닥재',
       description: '집, 상가, 사무실 등 공간과 예산에 맞는 바닥재(장판, 데코타일, 강마루)를 비교하고 실제 판매 제품과 예상 견적까지 확인해 보세요.',
       canonical: `${BASE_URL}/guide`,
-      contentHtml: `<main><h1>바닥재 가이드</h1><p>${catalogHubLink}</p>${guideList}</main>`
+      contentHtml: `<main><h1>바닥재 가이드</h1><p>${catalogHubLink}</p><p><a href="/knowledge">바닥재·벽지 전문 정보센터</a> · <a href="/knowledge/calculators">자재 수량 계산기</a></p>${guideList}</main>`
     },
     ...articles.map(article => ({
       route: `/guide/${article.slug}`,
@@ -207,7 +218,13 @@ async function runPrerender() {
   // Validate all product routes BEFORE any product output changes.
   const outputs = new Map();
   for (const item of materials) {
-    const html = generatePageHtml(createProductMeta(item, BASE_URL));
+    const meta = createProductMeta(item, BASE_URL);
+    const brandPage = knowledge.groupRoute.get(String(item.brand || '').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase());
+    const relatedCases = knowledge.linkedCases.get(item.id) || [];
+    const brandLink = brandPage ? '<p><a href="' + htmlEscape(brandPage) + '">' + htmlEscape(item.brand) + ' 제품·규격 정보</a></p>' : '';
+    const caseLinks = relatedCases.length ? '<h2>이 제품의 공개 시공사례</h2><ul>' + relatedCases.map(c=>'<li><a href="'+htmlEscape(c.route)+'">'+htmlEscape(c.title)+'</a></li>').join('') + '</ul>' : '';
+    meta.contentHtml = meta.contentHtml.replace('</article>', brandLink + caseLinks + '</article>');
+    const html = generatePageHtml(meta);
     for (const key of getSeoProductKeys(item)) {
       const output = productOutputPath(distDir, key);
       const existing = outputs.get(output);

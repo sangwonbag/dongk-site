@@ -52,6 +52,13 @@ async function run() {
     staticRoutes.push({url:page.route,priority:'0.7',changefreq:'weekly'});
   }
 
+  const knowledgeManifest = JSON.parse(fs.readFileSync(path.join(rootDir,'.seo-build/knowledge-routes.json'),'utf8'));
+  for(const route of knowledgeManifest.routes) {
+    const output=path.join(rootDir,'dist',route.slice(1)+'.html');
+    if(!fs.existsSync(output)||!fs.readFileSync(output,'utf8').includes('rel="canonical" href="'+BASE_URL+route+'"')) throw new Error('Missing or invalid knowledge page: '+route);
+    staticRoutes.push({url:route,priority:'0.7',changefreq:'weekly'});
+  }
+  if(new Set(staticRoutes.map(r=>r.url)).size!==staticRoutes.length)throw Error('Duplicate static sitemap URLs');
   const materialUrls = [];
   const seenIds = new Set();
 

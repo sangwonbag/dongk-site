@@ -50,7 +50,7 @@ export function renderProductIndex(page) {
        const specs=[p.thickness,p.specs?.size||p.size_text||p.spec].filter(Boolean).join(' · ');
        return `<li>${href(productPath(p.id),label||p.id)}${specs?`<span>${esc(specs)}</span>`:''}</li>`
      }).join('')}</ul><nav aria-label="페이지" class="pagination">${Array.from({length:page.count},(_,i)=>i===page.index?`<strong aria-current="page">${i+1}</strong>`:href(pagePath(page.group,i),i+1)).join('')}</nav>`;
-  const nav=page.group?href(PRODUCT_INDEX,'전체 제품 목록')+' · '+href('/materials?category='+encodeURIComponent(page.group.label),'자재찾기')+' · '+href(guides[page.group.id]||'/guide','관련 가이드') : href('/materials','자재찾기')+' · '+href('/guide','구매 가이드')+' · '+href('/samplebooks','샘플북');
+  const nav=page.group?href(PRODUCT_INDEX,'전체 제품 목록')+' · '+href('/materials?category='+encodeURIComponent(page.group.label),'자재찾기')+' · '+href(guides[page.group.id]||'/guide','관련 가이드') : href('/materials','자재찾기')+' · '+href('/guide','구매 가이드')+' · '+href('/samplebooks','샘플북')+' · '+href('/knowledge/brands','브랜드별 제품 정보');
   const crumbs=[{ '@type':'ListItem',position:1,name:'홈',item:BASE+'/' },{'@type':'ListItem',position:2,name:'전체 제품 목록',item:BASE+PRODUCT_INDEX}];
   if(page.group)crumbs.push({'@type':'ListItem',position:3,name:page.group.label,item:canonical});
   const json={'@context':'https://schema.org','@graph':[{'@type':'CollectionPage',name:page.title,url:canonical,description:page.description,inLanguage:'ko-KR'},{'@type':'BreadcrumbList',itemListElement:crumbs}]};

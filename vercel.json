@@ -7,7 +7,7 @@
       "destination": "/"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|knowledge(?:/|$)|knowledge-assets(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
       "destination": "/"
     }
   ],
