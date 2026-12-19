@@ -1,6 +1,6 @@
+import { requireCustomerOrderIdentity, requireVerifiedOrderAdmin } from './orderAccess.js';
 import { trafficInsertFields } from '../lib/analytics.js';
 import { supabase } from '../lib/supabaseClient.js';
-import { getCurrentUser } from '../lib/auth.js';
 import { formatFlooringProductName, getProductUnit } from '../utils/brandUtils.js';
 import { getShippingOrderFields } from '../utils/shippingUtils.js';
 import { packShippingMemo, readShippingMemo, getStoredShippingGroups, getStoredShippingSummary } from '../utils/shippingSnapshot.js';
@@ -508,109 +508,10 @@ const withTimeout = (promise, ms = 10000, contextMsg = '데이터베이스 요�
   ]);
 };
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEFAULT_STORE_USER_ID = '0e628119-fdca-4f94-8400-f5864b712c59';
-
-/**
- * orders.user_id는 NOT NULL 및 profiles.id(UUID) 외래키 제약조건이 있으므로,
- * 로그인 상태, 비회원 주문, fallback 계정 등에 상관없이 유효한 UUID를 안전하게 확인하고 반환합니다.
- */
-const resolveValidUserId = async (user, customerEmail) => {
-  // 1. 이미 유효한 UUID 형식의 user.id인 경우 즉시 반환
-  if (user?.id && UUID_REGEX.test(user.id)) {
-    return user.id;
-  }
-
-  // 2. user 객체가 있으나 id가 문자열 아이디(예: 'dongk3089')인 경우 profiles에서 UUID 조회
-  if (user) {
-    const searchKey = user.username || user.id;
-    if (searchKey) {
-      try {
-        const { data: matchedProfile } = await withTimeout(
-          supabase
-            .from('profiles')
-            .select('id')
-            .ilike('username', searchKey)
-            .limit(1)
-            .maybeSingle(),
-          4000
-        );
-        if (matchedProfile?.id && UUID_REGEX.test(matchedProfile.id)) {
-          return matchedProfile.id;
-        }
-      } catch (err) {
-        console.warn('[OrderService] Profile lookup by username warning:', err);
-      }
-    }
-  }
-
-  // 3. 주문서에 입력된 고객 이메일로 가입된 프로필이 있는지 조회
-  if (customerEmail && customerEmail.trim()) {
-    try {
-      const cleanEmail = customerEmail.trim();
-      const { data: emailProfile } = await withTimeout(
-        supabase
-          .from('profiles')
-          .select('id')
-          .or(`username.ilike.${cleanEmail},memo.ilike.%${cleanEmail}%`)
-          .limit(1)
-          .maybeSingle(),
-        4000
-      );
-      if (emailProfile?.id && UUID_REGEX.test(emailProfile.id)) {
-        return emailProfile.id;
-      }
-    } catch (err) {
-      console.warn('[OrderService] Profile lookup by email warning:', err);
-    }
-  }
-
-  // 4. 비회원이거나 프로필을 찾을 수 없는 경우: 대표 관리자/시스템 계정 UUID 할당 (외래키 제약조건 준수)
-  try {
-    const { data: adminProfile } = await withTimeout(
-      supabase
-        .from('profiles')
-        .select('id')
-        .or('username.eq.dongk3089,role.eq.admin')
-        .limit(1)
-        .maybeSingle(),
-      4000
-    );
-    if (adminProfile?.id && UUID_REGEX.test(adminProfile.id)) {
-      return adminProfile.id;
-    }
-  } catch (err) {
-    console.warn('[OrderService] Admin profile fallback warning:', err);
-  }
-
-  return DEFAULT_STORE_USER_ID;
-};
-
-// 스키마 컬럼 캐싱 (매 주문마다 3회씩 중복 조회 방지)
-let cachedHasShippingColumns = false;
-let isSchemaChecked = false;
-
-const checkOrderTableSchema = async () => {
-  if (isSchemaChecked) return;
-  try {
-    const { error: colErr } = await withTimeout(
-      supabase.from('orders').select('delivery_method').limit(1),
-      3000
-    );
-    if (!colErr) {
-      cachedHasShippingColumns = true;
-    }
-  } catch {
-    cachedHasShippingColumns = false;
-  }
-  isSchemaChecked = true;
-};
-
 /**
  * 1. 주문 생성
- * - orders 테이블에 주문 헤더 추가
- * - order_items 테이블에 상세 품목 추가
- * - 상세 품목 저장 실패 시, 이미 생성된 주문을 'cancelled'(취소) 상태로 업데이트
+ * - 인증된 소유자만 주문 RPC 사용
+ * - 주문 헤더와 상세 품목을 동일 트랜잭션으로 저장
  */
 export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   if (!supabase) {
@@ -629,8 +530,7 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   );
   customer = { ...(customer || {}), ...shippingFields };
 
-  const user = getCurrentUser();
-  const validUserId = await resolveValidUserId(user, customer?.email);
+  const validUserId = await requireCustomerOrderIdentity();
 
   // 총액 자동 계산
   const totalAmount = cartItems.reduce((sum, item) => {
@@ -644,13 +544,6 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   if (customer.delivery_date) {
     const timeTag = customer.delivery_time ? ` [희망시간: ${customer.delivery_time}]` : "";
     finalMemo = `[희망배송일: ${customer.delivery_date}]${timeTag} ${finalMemo}`.trim();
-  }
-
-  // 비회원 주문인 경우 메모에 표시
-  if (!user || !user.isLoggedIn) {
-    if (!finalMemo.includes('[비회원 주문]')) {
-      finalMemo = `[비회원 주문] ${finalMemo}`.trim();
-    }
   }
 
   // 방문결제 선택 시 Supabase DB 체크 제약조건(orders_payment_method_check)을 만족하기 위해
@@ -669,9 +562,6 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   // Persist the full per-brand plan in the existing memo in either schema path.
   // Only whitelisted item references are serialized; no new DB columns are used.
   finalMemo = packShippingMemo(finalMemo, customer.shipping_groups);
-
-  // 1회성 스키마 확인
-  await checkOrderTableSchema();
 
   const insertPayload = {
     ...trafficInsertFields(),
@@ -696,44 +586,10 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
     preferred_delivery_date: customer.delivery_date || null
   };
 
-  if (cachedHasShippingColumns) {
-    insertPayload.delivery_method = customer.delivery_method || 'cargo';
-    insertPayload.delivery_method_label = customer.delivery_method_label || '대신화물 지점 배송';
-    insertPayload.delivery_fee = customer.delivery_fee || '별도 안내';
-    insertPayload.delivery_fee_status = customer.delivery_fee_status || 'unconfirmed';
-    insertPayload.shipping_address = customer.shipping_address || customer.address;
-    insertPayload.freight_branch_name = customer.freight_branch_name || null;
-    insertPayload.freight_branch_address = customer.freight_branch_address || null;
-    insertPayload.freight_branch_phone = customer.freight_branch_phone || null;
-    insertPayload.free_shipping_eligible = customer.free_shipping_eligible ?? false;
-    insertPayload.free_shipping_brand = customer.free_shipping_brand || null;
-    insertPayload.free_shipping_area = customer.free_shipping_area || 0;
-    insertPayload.quick_delivery_requested = customer.quick_delivery_requested ?? false;
-    insertPayload.office_pickup_requested = customer.office_pickup_requested ?? false;
-    insertPayload.accessory_recommendation_shown = customer.accessory_recommendation_shown ?? false;
-    insertPayload.accessory_recommendation_skipped = customer.accessory_recommendation_skipped ?? false;
-  } else {
-    // memo 컬럼의 하단 꼬리표에 포맷팅하여 적재 (Graceful fallback)
-    const fallbackText = `\n[배송방식] ${customer.delivery_method_label || '대신화물 지점 배송'} | 배송비: ${customer.delivery_fee || '별도 안내'} (${customer.delivery_fee_status || 'unconfirmed'})\n[${customer.delivery_method === "kyungdong" ? "경동" : "대신"}화물지점] ${customer.freight_branch_name || '없음'} (${customer.freight_branch_address || ''} / ${customer.freight_branch_phone || ''})\n[무료배송여부] ${customer.free_shipping_eligible ? '대상' : '대상아님'} (적용브랜드: ${customer.free_shipping_brand || '없음'}, 합계평수: ${customer.free_shipping_area || 0}평)\n[부자재안내] 노출여부: ${customer.accessory_recommendation_shown ? '노출됨' : '노출안됨'}, 건너뜀여부: ${customer.accessory_recommendation_skipped ? '건너뜀' : '선택완료'}`;
-    insertPayload.memo = (insertPayload.memo ? insertPayload.memo + fallbackText : fallbackText.trim());
-  }
-
-  // 1. orders 테이블 insert (최대 10초 타임아웃)
-  const { data: orderData, error: orderError } = await withTimeout(
-    supabase
-      .from('orders')
-      .insert(insertPayload)
-      .select('*')
-      .single(),
-    10000,
-    '주문 헤더 저장'
-  );
-
-  if (orderError) {
-    return handleSupabaseError(orderError, '주문 생성에 실패했습니다.');
-  }
-
-  const orderId = orderData.id;
+  // 운영 주문 스키마에는 배송 확장 컬럼이 없으므로 기존 호환 메모를 유지합니다.
+  // memo 컬럼의 하단 꼬리표에 포맷팅하여 적재 (Graceful fallback)
+  const fallbackText = `\n[배송방식] ${customer.delivery_method_label || '대신화물 지점 배송'} | 배송비: ${customer.delivery_fee || '별도 안내'} (${customer.delivery_fee_status || 'unconfirmed'})\n[${customer.delivery_method === "kyungdong" ? "경동" : "대신"}화물지점] ${customer.freight_branch_name || '없음'} (${customer.freight_branch_address || ''} / ${customer.freight_branch_phone || ''})\n[무료배송여부] ${customer.free_shipping_eligible ? '대상' : '대상아님'} (적용브랜드: ${customer.free_shipping_brand || '없음'}, 합계평수: ${customer.free_shipping_area || 0}평)\n[부자재안내] 노출여부: ${customer.accessory_recommendation_shown ? '노출됨' : '노출안됨'}, 건너뜀여부: ${customer.accessory_recommendation_skipped ? '건너뜀' : '선택완료'}`;
+  insertPayload.memo = (insertPayload.memo ? insertPayload.memo + fallbackText : fallbackText.trim());
 
   // 2. order_items 데이터 매핑 및 insert 준비
   const itemsToInsert = cartItems.map(item => {
@@ -744,7 +600,6 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
     const productId = /^\d+$/.test(item.id) ? parseInt(item.id, 10) : null;
     
     return {
-      order_id: orderId,
       product_id: productId,
       category: item.category || null,
       brand: item.brand || null,
@@ -758,32 +613,16 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
     };
   });
 
-  // 3. order_items 테이블 insert (최대 10초 타임아웃)
-  const { error: itemsError } = await withTimeout(
-    supabase
-      .from('order_items')
-      .insert(itemsToInsert),
+  const { data: orderData, error: orderError } = await withTimeout(
+    supabase.rpc('dk_create_customer_order', { p_header: insertPayload, p_items: itemsToInsert }),
     10000,
-    '주문 상세 상품 저장'
+    '주문 및 상품 저장'
   );
-
-  if (itemsError) {
-    // order_items 저장 실패 시 롤백 수행 (주문 상태를 'cancelled'로 변경)
-    console.warn('[OrderService Warning] order_items insert failed. Rolling back order status to cancelled...');
-    try {
-      await supabase
-        .from('orders')
-        .update({ status: 'cancelled', memo: `[시스템오류] 상세 품목 저장 실패로 취소 처리됨 (${itemsError.message})` })
-        .eq('id', orderId);
-    } catch (rollbackError) {
-      console.error('[OrderService Error] Rollback update failed:', rollbackError);
-    }
-
-    return handleSupabaseError(itemsError, '주문 상품 등록에 실패하여 주문이 취소되었습니다.');
+  if (orderError || !orderData?.id) {
+    return handleSupabaseError(orderError || new Error('주문 접수 결과가 없습니다.'), '주문 생성에 실패했습니다.');
   }
 
   const mappedOrder = mapOrderToKo(orderData);
-  mappedOrder.order_items = itemsToInsert;
   if (customer.email) {
     mappedOrder.email = customer.email;
   }
@@ -794,48 +633,20 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
  * 2. 현재 로그인 사용자의 주문 내역 조회
  */
 export const getMyOrders = async () => {
-  if (!supabase) {
-    throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
-  }
-
-  const user = getCurrentUser();
-  if (!user) {
-    throw new Error('로그인이 필요합니다.');
-  }
-
-  const validUserId = await resolveValidUserId(user, user.email);
-
-  const { data, error } = await withTimeout(
-    supabase
-      .from('orders')
-      .select(`
-        *,
-        order_items (*)
-      `)
-      .eq('user_id', validUserId)
-      .order('created_at', { ascending: false }),
-    8000,
-    '내 주문 목록 조회'
-  );
-
-  if (error) {
-    return handleSupabaseError(error, '내 주문 목록을 가져오는 중 오류가 발생했습니다.');
-  }
-
-  return (data || []).map(mapOrderToKo);
+  await requireCustomerOrderIdentity();
+  const { data, error } = await withTimeout(supabase.rpc('dk_my_orders'), 8000, '내 주문 목록 조회');
+  if (error) return handleSupabaseError(error, '내 주문 목록을 가져오는데 실패했습니다.');
+  if (!Array.isArray(data)) throw new Error('주문 내역 응답을 확인하지 못했습니다.');
+  return data.map(mapOrderToKo);
 };
 
 /**
  * 3. 관리자 주문 목록 조회 (전체 주문 최신순)
  */
 export const getAdminOrders = async () => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
-  }
-
-  const user = getCurrentUser();
-  if (!user || user.role !== 'admin') {
-    throw new Error('관리자 권한이 없습니다.');
   }
 
   const { data, error } = await withTimeout(
@@ -861,6 +672,7 @@ export const getAdminOrders = async () => {
  * 4. 주문상태 변경
  */
 export const updateOrderStatus = async (orderId, status) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -885,6 +697,7 @@ export const updateOrderStatus = async (orderId, status) => {
  * 5. 결제상태 변경
  */
 export const updatePaymentStatus = async (orderId, paymentStatus) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -914,6 +727,7 @@ export const updatePaymentStatus = async (orderId, paymentStatus) => {
  * - 메타데이터 태그를 보존하고 실존 컬럼만 업데이트하여 DB 오류를 방지합니다.
  */
 export const updateOrderAdminFields = async (orderId, { status, paymentStatus, adminMemo }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -968,6 +782,7 @@ export const updateOrderAdminFields = async (orderId, { status, paymentStatus, a
 };
 
 export const updateOrderChecked = async (orderId, username) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -1040,6 +855,7 @@ export const updateOrderConstructionSchedule = async (orderId, {
   construction_phone,
   construction_memo
 }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const updatePayload = {
@@ -1069,6 +885,7 @@ export const updateOrderConstructionSchedule = async (orderId, {
  * 9. 현장 진행 상태 변경 및 타임스탬프 기록
  */
 export const updateOrderConstructionStatus = async (orderId, constructionStatus, timestampKey = null) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const updatePayload = {
@@ -1100,6 +917,7 @@ export const updateOrderConstructionStatus = async (orderId, constructionStatus,
  * 10. 자재 출고 체크리스트 업데이트 및 출고 완료 처리
  */
 export const updateOrderShipmentChecklist = async (orderId, checklistItems, isCompleted = false, username = 'admin') => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   // 더미 부자재(acc-glue, acc-silicone) 필터링 (주문 자재가 아닌 경우 저장 제외)
@@ -1158,6 +976,7 @@ export const saveOrderConstructionCompletion = async (orderId, {
   extra_charge_reason = '',
   extra_discount_amount = 0
 }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const { data: orderData } = await supabase
@@ -1220,6 +1039,7 @@ export const addOrderPayment = async (orderId, {
   paid_at,
   memo
 }, username = 'admin') => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const numericAmount = parseFloat(amount);
@@ -1298,6 +1118,7 @@ export const addOrderPayment = async (orderId, {
  * 13. 주문 입금 이력 목록 조회
  */
 export const getOrderPayments = async (orderId) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase || !orderId) return [];
 
   try {
@@ -1353,6 +1174,7 @@ export const saveBillingAdjustment = async (orderId, {
   extraChargeReason = '',
   extraDiscountAmount = 0
 }) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
 
   const { data: orderData } = await supabase
@@ -1413,11 +1235,12 @@ export const sanitizeOrderForCustomer = (order) => {
 };
 
 /**
- * 관리자용 주문 삭제 (order_items 선행 삭제 후 orders 삭제)
+ * 관리자용 주문 삭제 (외래 키 CASCADE로 하위 품목 동시 삭제)
  * @param {string} orderId
  * @returns {Promise<string>} 삭제된 주문 ID
  */
 export const deleteOrder = async (orderId) => {
+  const supabase = await requireVerifiedOrderAdmin();
   if (!orderId) {
     throw new Error("삭제할 주문 ID가 필요합니다.");
   }
@@ -1425,17 +1248,7 @@ export const deleteOrder = async (orderId) => {
     throw new Error("데이터베이스 연결이 설정되지 않았습니다.");
   }
 
-  // 1. 하위 주문 품목(order_items) 삭제
-  const { error: itemsError } = await withTimeout(
-    supabase.from('order_items').delete().eq('order_id', orderId),
-    10000,
-    '주문 품목 삭제'
-  );
-  if (itemsError) {
-    handleSupabaseError(itemsError, '주문 품목 삭제 실패');
-  }
-
-  // 2. 주문 본문(orders) 삭제 (.select('id')로 실제 삭제 여부 검증)
+  // FK ON DELETE CASCADE로 주문과 품목을 한 번에 삭제합니다.
   const { data: deletedRows, error: orderError } = await withTimeout(
     supabase.from('orders').delete().eq('id', orderId).select('id'),
     10000,

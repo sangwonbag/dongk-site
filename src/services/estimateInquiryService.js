@@ -1,3 +1,4 @@
+import { requireVerifiedOrderAdmin } from './orderAccess.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { formatFlooringProductName } from '../utils/brandUtils.js';
 import { buildInquiryRow } from '../utils/inquiryInbox.js';
@@ -433,6 +434,7 @@ export const confirmEstimateQuote = async (id, quotePayload, currentUser) => {
  * - estimates 테이블에 converted_order_id, converted_order_no 저장
  */
 export const convertEstimateToOrder = async (estimateId) => {
+  const orderClient = await requireVerifiedOrderAdmin();
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   }
@@ -521,7 +523,7 @@ export const convertEstimateToOrder = async (estimateId) => {
 
   // Check if source_estimate_id column exists in orders
   try {
-    const { error: colCheck } = await supabase.from('orders').select('source_estimate_id').limit(1);
+    const { error: colCheck } = await orderClient.from('orders').select('source_estimate_id').limit(1);
     if (!colCheck) {
       insertOrderPayload.source_estimate_id = estimate.id;
       insertOrderPayload.source_estimate_no = estimate.estimate_no || estimate.id.substring(0, 8);
@@ -530,7 +532,7 @@ export const convertEstimateToOrder = async (estimateId) => {
     console.warn('[EstimateInquiryService] source_estimate_id check failed:', e);
   }
 
-  const { data: createdOrder, error: orderErr } = await supabase
+  const { data: createdOrder, error: orderErr } = await orderClient
     .from('orders')
     .insert(insertOrderPayload)
     .select('*')
@@ -555,14 +557,14 @@ export const convertEstimateToOrder = async (estimateId) => {
     image_url: item.image_url
   }));
 
-  const { error: itemsErr } = await supabase
+  const { error: itemsErr } = await orderClient
     .from('order_items')
     .insert(itemsToInsert);
 
   if (itemsErr) {
     console.error('[Order Items Insert Failed]', itemsErr);
     // Rollback order
-    await supabase.from('orders').delete().eq('id', createdOrder.id);
+    await orderClient.from('orders').delete().eq('id', createdOrder.id);
     throw new Error(`주문 품목 생성 중 오류가 발생했습니다: ${itemsErr.message}`);
   }
 

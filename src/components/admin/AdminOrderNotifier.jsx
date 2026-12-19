@@ -1,6 +1,5 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { Bell, BellOff, X, ExternalLink } from 'lucide-react';
@@ -95,7 +94,7 @@ export default function AdminOrderNotifier() {
   };
 
   const triggerNotification = useEffectEvent((item, type) => {
-    if (type === 'inquiry' && !inquiryClient) return;
+    if (!inquiryClient) return;
     const ids = getNotifiedIds();
     if (ids.includes(item.id)) return; // prevent duplicate
 
@@ -128,7 +127,7 @@ export default function AdminOrderNotifier() {
 
     const toastItem = {
       id: item.id,
-      owner: isOrder ? null : inquiryClient,
+      owner: inquiryClient,
       type,
       title,
       number,
@@ -150,12 +149,12 @@ export default function AdminOrderNotifier() {
   });
 
   useEffect(() => {
-    if (!isUserAdmin || !isAdminPage || !supabase) return;
+    if (!isUserAdmin || !isAdminPage || !inquiryClient) return;
 
-    // Order alerts keep using the storefront's existing order session.
+    // Order alerts use the existing independently verified operator session.
     const controller = new AbortController();
     const { signal } = controller;
-    const orderChannel = supabase
+    const orderChannel = inquiryClient
       .channel('admin-realtime-orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
         if (!signal.aborted) triggerNotification(payload.new, 'order');
@@ -164,7 +163,7 @@ export default function AdminOrderNotifier() {
 
     const poll = setInterval(async () => {
       try {
-        const { data, error } = await supabase.from('orders')
+        const { data, error } = await inquiryClient.from('orders')
           .select('id, created_at, order_no, total_amount, customer_name, phone')
           .order('created_at', { ascending: false }).limit(1).abortSignal(signal);
         const item = data?.[0];
@@ -179,9 +178,9 @@ export default function AdminOrderNotifier() {
     return () => {
       controller.abort();
       clearInterval(poll);
-      supabase.removeChannel(orderChannel);
+      inquiryClient.removeChannel(orderChannel);
     };
-  }, [isUserAdmin, isAdminPage]);
+  }, [isUserAdmin, isAdminPage, inquiryClient]);
 
   useEffect(() => {
     if (!isUserAdmin || !isAdminPage || !inquiryClient) return;
@@ -290,7 +289,7 @@ export default function AdminOrderNotifier() {
 
       {/* Toasts Stack */}
       <div className="notifier-toast-stack">
-        {toasts.filter(t => t.type === 'order' || (inquiryClient && t.owner === inquiryClient)).map(toast => (
+        {toasts.filter(t => inquiryClient && t.owner === inquiryClient).map(toast => (
           <div key={toast.id} className={`toast-alert-card ${toast.type}`}>
             <div className="toast-top-row">
               <span className={`toast-type-badge ${toast.type}`}>
