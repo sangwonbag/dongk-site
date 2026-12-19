@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { logCartAdd } from '../lib/analytics.js';
 import { useAuth } from './AuthContext';
 
 const EstimateCartContext = createContext();
@@ -226,6 +227,7 @@ export function EstimateCartProvider({ children }) {
   }, []);
 
   const addToCart = (item) => {
+    logCartAdd(item);
     setCartItems(prev => {
       // Check if item already exists based on ID
       const exists = prev.find(i => i.id === item.id);

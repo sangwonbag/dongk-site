@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
-import { supabase } from '../../lib/supabaseClient';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
+import JourneyAnalytics from './JourneyAnalytics';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAdminOrders } from '../../services/orderService';
 import { getConstructionWorkers } from '../../services/workerService';
@@ -29,6 +30,8 @@ export default function AdminAnalytics() {
   const { user, loading: authLoading } = useAuth();
   
   const [activeTab, setActiveTab] = useState('operations'); // 'operations' | 'traffic'
+  const { client: trafficClient } = useInquiryAccess();
+  const [refreshToken, setRefreshToken] = useState(0);
   const [trafficStats, setTrafficStats] = useState(null);
   const [trafficError, setTrafficError] = useState(false);
   const [orders, setOrders] = useState([]);
@@ -44,18 +47,9 @@ export default function AdminAnalytics() {
   const fetchAnalyticsData = async () => {
     setLoading(true);
     setErrorMsg('');
-    setTrafficError(false);
+    setRefreshToken(n => n+1);
     try {
-      const [traffic, orderResult, workerResult] = await Promise.allSettled([
-        supabase ? supabase.rpc('dk_traffic_summary') : Promise.reject(new Error('no_supabase')),
-        getAdminOrders(), getConstructionWorkers()
-      ]);
-      if (traffic.status === 'fulfilled' && !traffic.value.error && traffic.value.data) {
-        setTrafficStats(traffic.value.data);
-      } else {
-        setTrafficStats(null);
-        setTrafficError(true);
-      }
+      const [orderResult, workerResult] = await Promise.allSettled([getAdminOrders(), getConstructionWorkers()]);
       if (orderResult.status === 'fulfilled') setOrders(orderResult.value || []);
       if (workerResult.status === 'fulfilled') setWorkers(workerResult.value || []);
       if (orderResult.status === 'rejected' || workerResult.status === 'rejected') {
@@ -75,6 +69,17 @@ export default function AdminAnalytics() {
     }
     fetchAnalyticsData();
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    setTrafficStats(null);
+    setTrafficError(false);
+    if (trafficClient) trafficClient.rpc('dk_traffic_summary').then(({data,error}) => {
+      if (!active) return;
+      if (error || !data) setTrafficError(true); else setTrafficStats(data);
+    }).catch(() => { if (active) setTrafficError(true); });
+    return () => { active = false; };
+  }, [trafficClient, refreshToken]);
 
   // 기간 기준 필터링된 주문 데이터 연산
   const filteredOrders = useMemo(() => {
@@ -563,6 +568,7 @@ export default function AdminAnalytics() {
         {/* =========================================================
             TAB 2: 방문자 트래픽 통계
             ========================================================= */}
+        {activeTab === 'traffic' && <JourneyAnalytics refreshToken={refreshToken} />}
         {activeTab === 'traffic' && trafficError && (
           <p role="status" className="analytics-error-banner">방문 통계를 불러오지 못했습니다. 운영 통계와 견적 접수에는 영향이 없습니다.</p>
         )}

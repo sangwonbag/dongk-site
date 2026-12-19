@@ -1,3 +1,4 @@
+import { trafficInsertFields } from '../lib/analytics.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { getCurrentUser } from '../lib/auth.js';
 import { formatFlooringProductName, getProductUnit } from '../utils/brandUtils.js';
@@ -673,6 +674,7 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   await checkOrderTableSchema();
 
   const insertPayload = {
+    ...trafficInsertFields(),
     user_id: validUserId,
     customer_name: customer.name,
     company_name: customer.company_name || null,
