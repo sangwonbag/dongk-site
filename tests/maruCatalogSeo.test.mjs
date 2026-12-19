@@ -89,14 +89,15 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'dk-catalog-postbuild-'));
   try {
     for (const rel of [
-      'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/lib/productIndex.mjs', 'scripts/prepareSeoCatalog.mjs',
+      'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/lib/productIndex.mjs', 'scripts/lib/knowledgePages.mjs', 'scripts/lib/knowledgeCases.mjs', 'scripts/prepareSeoCatalog.mjs',
+      'public/knowledge-assets/knowledge.css', 'public/knowledge-assets/calculators.mjs', 'public/knowledge-assets/lookup.mjs', 'src/data/wallpaper.js', 'src/utils/guideQuantity.mjs',
       'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js', 'src/data/companyConfig.js', 'src/data/localBusinessSeo.js',
       'scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
       const dest = path.join(temp,rel); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(repo,rel),dest);
     }
     fs.writeFileSync(path.join(temp,'package.json'),'{"type":"module"}');
     const dist = path.join(temp,'dist');
-    fs.mkdirSync(dist); fs.mkdirSync(path.join(temp,'public'));
+    fs.mkdirSync(dist); fs.mkdirSync(path.join(temp,'public'),{recursive:true});
     fs.writeFileSync(path.join(dist,'index.html'), '<!doctype html><html lang="ko"><head><title>Home</title></head><body><div id="root"></div></body></html>');
     // Use local catalog fixtures without network access.
     fs.writeFileSync(path.join(temp,'src/data/materials.db.js'), 'export const materials = [{id:"test-id",code:"TX123",name:"test",brand:"KCC",category:"데코타일"}]');
@@ -115,6 +116,9 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
     assert.equal(urls.filter(url => url.startsWith(site + '/materials/yuseong-fineo-unique-')).length, 82);
     assert.ok(urls.includes(site+'/guide/wood-floor-comparison'));
     assert.ok(urls.includes(site+'/samplebooks'));
+    assert.ok(urls.includes(site+'/knowledge/brands/kcc'));
+    assert.ok(urls.includes(site+'/knowledge/calculators/wallpaper'));
+    assert.ok(fs.readFileSync(path.join(dist,'knowledge/brands/kcc.html'),'utf8').includes('/materials/test-id'));
     assert.ok(!urls.some(u => /\.pdf|bookId=|\.html$/.test(u)));
     for (const route of routeSet) assertPage(fs.readFileSync(path.join(dist,route.slice(1)+'.html'),'utf8'),route);
     for (const rel of ['index.html','samplebooks/index.html']) {
@@ -130,7 +134,7 @@ test('SPA catch-all regex excludes catalog namespace and samplebooks; existing r
   const fallback = new RegExp('^'+config.rewrites.find(r => r.source.includes('?!')).source+'$');
   assert.equal(config.cleanUrls,true);
   assert.equal(config.trailingSlash,false);
-  for (const route of [...routeSet,'/samplebooks','/guide','/guide/wood-floor-comparison','/maru-catalogs/not-real','/product-index','/product-index/decotile','/api/contact','/samplebook-assets/maru/fake.pdf']) assert.equal(fallback.test(route),false,route);
+  for (const route of [...routeSet,'/samplebooks','/guide','/guide/wood-floor-comparison','/maru-catalogs/not-real','/product-index','/product-index/decotile','/knowledge','/knowledge/brands/kcc','/knowledge/not-real','/knowledge-assets/calculators.mjs','/api/contact','/samplebook-assets/maru/fake.pdf']) assert.equal(fallback.test(route),false,route);
   for (const route of ['/login','/reset-password','/operator/password','/cart']) assert.equal(fallback.test(route),true,route);
   assert.ok(config.headers.some(h => h.source === '/operator/password' && h.headers.some(x => x.key === 'X-Robots-Tag' && x.value === 'noindex, nofollow')));
 });
