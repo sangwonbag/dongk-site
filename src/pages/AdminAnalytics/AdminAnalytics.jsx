@@ -32,8 +32,10 @@ export default function AdminAnalytics() {
   const [activeTab, setActiveTab] = useState('operations'); // 'operations' | 'traffic'
   const { client: trafficClient } = useInquiryAccess();
   const [refreshToken, setRefreshToken] = useState(0);
-  const [trafficStats, setTrafficStats] = useState(null);
-  const [trafficError, setTrafficError] = useState(false);
+  const [trafficResult, setTrafficResult] = useState(null);
+  const currentTraffic = trafficResult?.client === trafficClient && trafficResult?.refreshToken === refreshToken ? trafficResult : null;
+  const trafficStats = currentTraffic?.data;
+  const trafficError = currentTraffic?.error;
   const [orders, setOrders] = useState([]);
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,12 +74,9 @@ export default function AdminAnalytics() {
 
   useEffect(() => {
     let active = true;
-    setTrafficStats(null);
-    setTrafficError(false);
     if (trafficClient) trafficClient.rpc('dk_traffic_summary').then(({data,error}) => {
-      if (!active) return;
-      if (error || !data) setTrafficError(true); else setTrafficStats(data);
-    }).catch(() => { if (active) setTrafficError(true); });
+      if (active) setTrafficResult({client:trafficClient,refreshToken,data,error:Boolean(error || !data)});
+    }).catch(() => { if (active) setTrafficResult({client:trafficClient,refreshToken,error:true}); });
     return () => { active = false; };
   }, [trafficClient, refreshToken]);
 
