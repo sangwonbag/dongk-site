@@ -13,16 +13,15 @@ const rate = (n,d) => d ? (100*n/d).toFixed(1)+'%' : '—';
 
 export default function JourneyAnalytics({ refreshToken }) {
   const { client, checking } = useInquiryAccess();
-  const [data,setData] = useState(null);
-  const [error,setError] = useState(false);
+  const [result,setResult] = useState(null);
+  const current = result?.client === client && result?.refreshToken === refreshToken ? result : null;
+  const data = current?.data;
+  const error = current?.error;
   useEffect(() => {
     let active = true;
-    setData(null);
-    setError(false);
     if (client) client.rpc('dk_journey_summary').then(({data,error}) => {
-      if (!active) return;
-      if (error || !data) setError(true); else setData(data);
-    }).catch(() => { if (active) setError(true); });
+      if (active) setResult({client,refreshToken,data,error: Boolean(error || !data)});
+    }).catch(() => { if (active) setResult({client,refreshToken,error:true}); });
     return () => { active=false; };
   },[client,refreshToken]);
   if (checking) return <p role="status">관리자 권한 확인 중…</p>;

@@ -166,7 +166,7 @@ test("invalid mapped metadata cannot be rescued by a stale global free field", (
 const serviceSource=readFileSync(new URL("../src/services/orderService.js",import.meta.url),"utf8")
   .replace(/^import[^\n]*\n/gm,"")
   .replace(/^export\s+/gm,"");
-const makeMockService=(hasShippingColumns)=>{
+const makeMockService=(hasShippingColumns,trafficFields={})=>{
   const writes=[];
   const supabase={from(table){
     let inserted;
@@ -184,6 +184,7 @@ const makeMockService=(hasShippingColumns)=>{
   }};
   const api=vm.runInNewContext(serviceSource+"\n({createOrder,mapOrderToKo});",{
     supabase,
+    trafficInsertFields:()=>trafficFields,
     getCurrentUser:()=>({id:"00000000-0000-4000-8000-000000000001",isLoggedIn:true}),
     formatFlooringProductName:item=>item.name,
     getProductUnit:()=>"평",
@@ -214,6 +215,7 @@ for (const hasShippingColumns of [true,false]) {
     assert.deepEqual(forged,original,"caller customer object must not be mutated");
     assert.equal(service.writes.length,2);
     const header=service.writes.find(write=>write.table==="orders").payload;
+    assert.equal("dk_traffic_visit_input" in header,false,"nonconsenting customers have no tracking field");
     assert.equal("shipping_groups" in header,false,"no unknown DB column is written");
     assert.equal(readShippingMemo(header.memo).valid,true);
     assert.equal(readShippingMemo(header.memo).groups.length,2);
@@ -281,4 +283,12 @@ test("old comma-separated freight branch records remain readable", () => {
   assert.equal(result.freight_branch_name,"테스트 지점");
   assert.equal(result.freight_branch_address,"서울 주소");
   assert.equal(result.freight_branch_phone,"0200000000");
+});
+
+test("optional consent-based visit ID is passed with the order header only",async()=>{
+  const visit="11111111-1111-4111-8111-111111111111";
+  const service=makeMockService(true,{dk_traffic_visit_input:visit});
+  await service.createOrder({cartItems:mixedItems,customer:{name:"테스트",phone:"01000000000",address:"테스트 주소",shipping_preference:"auto"},paymentMethod:"계좌이체"});
+  assert.equal(service.writes.find(w=>w.table==="orders").payload.dk_traffic_visit_input,visit);
+  assert.ok(service.writes.find(w=>w.table==="order_items").payload.every(item=>!("dk_traffic_visit_input" in item)));
 });
