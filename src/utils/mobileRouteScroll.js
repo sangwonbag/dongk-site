@@ -15,3 +15,17 @@ export function scrollToPageTop() {
     window.scrollTo(0, 0);
   }
 }
+
+// Desktop preserves browser history restoration and in-page filters/anchors.
+// Only a true product-list return with an existing offset skips the reset.
+export function shouldResetRouteScroll(
+  previous, current, navigationType,
+  { isMobile = false, hasSavedMaterialsScroll = false } = {},
+) {
+  if (isMobile) return shouldResetMobileScroll(previous, current, navigationType);
+  if (!previous || !["PUSH", "REPLACE"].includes(navigationType) ||
+    previous.pathname === current.pathname) return false;
+  const returningToMaterials = /^\/materials\/[^/]+\/?$/.test(previous.pathname) &&
+    current.pathname === "/materials" && hasSavedMaterialsScroll;
+  return !returningToMaterials;
+}

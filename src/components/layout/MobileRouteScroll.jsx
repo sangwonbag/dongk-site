@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
-import { shouldResetMobileScroll, scrollToPageTop } from "../../utils/mobileRouteScroll";
+import { shouldResetRouteScroll, scrollToPageTop } from "../../utils/mobileRouteScroll";
 
 const MOBILE_QUERY = "(max-width: 767.98px)";
 
@@ -35,9 +35,24 @@ export default function MobileRouteScroll() {
   useLayoutEffect(() => {
     const previous = previousLocation.current;
     previousLocation.current = location;
-    if (!window.matchMedia(MOBILE_QUERY).matches) return;
+    const isMobile = window.matchMedia(MOBILE_QUERY).matches;
+    let saved = null;
+    try {
+      if (!isMobile && location.pathname === "/materials") {
+        saved = sessionStorage.getItem("materialsScrollY");
+      }
+    } catch {
+      // Storage can be denied; a new-page reset is still safe.
+    }
+    const hasSavedMaterialsScroll = saved !== null && saved.trim() !== "" &&
+      Number.isFinite(Number(saved)) && Number(saved) >= 0;
+    if (!shouldResetRouteScroll(previous, location, navigationType,
+      { isMobile, hasSavedMaterialsScroll })) return;
 
-    if (!shouldResetMobileScroll(previous, location, navigationType)) return;
+    // A stale list offset must not override a new desktop menu navigation.
+    if (!isMobile && location.pathname === "/materials") {
+      try { sessionStorage.removeItem("materialsScrollY"); } catch { /* storage denied */ }
+    }
 
     scrollToPageTop();
     // Reassert once after outgoing modal effects release body scroll locks
