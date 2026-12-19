@@ -3,7 +3,7 @@ import MainLayout from "../../components/layout/MainLayout";
 import { getCookiePolicyText } from "../../data/termsText";
 import { COMPANY_CONFIG } from "../../data/companyConfig";
 import SEO from "../../components/seo/SEO";
-import { readTrafficConsent, saveTrafficConsent } from "../../lib/trafficPreferences";
+import { readTrafficConsent, saveTrafficConsent, TRAFFIC_CONSENT_EVENT } from "../../lib/trafficPreferences";
 import "../PrivacyPolicy/PrivacyPolicy.css";
 
 export default function CookiePolicy() {
@@ -30,10 +30,11 @@ export default function CookiePolicy() {
                     <div className="policy-divider"></div>
                     <div className="policy-content">
                         <h3 className="policy-section-subtitle">선택 방문 통계</h3>
-                        <p>동의한 브라우저 탭의 무작위 식별자, 조회 페이지 유형, 기록 시각을 최대 30일간 보관합니다. 방문 통계를 끄면 새 기록을 보관하지 않습니다. 견적문의와 주문은 통계를 끈 상태에서도 이용할 수 있습니다.</p>
+                        <p>동의한 브라우저 탭의 무작위 식별자, 유입 채널 유형, 조회 상품·페이지, 기록 시각 및 장바구니·견적·주문 전환 연결 정보를 최대 30일간 보관합니다. 통계에는 이름, 연락처, 상세 주소, 원본 검색어를 수집하지 않으며 주문 연결 정보는 제한된 통계 집계에만 사용됩니다. 방문 통계를 끄면 새 기록을 보관하지 않습니다. 견적문의와 주문은 통계를 끈 상태에서도 이용할 수 있습니다.</p>
                         <button type="button" onClick={() => {
                             try {
                                 saveTrafficConsent(!trafficEnabled, localStorage, sessionStorage);
+                                window.dispatchEvent(new Event(TRAFFIC_CONSENT_EVENT));
                                 setTrafficEnabled(!trafficEnabled);
                                 setTrafficPreferenceError(false);
                             } catch {

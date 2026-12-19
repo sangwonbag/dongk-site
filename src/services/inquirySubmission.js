@@ -1,3 +1,4 @@
+import { trafficInsertFields } from '../lib/analytics.js';
 import { supabase } from '../lib/supabaseClient.js';
 
 // Generate the receipt before the write. No SELECT permission is needed to return it.
@@ -16,6 +17,7 @@ export async function insertInquiry(row) {
   const id = newInquiryId();
   // Returning a representation would require access to existing customer records.
   const { error } = await supabase.from('inquiries').insert({
+    ...trafficInsertFields(),
     id, name: row.name, customer_name: row.customer_name, phone: row.phone,
     email: row.email, address: row.address, area: row.area, inquiry_type: row.inquiry_type,
     message: row.message, request_details: row.request_details, status: 'new', is_read: false

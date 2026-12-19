@@ -10,7 +10,8 @@ import { readTrafficConsent, saveTrafficConsent, trafficPath, TRAFFIC_TAB_KEY } 
 test('requires new affirmative visitor settings and discards raw or private routes', () => {
   assert.equal(readTrafficConsent({ getItem: () => '{"analytics":true}' }),false);
   assert.equal(readTrafficConsent({ getItem: () => '{"analytics":false,"trafficVersion":2}' }),false);
-  assert.equal(readTrafficConsent({ getItem: () => '{"analytics":true,"trafficVersion":2}' }),true);
+  assert.equal(readTrafficConsent({ getItem: () => '{"analytics":true,"trafficVersion":2}' }),false);
+  assert.equal(readTrafficConsent({ getItem: () => '{"analytics":true,"trafficVersion":3,"consentedAt":"now"}' }),true);
   assert.equal(readTrafficConsent({ getItem: () => '{bad' }),false);
   assert.equal(trafficPath('/materials/a-sku'),'/materials/detail');
   assert.equal(trafficPath('/guide/flooring-price'),'/guide/detail');
