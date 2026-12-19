@@ -207,6 +207,7 @@ export default function Cases() {
           <div className="banner-content">
             <span className="banner-badge">PORTFOLIO</span>
             <h1>시공사례</h1>
+            <p><a href="/knowledge/cases">시공사례별 사용 자재 정보</a></p>
             <p>동경바닥재가 정직하고 정교하게 완성한 주거, 상업, 오피스 공간의 바닥 및 벽지 시공 히스토리입니다.</p>
           </div>
         </div>

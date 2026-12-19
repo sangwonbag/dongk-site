@@ -30,6 +30,20 @@ for (const slug of ['decotile-quantity', 'wallpaper-quantity']) {
   assert.ok(html.includes('rel="canonical" href="' + canonical + '"'));
   assert.match(html, /<h1>[^]*?<\/h1>/);
 }
+const knowledge = JSON.parse(await fs.readFile(path.join(rootDir,'.seo-build/knowledge-routes.json'),'utf8'));
+const brandLinks=new Set();
+for(const route of knowledge.routes){
+  assert.ok(unique.has('https://dkfloor.co.kr'+route),'Missing knowledge route '+route);
+  const body=await fs.readFile(path.join(distDir,route.slice(1)+'.html'),'utf8');
+  assert.ok(body.includes('rel="canonical" href="https://dkfloor.co.kr'+route+'"'));
+  assert.match(body,/<h1>[^]*?<\/h1>/);
+  if(route.startsWith('/knowledge/brands/'))for(const m of body.matchAll(/href="(\/materials\/[^"]+)"/g))brandLinks.add(m[1]);
+}
+const publicProducts = JSON.parse(await fs.readFile(path.join(distDir,'knowledge-assets/products.json'),'utf8'));
+assert.equal(publicProducts.length,products.length);
+assert.ok(publicProducts.every(p=>Object.keys(p).every(k=>['id','brand','category','line','code','name','size','thickness'].includes(k))));
+for(const p of products.filter(p=>String(p.brand||'').trim()))assert.ok(brandLinks.has(productPath(p.id)),'Missing brand link '+p.id);
+console.log('[Knowledge verification]',JSON.stringify({routes:knowledge.routes.length,brands:knowledge.brands,visibleCases:knowledge.visibleCases,matchedCases:knowledge.matchedCases,brandLinkedProducts:brandLinks.size}));
 const linked = new Set();
 for(const p of makeProductIndex(products)){
   assert.ok(unique.has('https://dkfloor.co.kr'+p.route),'Product index missing from sitemap');

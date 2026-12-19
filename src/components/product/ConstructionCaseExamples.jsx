@@ -135,6 +135,7 @@ function ConstructionCaseExamples({ material, fallback = null }) {
         시공사례에 등록된 실제 현장 사진과 정보를 자재번호에 맞춰 연결했습니다.
         사진 또는 현장명을 선택하면 전체 시공사례를 확인할 수 있습니다.
       </p>
+      <p><a href="/knowledge/cases">시공사례별 사용 자재 정보</a></p>
       <div className="real-case-grid">
         {matchingCases.map(({ caseItem, matchType }) => (
           <CasePhotoCard
