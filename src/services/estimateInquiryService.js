@@ -19,7 +19,7 @@ const handleSupabaseError = (error, contextMsg) => {
 export const createEstimateInquiry = async (payload) => {
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
   const user = getCurrentUser();
-  if (!user?.id) throw new Error('UNAUTHORIZED: 견적 신청은 로그인 후 이용할 수 있습니다.');
+  // Guests use the existing write-only inquiry policy; admin and order access are unchanged.
 
   const row = buildInquiryRow({
     ...payload,
@@ -28,7 +28,7 @@ export const createEstimateInquiry = async (payload) => {
     }))
   });
   const id = await insertInquiry(row);
-  return { id, estimate_no: 'EST-' + id, user_id: user.id };
+  return { id, estimate_no: 'EST-' + id, user_id: user?.id || null };
 };
 
 /**

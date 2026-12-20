@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { quoteProductSeo } from '../../src/data/quoteSearchSeo.mjs';
 
 export function htmlEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -167,7 +168,8 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
     ['제조 브랜드', brand], ['카테고리', category], ['라인업', line],
     ['제품코드', code], ['두께', thickness], ['규격', size], ['포장', packing], ['판매 단위', unit],
   ].filter(([, value]) => value !== '' && value != null);
-  const description = `${displayName}. ${rows.map(([label, value]) => `${label}: ${value}`).join(', ')}. 동경바닥재에서 제품 규격과 납품·시공 견적을 확인하세요.`;
+  const targeted = quoteProductSeo(item.id);
+  const description = targeted?.description || `${displayName}. ${rows.map(([label, value]) => `${label}: ${value}`).join(', ')}. 동경바닥재에서 제품 규격과 납품·시공 견적을 확인하세요.`;
   // Price and stock are not public. Use a descriptive WebPage rather than an
   // invalid Product rich-result item (which requires Offer/Review/AggregateRating).
   const product = {
@@ -191,8 +193,8 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
       <table><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${htmlEscape(label)}</th><td>${htmlEscape(value)}</td></tr>`).join('')}</tbody></table>
       ${item.description ? `<p>${htmlEscape(item.description)}</p>` : ''}
       <p>현장별 납품·시공 조건과 수량에 따른 견적은 문의해 주세요.</p>
-      <a href="/estimate?materialId=${encodeURIComponent(String(item.id))}">이 자재 견적문의</a>
+      <a href="/estimate?materialId=${encodeURIComponent(String(item.id))}">이 자재 견적문의</a>${targeted ? '<p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a></p>' : ''}
     </article>`;
-  return { title: `${displayName} ${category} | 동경바닥재`, description, canonical,
+  return { title: targeted?.title || `${displayName} ${category} | 동경바닥재`, description, canonical,
     ogImage: imageUrl, ogType: 'product', jsonLd: [product, breadcrumb], contentHtml };
 }
