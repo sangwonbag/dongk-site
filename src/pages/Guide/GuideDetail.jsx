@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import SEO from "../../components/seo/SEO";
 import { GUIDE_ARTICLES } from "../../data/guideData";
+import { COMMERCIAL_PRODUCT_LINKS } from "../../data/quoteSearchSeo.mjs";
 import { fetchAllProducts } from "../../utils/supabaseFetcher";
 import MaterialCard from "../../components/material/MaterialCard";
 import { ChevronDown, ArrowRight, Sparkles, Calculator, HelpCircle, ChevronRight } from "lucide-react";
@@ -193,6 +194,15 @@ export default function GuideDetail() {
           </p>
         )}
       </header>
+
+      {article.slug === 'commercial-flooring' && (
+        <section className="guide-section">
+          <Link to="/estimate/request" className="guide-cta-btn">무료 견적 신청하기 <ArrowRight size={16} /></Link>
+          <p>제품 규격·품번 확인: {COMMERCIAL_PRODUCT_LINKS.map(({path,label}, i) => (
+            <React.Fragment key={path}>{i > 0 && ' · '}<Link to={path}>{label}</Link></React.Fragment>
+          ))}</p>
+        </section>
+      )}
 
       {/* GEO / AI Direct Answer Box */}
       {article.aiSummary && (

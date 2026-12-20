@@ -26,6 +26,7 @@ import { getMaterialImagePath } from "../../utils/materialImageResolver";
 import { getProductImageUrl, sortProductImagesByType } from "../../utils/productImageResolver";
 import { supabase } from "../../lib/supabaseClient";
 import SEO from "../../components/seo/SEO";
+import { quoteProductSeo } from "../../data/quoteSearchSeo.mjs";
 import { useAuth } from "../../contexts/AuthContext";
 import { 
   getComputedBrand, 
@@ -1750,7 +1751,8 @@ export default function MaterialDetail() {
   })();
 
   const brandName = getComputedBrand(item);
-  const detailSeoTitle = `${brandName} ${item.line ? `${item.line} ` : ''}${displayName || item.code || ''} ${item.category || '바닥재'} | 동경바닥재`.replace(/\s+/g, ' ').trim();
+  const targetedSeo = quoteProductSeo(item.id || id);
+  const detailSeoTitle = targetedSeo?.title || `${brandName} ${item.line ? `${item.line} ` : ''}${displayName || item.code || ''} ${item.category || '바닥재'} | 동경바닥재`.replace(/\s+/g, ' ').trim();
   
   const seoSize = selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "");
   const seoThickness = item.thickness || item.specs?.thickness || "";
@@ -1758,7 +1760,7 @@ export default function MaterialDetail() {
   const seoUnit = getProductUnit(item);
   const seoAdhesive = isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "");
 
-  const detailSeoDescription = `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
+  const detailSeoDescription = targetedSeo?.description || `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
 
   const canonicalUrl = `https://dkfloor.co.kr/materials/${encodeURIComponent(item.id || id)}`;
   // Do not declare a Product rich result when no public offer/review exists.
@@ -1824,6 +1826,7 @@ export default function MaterialDetail() {
           <button className="btn-showroom-back" onClick={handleBack}>
             <ArrowLeft size={16} /> 자재 목록으로
           </button>
+          {targetedSeo && <p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a></p>}
 
           {/* ==========================================
              1. Main Detail Product Row

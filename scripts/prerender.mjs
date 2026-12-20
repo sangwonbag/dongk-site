@@ -1,5 +1,6 @@
 import { catalogHubLink, writeCatalogPages } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
+import { COMMERCIAL_PRODUCT_LINKS } from '../src/data/quoteSearchSeo.mjs';
 import { COMPANY_CONFIG } from '../src/data/companyConfig.js';
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from '../src/data/localBusinessSeo.js';
 import fs from 'fs';
@@ -66,6 +67,7 @@ async function runPrerender() {
     const categoryIndex = g.relatedCategory ? productIndexPages.find(p=>p.route===productIndexCategory(g.relatedCategory).path) : null;
     return `<main style="max-width:760px;margin:auto;padding:20px;line-height:1.7">
       <a href="/guide">바닥재 가이드</a><h1>${htmlEscape(g.title)}</h1>
+      ${g.slug === "commercial-flooring" ? `<p>${link(["무료 견적 신청하기","/estimate/request"])}</p><p>제품 규격·품번 확인: ${COMMERCIAL_PRODUCT_LINKS.map(({label,path})=>link([label,path])).join(" · ")}</p>` : ""}
       <p>${htmlEscape(g.aiSummary)}</p>${table}${sections}
       <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}${recommendedHtml}${categoryIndex?'<p>'+link([g.relatedCategory+' 품번 목록',categoryIndex.route])+'</p>':''}
       <a href="/estimate/request">견적문의</a></main>`;

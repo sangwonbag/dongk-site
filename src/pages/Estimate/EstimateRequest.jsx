@@ -91,26 +91,9 @@ export default function EstimateRequest() {
   const [activeTab, setActiveTab] = useState('전화 상담');
 
   const ESTIMATE_DRAFT_KEY = 'dk_pending_estimate_inquiry';
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const honeypotRef = useRef(null);
+  const lastAttemptRef = useRef(0);
   const isSubmittingRef = useRef(false);
-
-  // Save draft before login navigation
-  const saveEstimateDraft = () => {
-    try {
-      const draft = {
-        customer,
-        site,
-        selectedMaterial,
-        accessories,
-        extraAccessory,
-        requestMemo,
-        draftSavedAt: Date.now()
-      };
-      sessionStorage.setItem(ESTIMATE_DRAFT_KEY, JSON.stringify(draft));
-    } catch (e) {
-      console.error('[EstimateRequest] Failed to save draft:', e);
-    }
-  };
 
   // Restore draft from sessionStorage after login or page revisit
   useEffect(() => {
@@ -411,12 +394,6 @@ export default function EstimateRequest() {
     if (area > 0 && area <= 1000) syncAutomaticQuantities(area);
   };
 
-  const handleGoToLogin = () => {
-    saveEstimateDraft();
-    const currentPath = location.pathname + location.search;
-    navigate(`/login?redirect=${encodeURIComponent(currentPath)}`);
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (isSubmittingRef.current || isSubmitting) return;
@@ -424,6 +401,7 @@ export default function EstimateRequest() {
     const errs = [];
     if (!customer.name.trim()) errs.push('이름 또는 업체명을 입력해 주세요.');
     if (!customer.phone.trim()) errs.push('연락처를 입력해 주세요.');
+    else if (!/^[+\d()\s-]{7,30}$/.test(customer.phone.trim()) || customer.phone.replace(/\D/g, '').length < 7) errs.push('연락처를 확인해 주세요.');
     if (customer.email.trim() && !/^[^\s@]+@[^\s@]+$/.test(customer.email.trim())) {
       errs.push('이메일 주소를 확인해 주세요.');
     }
@@ -432,17 +410,16 @@ export default function EstimateRequest() {
     if (site.areaPyeong && (!Number.isFinite(area) || area <= 0 || area > 1000)) {
       errs.push('평수는 0보다 크고 1,000 이하로 입력해 주세요.');
     }
-    if (currentUser && !agreePrivacy) errs.push('개인정보 수집 및 상담 목적 이용에 동의해 주세요.');
+    if (!agreePrivacy) errs.push('개인정보 수집 및 상담 목적 이용에 동의해 주세요.');
     if (errs.length) {
       setErrors(errs);
       return;
     }
     setErrors([]);
 
-    if (!currentUser) {
-      handleGoToLogin();
-      return;
-    }
+    if (honeypotRef.current?.value) { setErrors(['접수 내용을 다시 확인해 주세요.']); return; }
+    if (Date.now() - lastAttemptRef.current < 3000) { setErrors(['잠시 후 다시 시도해 주세요.']); return; }
+    lastAttemptRef.current = Date.now();
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -534,12 +511,7 @@ export default function EstimateRequest() {
     } catch (err) {
       console.error('[EstimateRequest] 견적문의 저장 실패:', err.code || err.name);
 
-      if (err.message && err.message.includes('UNAUTHORIZED')) {
-        saveEstimateDraft();
-        setShowLoginPrompt(true);
-      } else {
-        setErrors(['견적문의 저장 중 문제가 발생했습니다. 작성 내용은 안전하게 유지되어 있습니다. 다시 시도해 주세요.']);
-      }
+      setErrors(['견적문의 저장 중 문제가 발생했습니다. 작성 내용은 현재 화면에 유지되어 있습니다. 잠시 후 다시 시도해 주세요.']);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -669,6 +641,7 @@ export default function EstimateRequest() {
               >
                 🏠 홈으로 가기
               </button>
+              {currentUser && (
               <button 
                 className="btn-primary" 
                 onClick={() => navigate('/mypage')}
@@ -685,6 +658,7 @@ export default function EstimateRequest() {
               >
                 📋 내 문의내역 확인하기
               </button>
+              )}
               <button 
                 className="btn-primary" 
                 onClick={() => navigate('/materials')}
@@ -731,7 +705,7 @@ export default function EstimateRequest() {
         {/* Page Header */}
         <div className="est-header">
           <h1>무료 견적문의</h1>
-          <p>이름, 연락처, 현장 지역만 적어 주세요. 자재나 평수를 몰라도 부담 없이 무료 견적을 문의할 수 있어요.</p>
+          <p>로그인 없이 이름, 연락처, 현장 지역만 입력해 무료 견적을 신청하세요. 자재나 평수를 몰라도 상담받을 수 있어요.</p>
           <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
         </div>
 
@@ -782,6 +756,7 @@ export default function EstimateRequest() {
         )}
 
         <form className="est-form quote-quick-form" onSubmit={handleSubmit} noValidate>
+          <div hidden aria-hidden="true"><label htmlFor="quote-website">웹사이트 (입력하지 마세요)</label><input id="quote-website" name="website_confirm" ref={honeypotRef} tabIndex={-1} autoComplete="off" /></div>
           <section className="form-section" aria-labelledby="quote-basic-heading">
             <div className="section-title-wrap">
               <User size={20} className="sec-icon" aria-hidden="true" />
@@ -790,18 +765,18 @@ export default function EstimateRequest() {
             <div className="form-row">
               <div className="form-group half">
                 <label htmlFor="quote-name">이름 또는 업체명 <span className="req">*</span></label>
-                <input id="quote-name" type="text" autoComplete="name" required value={customer.name}
+                <input id="quote-name" type="text" autoComplete="name" maxLength={100} required value={customer.name}
                   onChange={e => setCustomer({ ...customer, name: e.target.value })} placeholder="예: 홍길동" />
               </div>
               <div className="form-group half">
                 <label htmlFor="quote-phone">연락처 <span className="req">*</span></label>
-                <input id="quote-phone" type="tel" autoComplete="tel" required value={customer.phone}
+                <input id="quote-phone" type="tel" autoComplete="tel" maxLength={30} required value={customer.phone}
                   onChange={e => setCustomer({ ...customer, phone: e.target.value })} placeholder="010-0000-0000" />
               </div>
             </div>
             <div className="form-group">
               <label htmlFor="quote-region">현장 지역 <span className="req">*</span></label>
-              <input id="quote-region" type="text" required value={site.address}
+              <input id="quote-region" type="text" maxLength={250} required value={site.address}
                 onChange={e => setSite({ ...site, address: e.target.value })} placeholder="예: 서울 강동구 길동" />
               <small className="quote-help">정확한 주소를 몰라도 동네까지만 적으면 돼요.</small>
             </div>
@@ -823,7 +798,7 @@ export default function EstimateRequest() {
             </div>
             <div className="form-group">
               <label htmlFor="quote-memo">요청사항 (선택)</label>
-              <textarea id="quote-memo" className="est-textarea" rows={3} value={requestMemo}
+              <textarea id="quote-memo" className="est-textarea" rows={3} maxLength={2000} value={requestMemo}
                 onChange={e => setRequestMemo(e.target.value)} placeholder="예: 거실 장판 교체, 자재 추천도 받고 싶어요" />
             </div>
           </section>
@@ -1058,20 +1033,16 @@ export default function EstimateRequest() {
             </div>
           )}
 
-          {currentUser ? (
-            <div className="privacy-consent">
+          <div className="privacy-consent">
               <label className="checkbox-label">
                 <input type="checkbox" checked={agreePrivacy} required
                   onChange={e => setAgreePrivacy(e.target.checked)} />
                 개인정보 수집 및 상담 목적 이용에 동의합니다. (필수)
               </label>
-            </div>
-          ) : (
-            <p className="quote-help">접수는 로그인 후 완료돼요. 로그인해도 작성한 내용은 그대로 남아요.</p>
-          )}
+          </div>
           <div className="est-actions">
             <button type="submit" className="btn-primary btn-submit" disabled={isSubmitting}>
-              {isSubmitting ? '접수 중…' : currentUser ? '견적문의 접수하기' : '로그인하고 접수하기'}
+              {isSubmitting ? '접수 중…' : '무료 견적 신청하기'}
             </button>
           </div>
         </form>
@@ -1084,27 +1055,6 @@ export default function EstimateRequest() {
         />
       )}
 
-      {showLoginPrompt && (
-        <div className="est-modal-overlay">
-          <div className="est-modal-card">
-            <div className="est-modal-header">
-              <h3>로그인 안내</h3>
-            </div>
-            <div className="est-modal-body">
-              <p>작성하신 견적문의 내용을 안전하게 저장하고 상담을 접수하기 위해 로그인이 필요합니다.</p>
-              <small>로그인 후 작성 내용이 복원됩니다. 동의 후 접수해 주세요.</small>
-            </div>
-            <div className="est-modal-actions">
-              <button type="button" className="btn-modal-login" onClick={handleGoToLogin}>
-                로그인하기
-              </button>
-              <button type="button" className="btn-modal-continue" onClick={() => setShowLoginPrompt(false)}>
-                계속 작성하기
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </MainLayout>
   );
 }
