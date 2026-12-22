@@ -1,3 +1,5 @@
+import { uniqueGallery } from "../../utils/galleryIdentity.js";
+import galleryIdentities from "../../generated/galleryIdentities.json";
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { 
@@ -948,7 +950,7 @@ export default function MaterialDetail() {
   }, [item?.id, item?.code]);
 
   // Generate finalized deduplicated images array
-  const productImages = useMemo(() => {
+  const galleryCandidates = useMemo(() => {
     if (!item) return ["/images/no-image.svg"];
 
     const candidates = [];
@@ -1046,9 +1048,14 @@ export default function MaterialDetail() {
     return [firstValid || "/images/no-image.svg"];
   }, [item, rawImages, brokenImages, detailImagesList]);
 
+  const productImages = useMemo(
+    () => uniqueGallery(galleryCandidates, galleryIdentities),
+    [galleryCandidates]
+  );
+
   // Filter detailImagesList to only show supplementary detail images that aren't already displayed in the top gallery
   const supplementaryDetailImages = useMemo(() => {
-    const galleryKeys = new Set((productImages || []).flatMap(p => {
+    const galleryKeys = new Set((galleryCandidates || []).flatMap(p => {
       const norm = normalizeImagePath(p);
       const filename = norm.split('/').pop() || '';
       const baseFilename = filename.replace(/_\d+(\.[a-z0-9]+)$/i, '$1');
@@ -1068,7 +1075,7 @@ export default function MaterialDetail() {
       }
       return true;
     });
-  }, [detailImagesList, productImages]);
+  }, [detailImagesList, galleryCandidates]);
 
   useEffect(() => {
     setSelectedImageIndex(0);

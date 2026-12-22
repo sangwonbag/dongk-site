@@ -73,6 +73,7 @@ const allFiles = collectFiles(SOURCE_DIR);
 console.log(`Found ${allFiles.length} image files.`);
 
 const manifest = {};
+const galleryFiles = [];
 
 allFiles.forEach(fullPath => {
   try {
@@ -91,6 +92,7 @@ allFiles.forEach(fullPath => {
     const md5Hash = crypto.createHash('md5').update(relFromMaterials, 'utf8').digest('hex');
     const supabaseFilename = md5Hash + ext;
 
+    galleryFiles.push({ file: fullPath, local: decodedPath, storage: supabaseFilename, hash });
     const entry = {
       hash,
       width: dimensions.width,
@@ -130,3 +132,8 @@ fs.writeFileSync(OUTPUT_FILE, JSON.stringify(manifest, null, 2), 'utf8');
 
 console.log(`Successfully generated image SHA-256 manifest at: ${OUTPUT_FILE}`);
 console.log(`Total unique files in manifest: ${Object.keys(manifest).length}`);
+
+
+const { audit } = await import('./galleryAudit.mjs');
+const identities = await audit(galleryFiles);
+fs.writeFileSync(path.join(OUTPUT_DIR, 'galleryIdentities.json'), JSON.stringify(identities));
