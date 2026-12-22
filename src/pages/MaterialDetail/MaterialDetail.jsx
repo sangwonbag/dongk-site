@@ -1,3 +1,5 @@
+import { addCarpetViews, previewLabel } from "../../utils/carpetGallery.js";
+import carpetGrids from "../../generated/carpetGrids.json";
 import { scenesLast } from "../../utils/scenesLast.js";
 import { addDecoGrid } from "../../utils/decoGrid.js";
 import decoGrids from "../../generated/decoGrids.json";
@@ -1055,7 +1057,8 @@ export default function MaterialDetail() {
     () => {
       const unique = uniqueGallery(galleryCandidates, galleryIdentities);
       const images = addDecoGrid(item, unique, decoGrids, brokenImages, id);
-      return scenesLast(images, detailImagesList, item?.installationImages, galleryIdentities);
+      const views = addCarpetViews(item, images, carpetGrids, brokenImages, id);
+      return scenesLast(views, detailImagesList, item?.installationImages, galleryIdentities);
     },
     [galleryCandidates, detailImagesList, item, brokenImages, id]
   );
@@ -1922,7 +1925,7 @@ export default function MaterialDetail() {
                 )}
               </div>
               <div className="showroom-img-caption" style={{ textAlign: 'center', marginTop: '10px', fontSize: '14px', color: '#475569', fontWeight: '600' }}>
-                {displayName} ({item.code}){productImages[selectedImageIndex]?.startsWith("/images/deco-grids/") && " · 2×2 배열 예시"}
+                {displayName} ({item.code}){previewLabel(productImages[selectedImageIndex])}
               </div>
 
               {productImages.length > 1 && (
@@ -1940,7 +1943,7 @@ export default function MaterialDetail() {
                           loading="lazy"
                           decoding="async"
                           onError={() => handleImageError(src)}
-                          alt={`${item.brand ? `${item.brand} ` : ''}${displayName || item.name} 상세 썸네일 ${idx + 1}`}
+                          alt={`${item.brand ? `${item.brand} ` : ''}${displayName || item.name} 상세 썸네일 ${idx + 1}${previewLabel(src)}`}
                           className="showroom-thumb-img"
                         />
                       </div>
