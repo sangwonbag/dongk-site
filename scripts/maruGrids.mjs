@@ -1,3 +1,4 @@
+import { renderPlanks } from './plankPreview.mjs';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -29,78 +30,14 @@ function printedStrips(path,w,h) {
   return 1;
 }
 
-// A joint across a strip changes most pixels on the same scan line.
-// Sample the longest uninterrupted section to avoid baking in extra seams.
-function clearRun(data,width,height,left,right) {
-  const cuts=[2];
-  for(let y=4;y<height-3;y++) {
-    let sum=0;
-    for(let x=left;x<right;x++) {
-      const i=(y*width+x)*3;
-      sum+=data[i+1]-data[i+1-width*3];
-    }
-    if (Math.abs(sum)>5*(right-left)) cuts.push(y);
-  }
-  cuts.push(height-2);
-  let top=2,span=0;
-  for(let i=1;i<cuts.length;i++) {
-    const length=cuts[i]-cuts[i-1];
-    if(length>span) { top=cuts[i-1]; span=length; }
-  }
-  return span>=height*0.23 ? [top+2,span-4] : [2,height-4];
-}
-
-async function plankPreview(input,path) {
-  const {width:w,height:h}=await sharp(input).metadata();
-  const count=printedStrips(path,w,h);
-  const turn=count>1 ? /\/(울트라강|프리미엄 텍스쳐)\//.test(path) : w>h;
-  const {data,info}=await sharp(input).rotate(turn?90:0)
-    .flatten({background:'#fff'}).toColourspace('srgb').removeAlpha().raw()
-    .toBuffer({resolveWithObject:true});
-  const {width,height}=info;
-  const pitch=width/count;
-  const margin=Math.max(2,Math.round(pitch*0.06));
-  const strips=Array.from({length:count},(_,i)=>{
-    const left=Math.round(i*pitch)+margin,right=Math.round((i+1)*pitch)-margin;
-    const [top,span]=count===1 ? [2,height-4] : clearRun(data,width,height,left,right);
-    return {left,right,top,span};
-  });
-  // A wider field, with one continuous stair step across each group.
-  // The DUO panel uses five positions. Eagon catalogue pp. 8–11 uses four.
-  const duo=path.includes('/듀오텍스쳐/');
-  const stepCount=duo?5:4, boardWidth=96, boardHeight=duo?640:768;
-  const side=boardWidth*12;
-  const frame=Buffer.alloc(side*side*3);
-  const raw={width,height,channels:3};
-  for(let col=0;col<12;col++) {
-    const offset=(col%stepCount)*boardHeight/stepCount;
-    for(let row=0;row*boardHeight-offset<side;row++) {
-      const y0=row*boardHeight-offset;
-      const s=strips[(col+row*3+Math.floor(col/count))%count];
-      const sw=s.right-s.left;
-      const cw=Math.min(sw,Math.max(Math.ceil(sw*(count===1 ? 0.15 : 0.65)),Math.round(s.span*boardWidth/boardHeight)));
-      const ch=Math.min(s.span,Math.round(cw*boardHeight/boardWidth));
-      const left=s.left+Math.round((sw-cw)*((col*7+row*3)%13)/12);
-      const top=s.top+Math.round((s.span-ch)*((col*3+row*7)%11)/10);
-      const board=await sharp(data,{raw}).extract({left,top,width:cw,height:ch})
-        .resize(boardWidth,boardHeight,{fit:'fill'}).raw().toBuffer();
-      for(let y=Math.max(0,-y0);y<Math.min(boardHeight,side-y0);y++) {
-        const i=((y+y0)*side+col*boardWidth)*3;
-        board.copy(frame,i,y*boardWidth*3,(y+1)*boardWidth*3);
-        const seam=y===0 || y===1;
-        const end=i+(seam ? boardWidth*3 : 6);
-        for(let j=i;j<end;j++) {
-          const highlight=seam ? y===1 : j>=i+3;
-          frame[j]=highlight ? frame[j]+(255-frame[j])*0.10 : frame[j]*0.81;
-        }
-      }
-    }
-  }
-  return sharp(frame,{raw:{width:side,height:side,channels:3}}).webp({quality:91,effort:3}).toBuffer();
-}
-
 export async function renderMaru(input, layout, path='') {
-  if (layout==='plank') return plankPreview(input,path);
+  if (layout==='plank') {
+    const {width:w,height:h}=await sharp(input).metadata();
+    const count=printedStrips(path,w,h);
+    const turn=count>1 ? /\/(울트라강|프리미엄 텍스쳐)\//.test(path) : w>h;
+    const duo=path.includes('/듀오텍스쳐/');
+    return renderPlanks(input,{count,turn,ratio:duo?640/96:8,stepCount:duo?5:4});
+  }
   if (layout === 'repeat' || layout === 'square') return renderGrid(input);
   const meta = await sharp(input).metadata();
 
@@ -162,10 +99,14 @@ export async function buildMaruGrids(root,files,products) {
 
 // Exact detail routes missing from the static catalogue. No price or stock snapshot.
 export function maruFallback(products, index) {
+  return previewFallback(products, p=>p.category==='마루' && index['slug:'+p.id]);
+}
+
+export function previewFallback(products, hasPreview) {
   const known = new Set(products.filter(p=>!p.live).flatMap(p=>[p.id,p.slug]));
   const details = Object.create(null);
   for (const p of products) {
-    if (!p.live || p.category!=='마루' || known.has(p.id) || !p.name || !index['slug:'+p.id]) continue;
+    if (!p.live || known.has(p.id) || !p.name || !hasPreview(p)) continue;
     details[p.id] = {
       id:p.id, slug:p.id, brand:p.brand, category:p.category, name:p.name, code:p.code || '',
       image:p.image, thumbnail:p.image, images:[p.image], thickness:p.thickness,

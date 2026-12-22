@@ -26,7 +26,9 @@ export function previewLabel(url) {
     if (url.endsWith('_repeat_2x2.webp')) return ' · 2×2 무늬 예시';
     return ' · 일반시공 예시 (엇갈림)';
   }
-  if (url?.startsWith('/images/deco-grids/')) return ' · 2×2 배열 예시';
+  if (url?.startsWith('/images/deco-grids/')) {
+    return url.endsWith('_plank.webp') ? ' · 계단식 확장 예시' : ' · 2×2 배열 예시';
+  }
   if (url?.startsWith('/images/rubber-grids/')) {
     return ' · 2×2 무늬 예시';
   }
