@@ -1,3 +1,4 @@
+import { getCasePhotos, getMaterialCasePhotos } from '../../utils/constructionPreview.js';
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin, Package } from 'lucide-react';
@@ -8,20 +9,6 @@ import { formatCaseTitle } from '../../utils/caseTitleUtils';
 import './ConstructionCaseExamples.css';
 
 export { isCaseForMaterial } from '../../utils/constructionCaseMatcher';
-
-function getCasePhotos(item) {
-  const urls = [item.main_image_url, ...(Array.isArray(item.image_urls) ? item.image_urls : [])];
-  return [...new Set(urls.filter((value) => typeof value === 'string' && value.trim()))];
-}
-
-// Explicitly SKU-labelled photos show the relevant material first on its detail page.
-function getMaterialCasePhotos(item, materialCode) {
-  const all = getCasePhotos(item);
-  const code = String(materialCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (!code || !all.every(url => /\/images\/case-media\/[^/]+\/[a-z0-9]+-\d+\.webp$/i.test(url))) return all;
-  const matching = all.filter(url => url.split('/').pop().toLowerCase().split('-')[0] === code);
-  return matching.length ? matching : all;
-}
 
 function CaseImage({ source, alt, size = '800', eager = false }) {
   const [url, setUrl] = useState(() => getCaseImageUrl(source, size) || source);
