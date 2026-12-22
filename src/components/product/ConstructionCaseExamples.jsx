@@ -14,6 +14,15 @@ function getCasePhotos(item) {
   return [...new Set(urls.filter((value) => typeof value === 'string' && value.trim()))];
 }
 
+// Explicitly SKU-labelled photos show the relevant material first on its detail page.
+function getMaterialCasePhotos(item, materialCode) {
+  const all = getCasePhotos(item);
+  const code = String(materialCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!code || !all.every(url => /\/images\/case-media\/[^/]+\/[a-z0-9]+-\d+\.webp$/i.test(url))) return all;
+  const matching = all.filter(url => url.split('/').pop().toLowerCase().split('-')[0] === code);
+  return matching.length ? matching : all;
+}
+
 function CaseImage({ source, alt, size = '800', eager = false }) {
   const [url, setUrl] = useState(() => getCaseImageUrl(source, size) || source);
   const [attempt, setAttempt] = useState(0);
@@ -42,8 +51,9 @@ function CaseImage({ source, alt, size = '800', eager = false }) {
   );
 }
 
-function CasePhotoCard({ caseItem, matchType }) {
-  const photos = useMemo(() => getCasePhotos(caseItem), [caseItem]);
+function CasePhotoCard({ caseItem, matchType, materialCode }) {
+  const allPhotos = useMemo(() => getCasePhotos(caseItem), [caseItem]);
+  const photos = useMemo(() => getMaterialCasePhotos(caseItem, materialCode), [caseItem, materialCode]);
   const destination = '/cases?id=' + encodeURIComponent(caseItem.id);
   const displayTitle = useMemo(() => formatCaseTitle(caseItem), [caseItem]);
 
@@ -52,7 +62,7 @@ function CasePhotoCard({ caseItem, matchType }) {
       <Link to={destination} className="real-case-main-photo" aria-label={displayTitle + ' 전체 시공 사진 보기'}>
         <CaseImage source={photos[0]} alt={displayTitle + ' 실제 시공 사진'} />
         <span className="real-case-photo-label">실제 시공 현장</span>
-        {photos.length > 1 && <span className="real-case-photo-count">사진 {photos.length}장</span>}
+        {photos.length > 1 && <span className="real-case-photo-count">{photos.length < allPhotos.length ? '해당 자재 사진 ' : '사진 '}{photos.length}장</span>}
       </Link>
       <div className="real-case-info">
         {caseItem.category && <span className="real-case-category">{caseItem.category}</span>}
@@ -142,6 +152,7 @@ function ConstructionCaseExamples({ material, fallback = null }) {
             key={caseItem.id || caseItem.slug}
             caseItem={caseItem}
             matchType={matchType}
+            materialCode={material.code || material.product_code}
           />
         ))}
       </div>
