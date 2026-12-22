@@ -8,7 +8,7 @@ import { isSingleSwatch } from './galleryAudit.mjs';
 // Resolve alternate catalog records (e.g. gp641_1.jpg, GP641_사무실.jpg)
 // only against the same product code in the same brand and line directory.
 export function carpetSwatch(path, originals) {
-  if (!path.startsWith('/images/Thumbnail_Image/materials/카페트타일/')) return;
+  if (!['카페트타일','러버타일'].some(category => path.startsWith(`/images/Thumbnail_Image/materials/${category}/`))) return;
   const key = path.normalize('NFC').toLowerCase();
   return originals.get(key) || originals.get(key.replace(/_(?:사무실|시공예시|[12])(?=\.[^.]+$)/,''));
 }
@@ -38,28 +38,29 @@ export async function renderCarpet(input, roll) {
 export async function buildCarpetGrids(root,files,products) {
   const originals = new Map();
   for (const {local} of files) {
-    if (local.includes('/카페트타일/') && isSingleSwatch(local)) {
+    if ((local.includes('/카페트타일/') || local.includes('/러버타일/')) && isSingleSwatch(local)) {
       originals.set(local.normalize('NFC').toLowerCase(),local);
     }
   }
-  const folder=join(root,'public','images','carpet-grids');
-  await mkdir(folder,{recursive:true});
+  const images=join(root,'public','images');
+  for (const dir of ['carpet-grids','rubber-grids']) await mkdir(join(images,dir),{recursive:true});
   const cache=new Map(), index=Object.create(null);
   async function generate(path) {
-    const roll = path.includes('/롤 카페트/');
+    const dir = path.includes('/러버타일/') ? 'rubber-grids' : 'carpet-grids';
+    const roll = dir === 'carpet-grids' && path.includes('/롤 카페트/');
     const buffers=await renderCarpet(join(root,'public',path),roll);
     const entry={};
     for(const [type,bytes] of Object.entries(buffers)) {
       const hash=createHash('sha256').update(bytes).digest('hex').slice(0,24);
       const suffix={grid:'2x2',cross:'90cross',repeat:'repeat'}[type];
       const name=hash+'_'+suffix+'.webp';
-      await writeFile(join(folder,name),bytes);
-      entry[type]='/images/carpet-grids/'+name;
+      await writeFile(join(images,dir,name),bytes);
+      entry[type]='/images/'+dir+'/'+name;
     }
     return entry;
   }
-  const rows=products.filter(p=>p.category==='카페트타일');
-  const live={tiles:0,rolls:0,failed:0};
+  const rows=products.filter(p=>p.category==='카페트타일' || p.category==='러버타일');
+  const live={tiles:0,rolls:0,rubber:0,failed:0};
   let next=0;
   async function worker() {
     while(next<rows.length) {
@@ -67,19 +68,19 @@ export async function buildCarpetGrids(root,files,products) {
       const source=localPath(product.image || product.thumbnail);
       const path=carpetSwatch(source,originals);
       try {
-        if(!path) throw Error('No matching carpet swatch');
+        if(!path) throw Error('No matching material swatch');
         if(!cache.has(path)) cache.set(path,generate(path));
         const entry=await cache.get(path);
         index[path]=index[source]=entry;
         if(product.id) index['slug:'+product.id]=entry;
-        if(product.live) live[entry.repeat?'rolls':'tiles']++;
+        if(product.live) live[product.category==='러버타일'?'rubber':entry.repeat?'rolls':'tiles']++;
       } catch(error) {
         if(product.live) live.failed++;
-        console.warn('Carpet preview unavailable',product.id,error.message);
+        console.warn('Material preview unavailable',product.id,error.message);
       }
     }
   }
   await Promise.all(Array.from({length:4},worker));
-  console.log('Carpet grid audit', JSON.stringify({live,originals:cache.size}));
+  console.log('Carpet and rubber grid audit', JSON.stringify({live,originals:cache.size}));
   return index;
 }
