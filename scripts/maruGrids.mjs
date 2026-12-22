@@ -73,3 +73,18 @@ export async function buildMaruGrids(root,files,products) {
   console.log('Maru preview audit',JSON.stringify(live));
   return index;
 }
+
+// Exact detail routes missing from the static catalogue. No price or stock snapshot.
+export function maruFallback(products, index) {
+  const known = new Set(products.filter(p=>!p.live).flatMap(p=>[p.id,p.slug]));
+  const details = Object.create(null);
+  for (const p of products) {
+    if (!p.live || p.category!=='마루' || known.has(p.id) || !p.name || !index['slug:'+p.id]) continue;
+    details[p.id] = {
+      id:p.id, slug:p.id, brand:p.brand, category:p.category, name:p.name, code:p.code || '',
+      image:p.image, thumbnail:p.image, images:[p.image], thickness:p.thickness,
+      specs:{size:p.size,thickness:p.thickness,packing:p.unit}
+    };
+  }
+  return details;
+}

@@ -137,6 +137,8 @@ export async function catalogTiles() {
   const {fetchSeoDatabaseRows} = await import('./lib/seoCatalog.mjs');
   const rows = await fetchSeoDatabaseRows({url,apiKey});
   const live = rows.filter(p=>p.is_active && ['데코타일','카페트타일','러버타일','마루'].includes(p.categories?.name))
-    .map(p=>({category:p.categories.name,image:p.image_url,id:p.slug||p.id,live:true}));
+    .map(p=>({category:p.categories.name,image:p.image_url,id:p.slug||p.id,live:true,
+      name:p.name,brand:p.brands?.name||p.brand,code:p.product_code||p.code,
+      thickness:p.thickness,size:p.size_text,unit:p.unit}));
   return [...materials,...live];
 }
