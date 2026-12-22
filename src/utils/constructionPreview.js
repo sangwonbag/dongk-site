@@ -37,11 +37,58 @@ export async function resolveConstructionPreviewProductId(supabase, slug) {
 export async function fetchConstructionPreview(supabase, productId) {
     const { data, error } = await supabase
         .from('construction_cases')
-        .select('main_image_url')
+        .select('id, main_image_url, image_urls, products:product_id(product_code)')
         .eq('product_id', productId)
         .eq('is_published', true)
         .not('main_image_url', 'is', null)
         .limit(1);
     // Do not cache transient failures as missing photos.
-    return error ? undefined : data?.[0]?.main_image_url || null;
+    if (error) return undefined;
+    const item = data?.[0];
+    return item ? getMaterialCasePhotos(item, item.products?.product_code)[0] || null : null;
+}
+
+
+const reviewedPhotos = {
+  "21": {
+    "ab6711": [
+      "KakaoTalk_20261114_091240049.jpg"
+    ],
+    "ab6740": [
+      "KakaoTalk_20261114_091240049_01.jpg",
+      "KakaoTalk_20261114_091240049_02.jpg",
+      "KakaoTalk_20261114_091240049_03.jpg",
+      "KakaoTalk_20261114_091240049_04.jpg"
+    ]
+  },
+  "33": {
+    "ts5546p": [
+      "KakaoTalk_20261116_134957320_02.jpg",
+      "KakaoTalk_20261116_134957320_03.jpg"
+    ],
+    "ts5548p": [
+      "KakaoTalk_20261116_134957320.jpg",
+      "KakaoTalk_20261116_134957320_01.jpg"
+    ]
+  }
+};
+
+export function getCasePhotos(item) {
+  const urls = [item.main_image_url, ...(Array.isArray(item.image_urls) ? item.image_urls : [])];
+  return [...new Set(urls.filter((value) => typeof value === 'string' && value.trim()))];
+}
+
+// Explicitly SKU-labelled photos show the relevant material first on its detail page.
+export function getMaterialCasePhotos(item, materialCode) {
+  const all = getCasePhotos(item);
+  const code = String(materialCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  // Keep the original case gallery intact. Match filenames even after reordering.
+  const reviewed = reviewedPhotos[item.id]?.[code];
+  if (reviewed) {
+    const photos = reviewed.map(name => all.find(url => url.endsWith('/' + name))).filter(Boolean);
+    if (photos.length) return photos;
+  }
+  if (!code || !all.every(url => /\/images\/case-media\/[^/]+\/[a-z0-9]+-\d+\.webp$/i.test(url))) return all;
+  const matching = all.filter(url => url.split('/').pop().toLowerCase().split('-')[0] === code);
+  return matching.length ? matching : all;
 }
