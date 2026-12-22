@@ -13,7 +13,7 @@ export function carpetSwatch(path, originals) {
   return originals.get(key) || originals.get(key.replace(/_(?:사무실|시공예시|[12])(?=\.[^.]+$)/,''));
 }
 
-export async function renderCarpet(input, roll) {
+export async function renderCarpet(input, roll, includeCross = true) {
   const source = sharp(input).rotate().flatten({background:'#fff'});
   const {data,info} = await (roll
     ? source.resize(500,500,{fit:'inside',withoutEnlargement:true})
@@ -32,6 +32,7 @@ export async function renderCarpet(input, roll) {
     .webp({quality:83,effort:3}).toBuffer();
   const grid = await compose(tile);
   if (roll) return {repeat:grid};
+  if (!includeCross) return {grid};
   return {grid, cross:await compose(await sharp(tile).rotate(90).png().toBuffer())};
 }
 
@@ -48,7 +49,7 @@ export async function buildCarpetGrids(root,files,products) {
   async function generate(path) {
     const dir = path.includes('/러버타일/') ? 'rubber-grids' : 'carpet-grids';
     const roll = dir === 'carpet-grids' && path.includes('/롤 카페트/');
-    const buffers=await renderCarpet(join(root,'public',path),roll);
+    const buffers=await renderCarpet(join(root,'public',path),roll,dir === 'carpet-grids');
     const entry={};
     for(const [type,bytes] of Object.entries(buffers)) {
       const hash=createHash('sha256').update(bytes).digest('hex').slice(0,24);

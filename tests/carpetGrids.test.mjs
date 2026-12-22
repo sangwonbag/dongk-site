@@ -48,9 +48,14 @@ test('아이바닥 uses rubber previews from its legacy folder without altering 
   const item={brand:'아이바닥',category:'러버타일',image:encodeURI(src)};
   const grid='/images/rubber-grids/ct_2x2.webp', cross='/images/rubber-grids/ct_90cross.webp';
   const view=images=>scenesLast(addCarpetViews(item,images,{[src]:{grid,cross}},new Set()));
-  assert.deepEqual(view([src,'시공예시.jpg']),[src,grid,cross,'시공예시.jpg']);
-  assert.deepEqual(view([src,grid,cross]),[src,grid,cross]);
+  assert.deepEqual(view([src,'시공예시.jpg']),[src,grid,'시공예시.jpg']);
+  assert.deepEqual(view([src,grid,cross]),[src,grid]);
   assert.equal(item.brand,'아이바닥');
   assert.match(previewLabel(grid),/2×2 무늬 예시/);
-  assert.match(previewLabel(cross),/90도 교차 무늬 예시/);
+  assert.deepEqual(view([src,cross,'CT10_180cross.jpg']),[src,grid,'CT10_180cross.jpg']);
+});
+
+test('rubber rendering emits only the regular grid', async()=>{
+  const input=await sharp({create:{width:50,height:50,channels:3,background:'blue'}}).png().toBuffer();
+  assert.deepEqual(Object.keys(await renderCarpet(input,false,false)),['grid']);
 });
