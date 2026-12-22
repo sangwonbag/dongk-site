@@ -4,26 +4,112 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { localPath, renderGrid } from './decoGrids.mjs';
 
-// 이건마루 종합 카탈로그 igun-collection-2bbe70be.pdf, PDF pp. 8–11.
-// Match the illustrated joints, not a mandatory installation specification.
+// Tile and stone collections keep their own layout. Plank swatches are
+// sometimes entire installed panels, sometimes just one grain sample.
 export function maruLayout(path) {
-  if (!path.includes('/마루/이건/')) return 'repeat';
   if (path.includes('/그린 스퀘어 597/')) return 'square';
   if (/\/(그린 스퀘어|세라 플렉스) 395\//.test(path)) return 'stone';
-  if (/\/(라르고솔래|포레스타 G|포레스타|세라블랜딩|세라베이직|세라 플렉스 165|그린 (125|165|190|230))\//.test(path) || path.includes('/세라/세라/')) return 'plank';
-  return 'repeat';
+  if (/\/(타일마루|진그란데|스톤|SB)\//.test(path)) return 'repeat';
+  return 'plank';
 }
 
-export async function renderMaru(input, layout) {
+// Number of parallel strips in the printed sample, after aligning the grain.
+function printedStrips(path,w,h) {
+  if (path.includes('/듀오텍스쳐/')) {
+    if (w===385) return h>500 ? 5 : 8;
+    if (h===318) return 5;
+  }
+  if (path.includes('/진오리진/') && w>500) return 8;
+  if (path.includes('/진 테라/') && w>500) return 6;
+  if (path.includes('/진 테라 맥스/') && w>500) return 5;
+  if (path.includes('/강화마루/')) return path.includes('/클릭/클릭/') ? 4 : 8;
+  if (path.includes('/SB강/')) return 4;
+  if (path.includes('/울트라강/')) return 2;
+  if (path.includes('/프리미엄 텍스쳐/')) return path.includes('/ROYAL/') ? 6 : 4;
+  return 1;
+}
+
+// A joint across a strip changes most pixels on the same scan line.
+// Sample the longest uninterrupted section to avoid baking in extra seams.
+function clearRun(data,width,height,left,right) {
+  const cuts=[2];
+  for(let y=4;y<height-3;y++) {
+    let sum=0;
+    for(let x=left;x<right;x++) {
+      const i=(y*width+x)*3;
+      sum+=data[i+1]-data[i+1-width*3];
+    }
+    if (Math.abs(sum)>5*(right-left)) cuts.push(y);
+  }
+  cuts.push(height-2);
+  let top=2,span=0;
+  for(let i=1;i<cuts.length;i++) {
+    const length=cuts[i]-cuts[i-1];
+    if(length>span) { top=cuts[i-1]; span=length; }
+  }
+  return span>=height*0.23 ? [top+2,span-4] : [2,height-4];
+}
+
+async function plankPreview(input,path) {
+  const {width:w,height:h}=await sharp(input).metadata();
+  const count=printedStrips(path,w,h);
+  const turn=count>1 ? /\/(울트라강|프리미엄 텍스쳐)\//.test(path) : w>h;
+  const {data,info}=await sharp(input).rotate(turn?90:0)
+    .flatten({background:'#fff'}).toColourspace('srgb').removeAlpha().raw()
+    .toBuffer({resolveWithObject:true});
+  const {width,height}=info;
+  const pitch=width/count;
+  const margin=Math.max(2,Math.round(pitch*0.06));
+  const strips=Array.from({length:count},(_,i)=>{
+    const left=Math.round(i*pitch)+margin,right=Math.round((i+1)*pitch)-margin;
+    const [top,span]=count===1 ? [2,height-4] : clearRun(data,width,height,left,right);
+    return {left,right,top,span};
+  });
+  // A wider field, with one continuous stair step across each group.
+  // The DUO panel uses five positions. Eagon catalogue pp. 8–11 uses four.
+  const duo=path.includes('/듀오텍스쳐/');
+  const stepCount=duo?5:4, boardWidth=96, boardHeight=duo?640:768;
+  const side=boardWidth*12;
+  const frame=Buffer.alloc(side*side*3);
+  const raw={width,height,channels:3};
+  for(let col=0;col<12;col++) {
+    const offset=(col%stepCount)*boardHeight/stepCount;
+    for(let row=0;row*boardHeight-offset<side;row++) {
+      const y0=row*boardHeight-offset;
+      const s=strips[(col+row*3+Math.floor(col/count))%count];
+      const sw=s.right-s.left;
+      const cw=Math.min(sw,Math.max(Math.ceil(sw*(count===1 ? 0.15 : 0.65)),Math.round(s.span*boardWidth/boardHeight)));
+      const ch=Math.min(s.span,Math.round(cw*boardHeight/boardWidth));
+      const left=s.left+Math.round((sw-cw)*((col*7+row*3)%13)/12);
+      const top=s.top+Math.round((s.span-ch)*((col*3+row*7)%11)/10);
+      const board=await sharp(data,{raw}).extract({left,top,width:cw,height:ch})
+        .resize(boardWidth,boardHeight,{fit:'fill'}).raw().toBuffer();
+      for(let y=Math.max(0,-y0);y<Math.min(boardHeight,side-y0);y++) {
+        const i=((y+y0)*side+col*boardWidth)*3;
+        board.copy(frame,i,y*boardWidth*3,(y+1)*boardWidth*3);
+        const seam=y===0 || y===1;
+        const end=i+(seam ? boardWidth*3 : 6);
+        for(let j=i;j<end;j++) {
+          const highlight=seam ? y===1 : j>=i+3;
+          frame[j]=highlight ? frame[j]+(255-frame[j])*0.10 : frame[j]*0.81;
+        }
+      }
+    }
+  }
+  return sharp(frame,{raw:{width:side,height:side,channels:3}}).webp({quality:91,effort:3}).toBuffer();
+}
+
+export async function renderMaru(input, layout, path='') {
+  if (layout==='plank') return plankPreview(input,path);
   if (layout === 'repeat' || layout === 'square') return renderGrid(input);
   const meta = await sharp(input).metadata();
-  const stone = layout === 'stone';
+
   // Align the entire swatch to the long edge once. Never turn alternate boards.
   const board = await sharp(input).rotate(meta.height >= meta.width ? 90 : 0)
-    .resize({width:480,height:stone ? 237 : 60,fit:'cover',position:'centre'})
+    .resize({width:480,height:237,fit:'cover',position:'centre'})
     .flatten({background:'#fff'}).removeAlpha().toColourspace('srgb').raw().toBuffer();
-  const shifts = stone ? [0.5,0,0.5] : [0.5,0.75,0,0.25,0.5,0.75];
-  const h = stone ? 237 : 60, w = 480, width = 2*w, height = shifts.length*h;
+  const shifts = [0.5,0,0.5];
+  const h = 237, w = 480, width = 2*w, height = shifts.length*h;
   const data = Buffer.alloc(width*height*3);
   for (const [row,shift] of shifts.entries()) {
     for (let y=0; y<h; y++) {
@@ -48,7 +134,7 @@ export async function buildMaruGrids(root,files,products) {
   async function generate(path,layout) {
     const file = sources.get(path) || sources.get(path.replace(/ +(?=\.[a-z]+$)/i,''));
     if (!file) throw new Error('Missing swatch');
-    const bytes = await renderMaru(file,layout);
+    const bytes = await renderMaru(file,layout,path);
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0,24);
     const name = hash+'_'+layout+(layout==='repeat'||layout==='square'?'_2x2':'')+'.webp';
     await writeFile(join(dir,name),bytes);

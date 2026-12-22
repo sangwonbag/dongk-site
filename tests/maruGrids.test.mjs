@@ -4,12 +4,12 @@ import sharp from 'sharp';
 import {maruLayout,renderMaru} from '../scripts/maruGrids.mjs';
 import {addCarpetViews,previewLabel} from '../src/utils/carpetGallery.js';
 
-test('match only documented ranges and distinguish square from rectangular stone',()=>{
+test('distinguish plank previews from tile and stone collections',()=>{
   const layout=dir=>maruLayout('/images/Thumbnail_Image/materials/마루/이건/'+dir+'/sample.jpg');
   assert.equal(layout('그린 스퀘어 597'),'square');
   assert.equal(layout('그린 스퀘어 395'),'stone');
   assert.equal(layout('세라 플렉스 165'),'plank');
-  assert.equal(layout('세라 플렉스 143'),'repeat');
+  assert.equal(layout('세라 플렉스 143'),'plank');
   assert.equal(layout('포레스타 G'),'plank');
   assert.equal(maruLayout('/마루/한솔/SB/스톤395/x.jpg'),'repeat');
 });
@@ -23,11 +23,20 @@ test('maru never adds cross and leaves room photos last',()=>{
   assert.deepEqual(apply(['/a.jpg'],[grid]),['/a.jpg']);
   assert.match(previewLabel(grid),/무늬 예시/);
 });
-test('plank joints shift along parallel rows',async()=>{
-  const input=await sharp({create:{width:200,height:200,channels:3,background:'#eee'}}).png().toBuffer();
-  const data=await sharp(await renderMaru(input,'plank')).greyscale().raw().toBuffer();
-  assert.ok(data[960*30+240]<200 && data[960*90+240]>215);
-  assert.ok(data[960*90+360]<200 && data[960*30+360]>215);
+test('expanded plank joints rise across adjacent columns and wrap',async()=>{
+  const input=await sharp({create:{width:244,height:318,channels:3,background:'#eee'}}).png().toBuffer();
+  for (const [path,length,step,period] of [['/마루/동화/듀오텍스쳐/DUO TEXTURE/까사 브라운.png',640,128,5],['/마루/이건/세라/',768,192,4]]) {
+    const {data,info}=await sharp(await renderMaru(input,'plank',path)).greyscale().raw().toBuffer({resolveWithObject:true});
+    assert.equal(info.width,1152);
+    assert.equal(info.height,1152);
+    for(let col=0;col<12;col++) {
+      const joint=(length-(col%period)*step)*info.width+col*96+48;
+      assert.ok(data[joint]<214);
+      assert.ok(data[joint-8*info.width]>222);
+      assert.ok(data[joint+8*info.width]>222);
+    }
+  }
+  assert.match(previewLabel('/images/maru-grids/a_plank.webp'),/계단식 확장/);
 });
 
 import {maruFallback} from '../scripts/maruGrids.mjs';
