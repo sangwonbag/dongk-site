@@ -29,3 +29,14 @@ test('plank joints shift along parallel rows',async()=>{
   assert.ok(data[960*30+240]<200 && data[960*90+240]>215);
   assert.ok(data[960*90+360]<200 && data[960*30+360]>215);
 });
+
+import {maruFallback} from '../scripts/maruGrids.mjs';
+test('only add missing live maru detail routes with previews and no pricing',()=>{
+  const row={live:true,category:'마루',name:'oak',id:'oak',image:'/a.png',price:123};
+  const index={'slug:oak':{grid:'/a.webp'}};
+  const map=maruFallback([row],index);
+  assert.equal(map.oak.thumbnail,row.image);
+  assert.equal(map.oak.price,undefined);
+  assert.equal(maruFallback([row,{slug:'oak'}],index).oak,undefined);
+  assert.equal(maruFallback([row],{}).oak,undefined);
+});

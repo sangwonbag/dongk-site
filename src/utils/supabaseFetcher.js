@@ -1,3 +1,4 @@
+import maruFallback from '../generated/maruFallback.json';
 import { parseSearchQuery, scoreProduct, getSearchBrandAliases, matchesSearchBrand, matchesSearchThickness } from './materialSearchEngine.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { dongshinPolymer2026 } from '../data/dongshinPolymer2026.js';
@@ -1161,8 +1162,10 @@ export async function fetchProductDetailBySlugOrId(routeParam, signal = null, op
       }
       const items = Array.isArray(localResult.items) ? localResult.items : [];
       const active = row => row && row.active !== false && row.is_active !== false;
-      const exact = items.find(row => active(row) && [row.slug, row.id, row.code]
+      const localMatch = items.find(row => active(row) && [row.slug, row.id, row.code]
         .some(value => value != null && String(value).toLowerCase() === slug.toLowerCase()));
+      const exact = localMatch || (failureReason !== 'notFound' && Object.hasOwn(maruFallback,slug)
+        ? maruFallback[slug] : null);
       const byCode = exact ? null : items.find(row => active(row) && row.code
         && codeCandidates.some(code => normalizeCode(code) === normalizeCode(row.code))
         && (!brandHint || String(row.brand || '').toLowerCase().includes(brandHint)));
