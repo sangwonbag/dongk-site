@@ -139,5 +139,9 @@ const identities = await audit(galleryFiles);
 fs.writeFileSync(path.join(OUTPUT_DIR, 'galleryIdentities.json'), JSON.stringify(identities));
 
 const { buildGrids, catalogTiles } = await import('./decoGrids.mjs');
-const grids = await buildGrids(process.cwd(), galleryFiles, await catalogTiles());
+const products = await catalogTiles();
+const { buildCarpetGrids } = await import('./carpetGrids.mjs');
+const grids = await buildGrids(process.cwd(), galleryFiles, products);
+const carpetGrids = await buildCarpetGrids(process.cwd(), galleryFiles, products);
+fs.writeFileSync(path.join(OUTPUT_DIR, 'carpetGrids.json'), JSON.stringify(carpetGrids));
 fs.writeFileSync(path.join(OUTPUT_DIR, 'decoGrids.json'), JSON.stringify(grids));
