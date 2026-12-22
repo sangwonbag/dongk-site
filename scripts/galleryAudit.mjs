@@ -1,26 +1,22 @@
 import sharp from 'sharp';
 import { materials } from '../src/data/materials.db.js';
 import { getUniqueProductImages } from '../src/utils/galleryNormalizer.js';
-import { ensureManifestsLoaded, getAllProductImages, sortProductImagesByType } from '../src/utils/productImageResolver.js';
+import { classifyProductImage, ensureManifestsLoaded, getAllProductImages, sortProductImagesByType } from '../src/utils/productImageResolver.js';
 import { galleryPath, uniqueGallery } from '../src/utils/galleryIdentity.js';
 
 const side = 32;
-async function sample(file, grid) {
-  const {data, info} = await sharp(file).rotate().resize(side * grid, side * grid, {fit:'fill'})
-    .toColourspace('srgb').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+// Array layouts and installation views must remain independent, even for uniform tiles.
+export function isSingleSwatch(local) {
+  const name = local.split('/').pop();
+  return !/(?:2\s*[x×*_]\s*2|90도|교차|cross|회전|패턴|4칸)/i.test(name)
+    && classifyProductImage(encodeURI(local)) === 'material';
+}
+
+async function sample(file) {
+  const pixels = await sharp(file).rotate().resize(side, side, {fit:'fill'})
+    .toColourspace('srgb').ensureAlpha().raw().toBuffer();
   const meta = await sharp(file).metadata();
-  const tiles = [];
-  for (let row = 0; row < grid; row++) {
-    for (let col = 0; col < grid; col++) {
-      const tile = [];
-      for (let y = 0; y < side; y++) {
-        const start = ((row * side + y) * info.width + col * side) * 4;
-        tile.push(...data.subarray(start, start + side * 4));
-      }
-      tiles.push(tile);
-    }
-  }
-  return {tiles, aspect: meta.width / meta.height};
+  return {pixels, aspect: meta.width / meta.height};
 }
 
 function samePixels(a, b) {
@@ -36,16 +32,17 @@ function samePixels(a, b) {
 
 export function equivalent(a, b) {
   if (Math.abs(a.aspect / b.aspect - 1) > 0.025) return false;
-  const n = Math.max(a.tiles.length, b.tiles.length);
-  for (let i = 0; i < n; i++) {
-    if (!samePixels(a.tiles[i % a.tiles.length], b.tiles[i % b.tiles.length])) return false;
-  }
-  return true;
+  return samePixels(a.pixels, b.pixels);
 }
 
 export async function audit(files) {
   const byHash = new Map(), ids = Object.create(null), sources = new Map();
   for (const { file, local, storage, hash } of files) {
+    if (!isSingleSwatch(local)) {
+      // Only the storage mirror of this exact view shares its identity.
+      ids[local.normalize('NFC')] = ids[storage] = storage;
+      continue;
+    }
     if (!byHash.has(hash)) byHash.set(hash, byHash.size);
     const id = byHash.get(hash);
     ids[local.normalize('NFC')] = ids[storage] = id;
@@ -63,14 +60,14 @@ export async function audit(files) {
   function read(id) {
     if (!cache.has(id)) {
       const file = sources.get(id);
-      cache.set(id, sample(file, /2x2/i.test(file.split('/').pop()) ? 2 : 1)
+      cache.set(id, sample(file)
         .catch(() => { failed++; return null; }));
     }
     return cache.get(id);
   }
   const find = id => parent.has(id) ? find(parent.get(id)) : id;
   for (const group of remaining) {
-    const keys = group.map(url => ids[galleryPath(url)]).filter(id => id !== undefined);
+    const keys = group.map(url => ids[galleryPath(url)]).filter(id => sources.has(id));
     if (keys.length < 2) continue;
     const samples = await Promise.all(keys.map(read));
     for (let i = 1; i < keys.length; i++) {
