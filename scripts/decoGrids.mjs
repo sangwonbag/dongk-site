@@ -136,7 +136,7 @@ export async function catalogTiles() {
   if(!url || !apiKey || (env.SEO_CATALOG_MODE && env.SEO_CATALOG_MODE !== 'live')) return materials;
   const {fetchSeoDatabaseRows} = await import('./lib/seoCatalog.mjs');
   const rows = await fetchSeoDatabaseRows({url,apiKey});
-  const live = rows.filter(p=>p.is_active && ['데코타일','카페트타일'].includes(p.categories?.name))
+  const live = rows.filter(p=>p.is_active && ['데코타일','카페트타일','러버타일'].includes(p.categories?.name))
     .map(p=>({category:p.categories.name,image:p.image_url,id:p.slug||p.id,live:true}));
   return [...materials,...live];
 }

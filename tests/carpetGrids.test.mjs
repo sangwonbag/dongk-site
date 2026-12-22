@@ -41,3 +41,16 @@ test('retain grids, place rooms last and skip broken views',()=>{
   assert.deepEqual(add(['a.jpg'],[grid]),['a.jpg',cross]);
   assert.match(previewLabel('/images/carpet-grids/a_repeat.webp'),/롤 카페트/);
 });
+
+test('아이바닥 uses rubber previews from its legacy folder without altering the brand or scene order',()=>{
+  const src='/images/Thumbnail_Image/materials/러버타일/현대/CT10.jpg';
+  assert.equal(carpetSwatch(src,new Map([[src.toLowerCase(),src]])),src);
+  const item={brand:'아이바닥',category:'러버타일',image:encodeURI(src)};
+  const grid='/images/rubber-grids/ct_2x2.webp', cross='/images/rubber-grids/ct_90cross.webp';
+  const view=images=>scenesLast(addCarpetViews(item,images,{[src]:{grid,cross}},new Set()));
+  assert.deepEqual(view([src,'시공예시.jpg']),[src,grid,cross,'시공예시.jpg']);
+  assert.deepEqual(view([src,grid,cross]),[src,grid,cross]);
+  assert.equal(item.brand,'아이바닥');
+  assert.match(previewLabel(grid),/2×2 무늬 예시/);
+  assert.match(previewLabel(cross),/90도 교차 무늬 예시/);
+});
