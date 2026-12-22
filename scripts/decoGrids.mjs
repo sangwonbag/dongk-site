@@ -105,6 +105,7 @@ export async function buildGrids(root, files, products) {
         if (!source) throw Error('No local image');
         const kind = sourceKind(source);
         if (kind === 'diagram' || kind === 'embedded') {
+          if (kind === 'embedded') index['embedded:' + source] = true;
           if (product.live) live[kind]++;
           continue;
         }
