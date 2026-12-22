@@ -51,3 +51,15 @@ test('catalog panels, embedded grids and multi-plank sources stay distinct', asy
   assert.equal(result.width,893);
   assert.equal(result.height,393);
 });
+
+test('a shared slug uses the generated fallback only when the catalog sheet is absent', () => {
+  const item = {category:'데코타일', id:'B0123J'};
+  const sheet = '/images/catalog-20261221/B0123J.webp';
+  const original = '/B0123J.jpg';
+  const grid = '/images/deco-grids/test_2x2.webp';
+  const index = {['embedded:'+sheet]:true, 'slug:B0123J':grid};
+  const add = urls => addDecoGrid(item, urls, index, new Set(), item.id);
+  assert.deepEqual(add([original, sheet]), [original, sheet]);
+  assert.deepEqual(add([sheet]), [sheet]);
+  assert.deepEqual(add([original]), [original,grid]);
+});
