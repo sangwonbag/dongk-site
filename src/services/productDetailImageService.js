@@ -1084,9 +1084,9 @@ export async function getProductDetailImages(productId, productCode = '', produc
           '확장': 1,
           '90cross': 2,
           cross: 2,
-          office: 3,
-          installation: 3,
-          other: 4
+          other: 3,
+          office: 4,
+          installation: 4
         };
         const seenPaths = new Set();
         const uniqueMatching = [];
