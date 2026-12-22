@@ -137,3 +137,7 @@ console.log(`Total unique files in manifest: ${Object.keys(manifest).length}`);
 const { audit } = await import('./galleryAudit.mjs');
 const identities = await audit(galleryFiles);
 fs.writeFileSync(path.join(OUTPUT_DIR, 'galleryIdentities.json'), JSON.stringify(identities));
+
+const { buildGrids, catalogTiles } = await import('./decoGrids.mjs');
+const grids = await buildGrids(process.cwd(), galleryFiles, await catalogTiles());
+fs.writeFileSync(path.join(OUTPUT_DIR, 'decoGrids.json'), JSON.stringify(grids));

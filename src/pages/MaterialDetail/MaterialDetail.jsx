@@ -1,3 +1,5 @@
+import { addDecoGrid } from "../../utils/decoGrid.js";
+import decoGrids from "../../generated/decoGrids.json";
 import { uniqueGallery } from "../../utils/galleryIdentity.js";
 import galleryIdentities from "../../generated/galleryIdentities.json";
 import React, { useState, useEffect, useMemo } from "react";
@@ -1049,8 +1051,8 @@ export default function MaterialDetail() {
   }, [item, rawImages, brokenImages, detailImagesList]);
 
   const productImages = useMemo(
-    () => uniqueGallery(galleryCandidates, galleryIdentities),
-    [galleryCandidates]
+    () => addDecoGrid(item, uniqueGallery(galleryCandidates, galleryIdentities), decoGrids, brokenImages, id),
+    [galleryCandidates, item, brokenImages, id]
   );
 
   // Filter detailImagesList to only show supplementary detail images that aren't already displayed in the top gallery
@@ -1915,7 +1917,7 @@ export default function MaterialDetail() {
                 )}
               </div>
               <div className="showroom-img-caption" style={{ textAlign: 'center', marginTop: '10px', fontSize: '14px', color: '#475569', fontWeight: '600' }}>
-                {displayName} ({item.code})
+                {displayName} ({item.code}){productImages[selectedImageIndex]?.startsWith("/images/deco-grids/") && " · 2×2 배열 예시"}
               </div>
 
               {productImages.length > 1 && (
