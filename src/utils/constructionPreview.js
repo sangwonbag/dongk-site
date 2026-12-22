@@ -61,6 +61,18 @@ const reviewedPhotos = {
       "KakaoTalk_20261114_091240049_04.jpg"
     ]
   },
+  "25": {
+    "ds608": [
+      "KakaoTalk_20261114_092027423_01.jpg",
+      "KakaoTalk_20261114_092027423_04.jpg",
+      "KakaoTalk_20261114_092027423_05.jpg"
+    ],
+    "ds615": [
+      "KakaoTalk_20261114_092027423.jpg",
+      "KakaoTalk_20261114_092027423_02.jpg",
+      "KakaoTalk_20261114_092027423_03.jpg"
+    ]
+  },
   "33": {
     "ts5546p": [
       "KakaoTalk_20261116_134957320_02.jpg",
@@ -69,6 +81,12 @@ const reviewedPhotos = {
     "ts5548p": [
       "KakaoTalk_20261116_134957320.jpg",
       "KakaoTalk_20261116_134957320_01.jpg"
+    ]
+  },
+  "56": {
+    "ts5531m": [
+      "KakaoTalk_20261116_142414024_02.jpg",
+      "KakaoTalk_20261116_142414024_03.jpg"
     ]
   }
 };
