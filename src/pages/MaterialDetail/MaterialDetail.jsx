@@ -1,3 +1,4 @@
+import { scenesLast } from "../../utils/scenesLast.js";
 import { addDecoGrid } from "../../utils/decoGrid.js";
 import decoGrids from "../../generated/decoGrids.json";
 import { uniqueGallery } from "../../utils/galleryIdentity.js";
@@ -1051,8 +1052,12 @@ export default function MaterialDetail() {
   }, [item, rawImages, brokenImages, detailImagesList]);
 
   const productImages = useMemo(
-    () => addDecoGrid(item, uniqueGallery(galleryCandidates, galleryIdentities), decoGrids, brokenImages, id),
-    [galleryCandidates, item, brokenImages, id]
+    () => {
+      const unique = uniqueGallery(galleryCandidates, galleryIdentities);
+      const images = addDecoGrid(item, unique, decoGrids, brokenImages, id);
+      return scenesLast(images, detailImagesList, item?.installationImages, galleryIdentities);
+    },
+    [galleryCandidates, detailImagesList, item, brokenImages, id]
   );
 
   // Filter detailImagesList to only show supplementary detail images that aren't already displayed in the top gallery

@@ -372,15 +372,15 @@ export function getProductImageUrl(product) {
  * 1. material (자재 원본) -> 0
  * 2. 2x2 (2x2 패턴) -> 1
  * 3. 90cross (90cross 교차 배열) -> 2
- * 4. office (사무실 / 상업공간 / 시공 예시) -> 3
- * 5. other (기타 180cross / 보조 각도) -> 4
+ * 4. other (180cross / 보조 각도) -> 3
+ * 5. office (사무실 / 상업공간 / 시공 예시) -> 4
  */
 export const IMAGE_PRIORITY = {
   material: 0,
   "2x2": 1,
   "90cross": 2,
-  office: 3,
-  other: 4
+  other: 3,
+  office: 4
 };
 
 /**
@@ -393,7 +393,8 @@ export const IMAGE_PRIORITY = {
  */
 export function classifyProductImage(url, productCode = '') {
   if (!url || typeof url !== 'string') return 'other';
-  const decoded = decodeURIComponent(url.split('?')[0]);
+  let decoded = url.split('?')[0];
+  try { decoded = decodeURIComponent(decoded); } catch { /* Literal percent in filename */ }
   const fileName = decoded.split('/').pop() || '';
   const lower = fileName.toLowerCase();
 
@@ -427,7 +428,8 @@ export function classifyProductImage(url, productCode = '') {
     lower.includes('사무실') ||
     lower.includes('상업공간') ||
     lower.includes('시공') ||
-    lower.includes('시공예시') ||
+    /연출|공간컷|인테리어|적용사례|공간예시|카페(?!트|타일)|쇼룸/.test(lower) ||
+    /\/(?:catalog_scenes|scenes|installations|construction-cases|시공사례)\//i.test(decoded) ||
     lower.includes('거실') ||
     lower.includes('침실') ||
     lower.includes('주거') ||
@@ -460,7 +462,7 @@ export function classifyProductImage(url, productCode = '') {
 
 /**
  * Sorts an array of product image URLs strictly by the universal site order:
- * ① 자재 원본 (0) -> ② 2x2 (1) -> ③ 90cross (2) -> ④ 사무실 (3) -> ⑤ 기타 (4)
+ * ① 자재 원본 (0) -> ② 2x2 (1) -> ③ 90cross (2) -> ④ 기타 (3) -> ⑤ 시공 예시 (4)
  * Also removes true duplicate files (e.g. Code_1.png when Code.png exists).
  */
 export function sortProductImagesByType(images, productCode = '') {
