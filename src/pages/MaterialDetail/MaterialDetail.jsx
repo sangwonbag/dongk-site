@@ -1,3 +1,4 @@
+import maruGrids from "../../generated/maruGrids.json";
 import { addCarpetViews, previewLabel } from "../../utils/carpetGallery.js";
 import carpetGrids from "../../generated/carpetGrids.json";
 import { scenesLast } from "../../utils/scenesLast.js";
@@ -1057,7 +1058,8 @@ export default function MaterialDetail() {
     () => {
       const unique = uniqueGallery(galleryCandidates, galleryIdentities);
       const images = addDecoGrid(item, unique, decoGrids, brokenImages, id);
-      const views = addCarpetViews(item, images, carpetGrids, brokenImages, id);
+      const previews = item?.category === "마루" ? maruGrids : carpetGrids;
+      const views = addCarpetViews(item, images, previews, brokenImages, id);
       return scenesLast(views, detailImagesList, item?.installationImages, galleryIdentities);
     },
     [galleryCandidates, detailImagesList, item, brokenImages, id]

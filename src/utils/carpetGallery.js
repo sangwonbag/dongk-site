@@ -2,17 +2,17 @@ import { classifyProductImage } from './productImageResolver.js';
 import { galleryPath } from './galleryIdentity.js';
 
 export function addCarpetViews(item, images, index, broken, route) {
-  if (!['카페트타일','러버타일'].includes(item?.category) || !images.length || images[0] === '/images/no-image.svg') return images;
+  if (!['카페트타일','러버타일','마루'].includes(item?.category) || !images.length || images[0] === '/images/no-image.svg') return images;
   const entry = index['slug:'+route] || index['slug:'+item.slug] || index['slug:'+item.id]
     || [item.image_url,item.image,item.thumbnail,...images].filter(x=>typeof x==='string')
       .map(src=>index[galleryPath(src)]).find(Boolean);
-  const rubber = item.category === '러버타일';
-  const result = rubber ? images.filter(src => classifyProductImage(src) !== '90cross') : [...images];
+  const allowCross = item.category === '카페트타일';
+  const result = !allowCross ? images.filter(src => classifyProductImage(src) !== '90cross') : [...images];
   if (!entry) return result;
   const valid = src => src && !broken.has(src) && !result.includes(src);
   const grid = result.findIndex(src=>classifyProductImage(src)==='2x2');
   if (grid<0 && valid(entry.repeat || entry.grid)) result.splice(1,0,entry.repeat || entry.grid);
-  if (!rubber && valid(entry.cross) && !result.some(src=>classifyProductImage(src)==='90cross')) {
+  if (allowCross && valid(entry.cross) && !result.some(src=>classifyProductImage(src)==='90cross')) {
     const pos = result.findIndex(src=>classifyProductImage(src)==='2x2');
     result.splice(pos<0 ? 1 : pos+1,0,entry.cross);
   }
@@ -20,6 +20,11 @@ export function addCarpetViews(item, images, index, broken, route) {
 }
 
 export function previewLabel(url) {
+  if (url?.startsWith('/images/maru-grids/')) {
+    if (url.endsWith('_square_2x2.webp')) return ' · 정사각 시공 예시 (2×2)';
+    if (url.endsWith('_repeat_2x2.webp')) return ' · 2×2 무늬 예시';
+    return ' · 일반시공 예시 (엇갈림)';
+  }
   if (url?.startsWith('/images/deco-grids/')) return ' · 2×2 배열 예시';
   if (url?.startsWith('/images/rubber-grids/')) {
     return ' · 2×2 무늬 예시';
