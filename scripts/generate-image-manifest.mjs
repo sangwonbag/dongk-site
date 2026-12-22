@@ -145,7 +145,13 @@ const grids = await buildGrids(process.cwd(), galleryFiles, products);
 const carpetGrids = await buildCarpetGrids(process.cwd(), galleryFiles, products);
 fs.writeFileSync(path.join(OUTPUT_DIR, 'carpetGrids.json'), JSON.stringify(carpetGrids));
 fs.writeFileSync(path.join(OUTPUT_DIR, 'decoGrids.json'), JSON.stringify(grids));
-const { buildMaruGrids, maruFallback } = await import('./maruGrids.mjs');
+const { buildMaruGrids, maruFallback, previewFallback } = await import('./maruGrids.mjs');
 const maruGrids = await buildMaruGrids(process.cwd(),galleryFiles,products);
 fs.writeFileSync(path.join(OUTPUT_DIR,'maruGrids.json'), JSON.stringify(maruGrids));
 fs.writeFileSync(path.join(OUTPUT_DIR,'maruFallback.json'), JSON.stringify(maruFallback(products,maruGrids)));
+
+const { fineoUniqueMaterials } = await import('../src/data/fineoUniqueMaterials.generated.js');
+const woodFallback = previewFallback([...products,...fineoUniqueMaterials],
+  p=>p.category==='데코타일' && grids['slug:'+p.id]?.endsWith('_plank.webp'));
+fs.writeFileSync(path.join(OUTPUT_DIR,'woodFallback.json'), JSON.stringify(woodFallback));
+console.log('Wood preview fallback routes', Object.keys(woodFallback).length);

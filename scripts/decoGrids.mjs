@@ -1,3 +1,5 @@
+import { decoWood } from './decoWood.mjs';
+import { renderPlanks } from './plankPreview.mjs';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -81,17 +83,17 @@ export async function buildGrids(root, files, products) {
   await mkdir(output,{recursive:true});
   const index = Object.create(null), cache = new Map();
   let existing = 0, generated = 0, failed = 0;
-  const live = {total:0,existing:0,embedded:0,diagram:0,generated:0,failed:0};
+  const live = {total:0,wood:0,existing:0,embedded:0,diagram:0,generated:0,failed:0};
   const tiles = products.filter(p=>p.category==='데코타일');
-  async function make(source) {
+  async function make(source,wood) {
     const file = resolve(root,'public','.' + source);
     if (!file.startsWith(resolve(root,'public','images') + sep)) throw Error('Invalid source');
     const input = await readFile(file).catch(err=>{
       if (err.code!=='ENOENT') throw err;
       return readFile(file.replace(/ +(?=\.[^.]+$)/,''));
     });
-    const bytes = await renderGrid(input, sourceKind(source));
-    const name = createHash('sha256').update(bytes).digest('hex').slice(0,24) + '_2x2.webp';
+    const bytes = wood ? await renderPlanks(input,wood) : await renderGrid(input, sourceKind(source));
+    const name = createHash('sha256').update(bytes).digest('hex').slice(0,24) + (wood ? '_plank.webp' : '_2x2.webp');
     await writeFile(join(output,name),bytes);
     return '/images/deco-grids/' + name;
   }
@@ -109,12 +111,14 @@ export async function buildGrids(root, files, products) {
           if (product.live) live[kind]++;
           continue;
         }
-        const layout = layouts.get(layoutKey(source));
-        if (!layout && !cache.has(source)) cache.set(source, make(source));
+        const wood = decoWood(source);
+        const layout = !wood && layouts.get(layoutKey(source));
+        if (!layout && !cache.has(source)) cache.set(source, make(source,wood));
         const url = layout || await cache.get(source);
         index[source] = url;
         if (product.id) index['slug:'+product.id] = url;
         if (layout) existing++; else generated++;
+        if(product.live && wood) live.wood++;
         if(product.live) live[layout?'existing':'generated']++;
       } catch(err) {
         failed++;
