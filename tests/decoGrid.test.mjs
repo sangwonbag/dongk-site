@@ -38,3 +38,16 @@ test('keep existing layouts, cross views and installations without duplicating l
   assert.deepEqual(addDecoGrid({...item,category:'장판'},images,{[item.image]:grid},new Set()),images);
   assert.equal(existingLayouts([{local:'/images/Thumbnail_Image/materials/데코타일/재영/T2201_2x2.png'}]).size,1);
 });
+
+test('catalog panels, embedded grids and multi-plank sources stay distinct', async()=>{
+  const {sourceKind} = await import('../scripts/decoGrids.mjs');
+  const base = '/images/catalog-20261221/';
+  assert.equal(sourceKind(base+'LGC500.webp'), 'diagram');
+  assert.equal(sourceKind(base+'OAP0052.webp'), 'embedded');
+  assert.equal(sourceKind(base+'B5233B.webp'), 'brick');
+  assert.equal(sourceKind('/images/데코타일/대진/DMO12.webp'), 'single');
+  const input=await sharp({create:{width:900,height:400,channels:3,background:'white'}}).png().toBuffer();
+  const result=await sharp(await renderGrid(input,'brick')).metadata();
+  assert.equal(result.width,893);
+  assert.equal(result.height,393);
+});

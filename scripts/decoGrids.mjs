@@ -27,7 +27,36 @@ export function existingLayouts(files) {
   return map;
 }
 
-export async function renderGrid(input) {
+// Reviewed catalog thumbnails include schematics and pre-composed layouts.
+export function sourceKind(path) {
+  if (path.startsWith('/images/catalog-20261221/')) {
+    if (/\/(LGC500|LGM500[EG]?|LGM600H)\.webp$/i.test(path)) return 'diagram';
+    if (/\/(B0\d{3}[A-Z]|OAP\d{4})\.webp$/i.test(path)) return 'embedded';
+    if (/\/B5\d{3}B\.webp$/i.test(path)) return 'brick';
+  }
+  if (path.includes('/yuseong-fineo-unique/thumbnail/')) {
+    if (/\/FSU\d{4}\.jpg$/i.test(path)) return 'embedded';
+    if (/\/(FWU|FHW)\d{4}\.jpg$/i.test(path)) return 'sixRows';
+  }
+  if (path.includes('/데코타일/대진/')) {
+    if (/\/DW\d+R?\.webp$/i.test(path)) return 'brick';
+    if (/\/(HOUR0038|DM6711|DT6682|DT6601|DC6623|DB90[123]|DM906|DT913|DT741|DT750|DT790|DOT822[01]|DG603|DS815|DC1540|DC1519|DOA9144|DOA915[34]|DOA9134)\.webp$/i.test(path)) return 'embedded';
+  }
+  if (/\/LX하우스\/HOT 00(6[5-9]|7[0-3]) /i.test(path)) return 'thirds';
+  return 'single';
+}
+
+export async function renderGrid(input, kind='single') {
+  // Extract one complete plank or tile, staying inside the printed joints.
+  const crop = {brick:[0,0,0.5,0.5], sixRows:[0,0,0.617,1/6], thirds:[1/3,1/3,1/3,1/3]}[kind];
+  if (crop) {
+    const {width:w,height:h} = await sharp(input).metadata();
+    const [x,y,width,height] = crop;
+    input = await sharp(input).extract({
+      left:Math.round(w*x)+2, top:Math.round(h*y)+2,
+      width:Math.floor(w*width)-4, height:Math.floor(h*height)-4
+    }).png().toBuffer();
+  }
   const { data, info } = await sharp(input).rotate()
     .resize(720, 720, { fit:'inside', withoutEnlargement:true })
     .flatten({background:'#fff'}).toColourspace('srgb').removeAlpha()
@@ -52,7 +81,7 @@ export async function buildGrids(root, files, products) {
   await mkdir(output,{recursive:true});
   const index = Object.create(null), cache = new Map();
   let existing = 0, generated = 0, failed = 0;
-  const live = {total:0,existing:0,generated:0,failed:0};
+  const live = {total:0,existing:0,embedded:0,diagram:0,generated:0,failed:0};
   const tiles = products.filter(p=>p.category==='데코타일');
   async function make(source) {
     const file = resolve(root,'public','.' + source);
@@ -61,7 +90,7 @@ export async function buildGrids(root, files, products) {
       if (err.code!=='ENOENT') throw err;
       return readFile(file.replace(/ +(?=\.[^.]+$)/,''));
     });
-    const bytes = await renderGrid(input);
+    const bytes = await renderGrid(input, sourceKind(source));
     const name = createHash('sha256').update(bytes).digest('hex').slice(0,24) + '_2x2.webp';
     await writeFile(join(output,name),bytes);
     return '/images/deco-grids/' + name;
@@ -74,6 +103,11 @@ export async function buildGrids(root, files, products) {
       if(product.live) live.total++;
       try {
         if (!source) throw Error('No local image');
+        const kind = sourceKind(source);
+        if (kind === 'diagram' || kind === 'embedded') {
+          if (product.live) live[kind]++;
+          continue;
+        }
         const layout = layouts.get(layoutKey(source));
         if (!layout && !cache.has(source)) cache.set(source, make(source));
         const url = layout || await cache.get(source);
