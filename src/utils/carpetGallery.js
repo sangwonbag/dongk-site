@@ -21,6 +21,7 @@ export function addCarpetViews(item, images, index, broken, route) {
 
 export function previewLabel(url) {
   if (url?.startsWith('/images/maru-grids/')) {
+    if (url.endsWith('_plank.webp')) return ' · 계단식 확장 예시';
     if (url.endsWith('_square_2x2.webp')) return ' · 정사각 시공 예시 (2×2)';
     if (url.endsWith('_repeat_2x2.webp')) return ' · 2×2 무늬 예시';
     return ' · 일반시공 예시 (엇갈림)';
