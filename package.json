@@ -8,7 +8,7 @@
     "prebuild": "node scripts/assembleMaru.mjs && node scripts/generateImageManifest.cjs && node scripts/generate-image-manifest.mjs",
     "dev": "vite",
     "build": "vite build",
-    "postbuild": "node scripts/prepareSeoCatalog.mjs && node scripts/prerender.mjs && node scripts/generateSitemap.mjs && node scripts/verifySeoArtifacts.mjs",
+    "postbuild": "node scripts/prepareSeoCatalog.mjs && node scripts/prerender.mjs && node scripts/generateSitemap.mjs && node scripts/verifySeoArtifacts.mjs && node scripts/packageCaseSeo.mjs",
     "test:seo": "node --test tests/seoCatalog.test.mjs tests/seoHtml.test.mjs tests/maruCatalogSeo.test.mjs tests/guideQuantityLocalSeo.test.mjs tests/knowledgePages.test.mjs",
     "generate:image-manifest": "node scripts/generate-image-manifest.mjs",
     "lint": "eslint .",

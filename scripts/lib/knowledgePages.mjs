@@ -40,6 +40,17 @@ export function resolveCaseProduct(c, products) {
   const matched=products.filter(p=>[p.id,...(p._seoAliases||[])].some(k=>keys.has(String(k))));
   return matched.length===1?matched[0]:null;
 }
+const shortNames={서울특별시:'서울',세종특별자치시:'세종',경기도:'경기',충청남도:'충남',충청북도:'충북',전라남도:'전남',전라북도:'전북',전북특별자치도:'전북',경상남도:'경남',경상북도:'경북',강원특별자치도:'강원',제주특별자치도:'제주'};
+const shorten=w=>shortNames[w]||w.replace(/광역시$/,'');
+const placeKey=w=>shorten(w).replace(/^([가-힣]{2,})(시|군|구)$/,'$1').replace(/\d+동$/,'동');
+function regionTitle(place,title) {
+  if(!place)return title;
+  const keys=new Set(place.split(' ').map(placeKey));
+  const words=title.trim().split(/\s+/);
+  while(words.length && keys.has(placeKey(words[0])))words.shift();
+  return [place,...words].join(' ');
+}
+
 export function buildKnowledge(products,cases) {
   const brands=new Map();
   for(const p of products) {const k=norm(p.brand);if(!k)continue;if(!brands.has(k))brands.set(k,{name:p.brand,items:[]});brands.get(k).items.push(p);}
@@ -71,24 +82,29 @@ export function buildKnowledge(products,cases) {
         a(ROOT+'/brands','전체 브랜드')+'<p>'+a('/materials?brand='+encodeURIComponent(g.name),'자재찾기에서 '+g.name+' 검색')+' · '+a('/samplebooks','샘플북')+'</p>'+intro+'<h2>제품 상세 목록</h2>'+productList(items.slice(i*LIMIT,(i+1)*LIMIT))+pagination));
     }
   }
+  return {...buildCasePages(products,cases,pages),groupRoute,brands:sorted.length};
+}
+
+export function buildCasePages(products,cases,pages=[]) {
+  const byKey=new Map();
+  for(const p of products)for(const key of [p.id,...(p._seoAliases||[])]) {
+    const k=String(key);
+    if(!byKey.has(k))byKey.set(k,new Set());
+    byKey.get(k).add(p);
+  }
   const linkedCases=new Map();
   const visibleCases=[];
   const spaceOf=c=>c.title.match(/병원|약국|아파트|빌라|오피스텔|주택|공장|사무실|헬스장|식당|상가|학원|강당|학교|교회|주거공간|가정집|빌딩/)?.[0]||c.category;
-  const locality=c=>(c.location||'').split(/\s+/).filter(w=>/^[가-힣]{2,10}(시|도|군|구|동|읍|면|리)$/.test(w)||/^(서울|부산|대구|인천|광주|울산|대전|세종|경기|충남|충북|경남|경북|전남|전북|강원|제주|당진|서산|부천|광명|수원|시흥|성남|안양|일산|화성|파주|남양주|용인|수지|강남|마포|서대문|잠실|위례|용산|노원|동대문)$/.test(w)).join(' ');
+  const locality=c=>[...new Map((c.location||'').split(/\s+/).map(shorten).filter(w=>/^(?:[가-힣]{1,10}(?:시|도|군|구|동|읍|면|리)|[가-힣]+\d+(?:동|가))$/.test(w)||/^(서울|부산|대구|인천|광주|울산|대전|세종|경기|충남|충북|경남|경북|전남|전북|강원|제주|당진|서산|부천|광명|수원|시흥|성남|안양|일산|화성|파주|남양주|용인|수지|강남|마포|서대문|잠실|위례|용산|노원|동대문)$/.test(w)).map(w=>[placeKey(w),w])).values()].join(' ');
   const cards=items=>'<ul class="products">'+items.map(c=>'<li>'+a(c.route,c.title)+(c.summary?'<small>'+esc(c.summary)+'</small>':'')+(c.product?'<small>'+a(productPath(c.product.id),label(c.product))+'</small>':'')+'</li>').join('')+'</ul>';
   for(const c of cases) {
     const photo=safeImage(c.main_image_url);
     if(!c.id||!c.title||!photo)continue;
-    const product=resolveCaseProduct(c,products);
+    const candidates=new Set([...(byKey.get(c.product_id)||[]),...(byKey.get(c.product_slug)||[])]);
+    const product=resolveCaseProduct(c,[...candidates]);
     const route=caseRoute(c.id);
     const place=locality(c), space=spaceOf(c), code=String(c.product_code||'').trim();
-    let title=c.title;
-    if(place && !title.includes(place)){
-      const parts=place.split(' ');
-      const words=title.split(' ');
-      while(words.length && parts.includes(words[0])) words.shift();
-      title=[place,...words].join(' ');
-    }
+    let title=regionTitle(place,c.title);
     const digits=code.match(/\d{3,}/)?.[0];
     if(digits&&!title.includes(code)) title=title.replace(new RegExp('(?<![A-Za-z0-9])'+digits+'(?![A-Za-z0-9])'),()=>code);
     if(space&&!title.includes(space))title+=' · '+space;
@@ -101,13 +117,13 @@ export function buildKnowledge(products,cases) {
       +'<p>'+a('/cases?id='+encodeURIComponent(c.id),'원본 시공사례에서 전체 사진 보기')+' · '+a('/estimate','시공 견적문의')+'</p>';
     const description=title+' 현장 사진과 사용 자재를 확인하세요. '+(c.material_summary||'')+' 인테리어 업체는 현장 면적과 제품번호로 자재 공급 및 시공 견적을 문의하실 수 있습니다.';
     const related=cases.filter(x=>x.id&&x.title&&x.id!==c.id&&safeImage(x.main_image_url)&&((place&&place===locality(x))||(space&&space===spaceOf(x))||(code&&code===x.product_code))).slice(0,5);
-    const links=related.length?'<h2>같은 지역·공간 또는 제품의 다른 현장</h2>'+cards(related.map(x=>({route:caseRoute(x.id),title:x.title}))):'';
+    const links=related.length?'<h2>같은 지역·공간 또는 제품의 다른 현장</h2>'+cards(related.map(x=>({route:caseRoute(x.id),title:regionTitle(locality(x),x.title)}))):'';
     pages.push(page(route,title,description,detail+links+'<p>'+a(ROOT+'/cases','지역·제품번호·공간으로 시공사례 찾기')+'</p>','',{image:photo,...(place?{spatialCoverage:{'@type':'Place',name:place}}:{}),keywords:[space,code].filter(Boolean)}));
   }
-  const search='<label>지역·제품번호·시공 공간 검색 <input type="search" id="findCase" placeholder="부산 병원, DS616, 당진 공장" style="font:inherit;padding:10px;max-width:100%"></label><p id="found" role="status">전체 '+visibleCases.length+'건</p>';
+  const search='<label>지역·제품번호·시공 공간 검색 <input type="search" id="findCase" placeholder="서울 사무실, 성내동, 하남" style="font:inherit;padding:10px;max-width:100%"></label><p id="found" role="status">전체 '+visibleCases.length+'건</p>';
   const filter='<script>const input=document.querySelector("#findCase"),rows=[...document.querySelectorAll("main .products li")],clean=s=>s.toLowerCase().replace(/[^가-힣a-z0-9]/g,"");input.oninput=()=>{const terms=input.value.toLowerCase().split(/\\s+/).map(clean);let n=0;for(const row of rows){const t=clean(row.textContent);row.hidden=!terms.every(w=>t.includes(w));row.style.display=row.hidden?"none":"";if(!row.hidden)n++}document.querySelector("#found").textContent=n?n+"건":"검색 결과가 없습니다. 지역명이나 품번만 입력해 보세요."}</script>';
   pages.push(page(ROOT+'/cases','지역별 바닥재 시공사례와 제품번호','병원·공장·사무실·상가·주택 등 공간별 시공 사진과 사용 자재를 찾아보세요.',search+cards(visibleCases)+'<p>'+a('/cases','시공사례 전체 보기')+'</p>',filter));
-  return {pages,groupRoute,linkedCases,brands:sorted.length,visibleCases:visibleCases.length,matchedCases:visibleCases.filter(c=>c.product).length};
+  return {pages,linkedCases,visibleCases:visibleCases.length,matchedCases:visibleCases.filter(c=>c.product).length};
 }
 export function addKnowledgeUtilities(pages) {
   const buttons='<ul class="products">'+[['데코타일 박스 수량','decotile'],['장판 롤 재단 길이','vinyl'],['벽지 폭수·롤수','wallpaper'],['화물 중량·운임 확인','freight']].map(([l,s])=>'<li>'+a(ROOT+'/calculators/'+s,l)+'</li>').join('')+'</ul>';

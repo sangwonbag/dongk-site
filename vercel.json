@@ -3,6 +3,18 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/case-seo?view=xml"
+    },
+    {
+      "source": "/knowledge/cases",
+      "destination": "/api/case-seo?view=index"
+    },
+    {
+      "source": "/knowledge/cases/:slug",
+      "destination": "/api/case-seo?view=:slug"
+    },
+    {
       "source": "/materials/:id",
       "destination": "/"
     },
@@ -69,7 +81,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, s-maxage=86400"
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
@@ -91,6 +103,10 @@
     "api/business-certificate.js": {
       "maxDuration": 60,
       "includeFiles": "node_modules/{tesseract.js,tesseract.js-core,@tesseract.js-data,pdfjs-dist,@napi-rs}/**"
+    },
+    "api/case-seo.js": {
+      "includeFiles": "case-runtime.json",
+      "maxDuration": 35
     }
   },
   "redirects": [
