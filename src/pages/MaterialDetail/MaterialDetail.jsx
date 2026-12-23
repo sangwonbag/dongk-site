@@ -1,3 +1,5 @@
+import { isCaseForMaterial, splitCaseMaterials } from "../../utils/constructionCaseMatcher";
+import { getCasePhotos, getMaterialCasePhotos } from "../../utils/constructionPreview.js";
 import maruGrids from "../../generated/maruGrids.json";
 import { addCarpetViews, previewLabel } from "../../utils/carpetGallery.js";
 import carpetGrids from "../../generated/carpetGrids.json";
@@ -1054,15 +1056,33 @@ export default function MaterialDetail() {
     return [firstValid || "/images/no-image.svg"];
   }, [item, rawImages, brokenImages, detailImagesList]);
 
+  const [galleryCases, setGalleryCases] = useState([]);
+  const sitePhotos = useMemo(() => {
+    const collectPhotos = (cases, material) => cases.flatMap(entry => {
+    if (!isCaseForMaterial(entry, material)) return [];
+    const photos = getMaterialCasePhotos(entry, material.code || material.product_code);
+    const summary = String(entry.material_summary || "");
+    if (/[+&／]|\s\/\s|\n/.test(summary) || splitCaseMaterials(summary).length > 1) {
+      return photos.filter(url => /\/images\/case-media\//i.test(url) ||
+        photos.length < getCasePhotos(entry).length);
+    }
+    return photos;
+  });
+    return new Set(collectPhotos(galleryCases, item));
+  }, [galleryCases, item]);
+
   const productImages = useMemo(
     () => {
       const unique = uniqueGallery(galleryCandidates, galleryIdentities);
       const images = addDecoGrid(item, unique, decoGrids, brokenImages, id);
       const previews = item?.category === "마루" ? maruGrids : carpetGrids;
       const views = addCarpetViews(item, images, previews, brokenImages, id);
-      return scenesLast(views, detailImagesList, item?.installationImages, galleryIdentities);
+      const base = scenesLast(views, detailImagesList, item?.installationImages, galleryIdentities);
+      const extra = [...sitePhotos].filter(url => !brokenImages.has(url) && !brokenImages.has(url.split("?")[0]));
+      if (!extra.length) return base;
+      return uniqueGallery([...base.filter(url => url && url !== "/images/no-image.svg" && !url.includes("deco_tile.png")), ...extra], galleryIdentities);
     },
-    [galleryCandidates, detailImagesList, item, brokenImages, id]
+    [galleryCandidates, detailImagesList, item, brokenImages, id, sitePhotos]
   );
 
   // Filter detailImagesList to only show supplementary detail images that aren't already displayed in the top gallery
@@ -1927,7 +1947,7 @@ export default function MaterialDetail() {
                 )}
               </div>
               <div className="showroom-img-caption" style={{ textAlign: 'center', marginTop: '10px', fontSize: '14px', color: '#475569', fontWeight: '600' }}>
-                {displayName} ({item.code}){previewLabel(productImages[selectedImageIndex])}
+                {displayName} ({item.code}){sitePhotos.has(productImages[selectedImageIndex]) ? " · 실제 시공사진" : previewLabel(productImages[selectedImageIndex])}
               </div>
 
               {productImages.length > 1 && (
@@ -3155,7 +3175,7 @@ export default function MaterialDetail() {
               )}
 
               {/* Show actual published installations for this exact material first. */}
-              <ConstructionCaseExamples material={item} fallback={
+              <ConstructionCaseExamples onCasesLoaded={setGalleryCases} material={item} fallback={
                 <>
                   {!isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
                                   <section className="detail-doc-section">
