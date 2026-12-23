@@ -4,19 +4,26 @@ function showHomeGuide() {
   const ua = navigator.userAgent;
   const apple = /iPhone|iPad|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (location.pathname !== "/" || (!apple && !/Android/i.test(ua)) ||
-      navigator.standalone || window.matchMedia("(display-mode: standalone)").matches ||
-      !window.HTMLDialogElement?.prototype.showModal) return;
-  try {
-    if (localStorage.getItem(key) || sessionStorage.getItem(key)) return;
-  } catch { /* Storage can be unavailable in private browsing. */ }
+  const manual = /[?&]homeGuide=1(?:&|$)/.test(location.search);
+  const landing = /^\/(?:index\.html|materials|cases|company|customer-center|samplebooks|guide)?(?:\/|$)/i.test(location.pathname);
+  if (!manual) {
+    if (!landing || navigator.standalone || window.matchMedia?.("(display-mode: standalone)")?.matches) return;
+    try {
+      if (localStorage.getItem(key)) return;
+    } catch { /* Private browsing may block storage. */ }
+  }
 
+  const desktop = !apple && !/Android/i.test(ua);
   const samsung = /SamsungBrowser/i.test(ua);
   const embedded = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|; wv\)/i.test(ua);
   const external = embedded || (apple ? !/Safari/i.test(ua) || /CriOS|FxiOS|EdgiOS/i.test(ua)
     : !samsung && (!/Chrome/i.test(ua) || /EdgA|OPR/i.test(ua)));
   const browser = apple ? "Safari" : samsung && !embedded ? "삼성 인터넷" : "Chrome";
-  const steps = apple ? [
+  const steps = desktop ? [
+    "<b>아이폰 · Safari</b><br>공유 → 홈 화면에 추가 → 추가",
+    "<b>갤럭시 · 삼성 인터넷</b><br>메뉴(☰) → 현재 페이지 추가 → 홈 화면 → 추가",
+    "<b>안드로이드 · Chrome</b><br>더보기(⋮) → 홈 화면에 추가 → 설치 또는 바로가기 만들기"
+  ] : apple ? [
     "도구 막대에서 <b>공유</b>를 누르세요. 안 보이면 <b>더보기(…)</b>를 먼저 누르세요.",
     "목록을 내려 <b>홈 화면에 추가</b>를 선택하세요.",
     "오른쪽 위 <b>추가</b>를 누르세요."
@@ -53,8 +60,8 @@ function showHomeGuide() {
     </div>
     <h2 id="dk-guide-title">홈 화면에 동경바닥재를 추가하세요</h2>
     <p>다음부터는 아이콘 한 번으로 자재를 찾고 견적을 문의할 수 있어요.</p>
-    ${external ? "<p>먼저 <b>" + browser + "</b>에서 <b>dkfloor.co.kr</b>을 열어 주세요.</p>" : ""}
-    <section><strong>${browser}에서 추가하는 방법</strong>
+    ${desktop ? "<p>휴대폰에서 <b>dkfloor.co.kr</b>을 열고 아래 순서대로 눌러 주세요.</p>" : external ? "<p>먼저 <b>" + browser + "</b>에서 <b>dkfloor.co.kr</b>을 열어 주세요.</p>" : ""}
+    <section><strong>${desktop ? "휴대폰별 추가 방법" : browser + "에서 추가하는 방법"}</strong>
       <ol>${steps.map((step,i) => "<li><span>" + (i+1) + "</span><span>" + step + "</span></li>").join("")}</ol>
     </section>
     <form method="dialog">
@@ -64,12 +71,21 @@ function showHomeGuide() {
   dialog.addEventListener("close", () => {
     try {
       if (dialog.returnValue === "hide") localStorage.setItem(key, "1");
-      sessionStorage.setItem(key, "1");
     } catch { /* Closing should always work. */ }
     dialog.remove();
   }, { once: true });
   document.body.append(dialog);
-  dialog.showModal();
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+    Object.assign(dialog.style, { display: "block", zIndex: "2147483647", height: "fit-content" });
+    dialog.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      dialog.returnValue = event.submitter?.value || document.activeElement?.value;
+      dialog.dispatchEvent(new Event("close"));
+    });
+  }
 }
 
 showHomeGuide();
