@@ -158,6 +158,9 @@ export default function Checkout() {
   }, []);
 
   // 자재/부자재 분류 및 계산 로직 분리
+  const [invoiceRequested, setInvoiceRequested] = useState(false);
+  const bankTransfer = paymentMethod === "계좌이체" || paymentMethod === "bank_transfer";
+  const showInvoice = bankTransfer && invoiceRequested;
   const materialItems = useMemo(() => {
     return checkoutItems.filter(isMaterialItem);
   }, [checkoutItems]);
@@ -478,6 +481,8 @@ export default function Checkout() {
     return materialTotalAmount + accessoryTotalAmount;
   };
 
+  const invoiceVat = Math.round(calculateTotal() / 10);
+  const invoiceGross = calculateTotal() + invoiceVat;
   const totalTypesCount = checkoutItems.length;
 
   // Keep verification bound to the active account, not a previous login.
@@ -627,7 +632,8 @@ export default function Checkout() {
       }
 
       const siteInfo = `[현장정보] 엘리베이터: ${hasElevator === "yes" ? "있음" : hasElevator === "no" ? "없음" : "미입력"} / 양중(계단운반): ${needCarry === "yes" ? "필요(운임협의)" : needCarry === "no" ? "불필요(1층하차)" : "미입력"}`;
-      const finalMemo = `${siteInfo}\n[요청사항] ${customer.memo || "없음"}${customAccText}`;
+      const invoiceNote = bankTransfer ? (showInvoice ? `[세금계산서 발행 요청] 예상 부가세 ${invoiceVat.toLocaleString()}원 / 포함 합계 ${invoiceGross.toLocaleString()}원\n` : "[세금계산서 미요청]\n") : "";
+      const finalMemo = `${invoiceNote}${siteInfo}\n[요청사항] ${customer.memo || "없음"}${customAccText}`;
 
       // Assemble customer payload
       const orderPayloadCustomer = {
@@ -1465,7 +1471,7 @@ export default function Checkout() {
                     name="payment_method"
                     value="동경바닥재 방문결제"
                     checked={paymentMethod === "동경바닥재 방문결제" || paymentMethod === "store_payment"}
-                    onChange={() => setPaymentMethod("동경바닥재 방문결제")}
+                    onChange={() => { setInvoiceRequested(false); setPaymentMethod("동경바닥재 방문결제"); }}
                   />
                   <div className="payment-option-desc">
                     <strong>동경바닥재 방문결제</strong>
@@ -1473,6 +1479,13 @@ export default function Checkout() {
                   </div>
                 </label>
               </div>
+              {bankTransfer && (
+                <label style={{display:"flex",alignItems:"center",gap:10,padding:"16px 0",cursor:"pointer"}}>
+                  <input type="checkbox" checked={invoiceRequested} onChange={e => setInvoiceRequested(e.target.checked)}
+                    style={{width:20,height:20,accentColor:"#176448"}} />
+                  세금계산서 발행 요청
+                </label>
+              )}
             </div>
           </div>
 
@@ -1523,11 +1536,17 @@ export default function Checkout() {
 
               <div className="summary-total-section">
                 <div className="total-row">
-                  <span>최종 주문금액</span>
+                  <span>{bankTransfer ? "공급가액" : "최종 주문금액"}</span>
                   <strong>{calculateTotal().toLocaleString()}원</strong>
                 </div>
+                <div aria-live="polite">
+                  {showInvoice && <>
+                    <div className="total-row"><span>부가세 (10%)</span><strong>{invoiceVat.toLocaleString()}원</strong></div>
+                    <div className="total-row"><span>예상 입금액</span><strong>{invoiceGross.toLocaleString()}원</strong></div>
+                  </>}
+                </div>
                 <p className="vat-notice">
-                  * 부가세는 별도로 안내됩니다.
+                  {bankTransfer ? (showInvoice ? "세금계산서 발행을 요청합니다. 예상 입금액은 부가세 포함 금액입니다." : "부가세 10% 별도 · 발행 요청 여부와 관계없이 과세 상품에 적용됩니다.") : "* 부가세는 별도로 안내됩니다."}
                   {shippingQuote.hasCod && <><br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</>}
                 </p>
               </div>
