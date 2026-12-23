@@ -23,9 +23,9 @@ const safeImage=v=>{
 function productList(products) {
   return '<ul class="products">'+products.map(p=>'<li>'+a(productPath(p.id),label(p))+(dim(p)?'<small>'+esc(dim(p))+'</small>':'')+'</li>').join('')+'</ul>';
 }
-function page(route,title,description,body,extra='') {
+function page(route,title,description,body,extra='',metadata={}) {
   const canonical=BASE+route;
-  const ld={'@context':'https://schema.org','@type':'WebPage',name:title,description,url:canonical,inLanguage:'ko-KR',publisher:{'@type':'Organization',name:'동경바닥재',url:BASE}};
+  const ld={'@context':'https://schema.org','@type':'WebPage',...metadata,name:title,description,url:canonical,inLanguage:'ko-KR',publisher:{'@type':'Organization',name:'동경바닥재',url:BASE}};
   return {route,html:`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | 동경바닥재</title><meta name="description" content="${esc(description)}"><meta name="robots" content="index, follow"><link rel="canonical" href="${canonical}"><link rel="stylesheet" href="/knowledge-assets/knowledge.css"><link rel="icon" href="/dk-favicon-transparent-32x32.png"><script type="application/ld+json">${serializeJsonLd(ld)}</script></head><body><header><a href="/" class="logo">동경바닥재</a><nav>${a(ROOT,'자재 정보센터')} · ${nav}</nav></header><main><h1>${esc(title)}</h1><p class="lead">${esc(description)}</p>${body}</main><footer>${a('/materials','자재찾기')} · ${a('/samplebooks','샘플북')} · ${a('/guide','구매 가이드')} · ${a('/estimate','무료 견적문의')}</footer>${extra}</body></html>`};
 }
 const counted=(arr,key)=>{
@@ -73,21 +73,40 @@ export function buildKnowledge(products,cases) {
   }
   const linkedCases=new Map();
   const visibleCases=[];
+  const spaceOf=c=>c.title.match(/병원|약국|아파트|빌라|오피스텔|주택|공장|사무실|헬스장|식당|상가|학원|강당|학교|교회|주거공간|가정집|빌딩/)?.[0]||c.category;
+  const locality=c=>(c.location||'').split(/\s+/).filter(w=>/^[가-힣]{2,10}(시|도|군|구|동|읍|면|리)$/.test(w)||/^(서울|부산|대구|인천|광주|울산|대전|세종|경기|충남|충북|경남|경북|전남|전북|강원|제주|당진|서산|부천|광명|수원|시흥|성남|안양|일산|화성|파주|남양주|용인|수지|강남|마포|서대문|잠실|위례|용산|노원|동대문)$/.test(w)).join(' ');
+  const cards=items=>'<ul class="products">'+items.map(c=>'<li>'+a(c.route,c.title)+(c.summary?'<small>'+esc(c.summary)+'</small>':'')+(c.product?'<small>'+a(productPath(c.product.id),label(c.product))+'</small>':'')+'</li>').join('')+'</ul>';
   for(const c of cases) {
     const photo=safeImage(c.main_image_url);
     if(!c.id||!c.title||!photo)continue;
     const product=resolveCaseProduct(c,products);
     const route=caseRoute(c.id);
-    if(product){if(!linkedCases.has(product.id))linkedCases.set(product.id,[]);linkedCases.get(product.id).push({route,title:c.title});}
-    visibleCases.push({route,title:c.title,category:c.category,product});
-    const detail='<figure><img src="'+esc(photo)+'" alt="'+esc(c.title)+' 실제 공개 시공 사진" loading="lazy"></figure>'
-      +(c.category?'<p>자재 분류: '+esc(c.category)+'</p>':'')
+    const place=locality(c), space=spaceOf(c), code=String(c.product_code||'').trim();
+    let title=c.title;
+    if(place && !title.includes(place)){
+      const parts=place.split(' ');
+      const words=title.split(' ');
+      while(words.length && parts.includes(words[0])) words.shift();
+      title=[place,...words].join(' ');
+    }
+    const digits=code.match(/\d{3,}/)?.[0];
+    if(digits&&!title.includes(code)) title=title.replace(new RegExp('(?<![A-Za-z0-9])'+digits+'(?![A-Za-z0-9])'),()=>code);
+    if(space&&!title.includes(space))title+=' · '+space;
+    if(product){if(!linkedCases.has(product.id))linkedCases.set(product.id,[]);linkedCases.get(product.id).push({route,title});}
+    visibleCases.push({route,title,space,product,summary:[c.material_summary,code&&!title.includes(code)&&!c.material_summary?.includes(code)?code:null].filter(Boolean).join(" · "),place,code});
+    const detail='<figure><img src="'+esc(photo)+'" alt="'+esc(title)+' 실제 공개 시공 사진" loading="lazy"></figure>'
+      +'<dl>'+[['시공 지역',place],['시공 공간',space],['연결 제품번호',code]].filter(([,v])=>v).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
       +(c.material_summary?'<h2>등록된 사용 자재</h2><p>'+esc(c.material_summary)+'</p>':'')
       +(product?'<p>'+a(productPath(product.id),label(product)+' 상세 규격 보기')+'</p>':'<p>제품 상세 연결이 확인되지 않았습니다. 등록된 사용 자재명을 기준으로 상담해 주세요.</p>')
       +'<p>'+a('/cases?id='+encodeURIComponent(c.id),'원본 시공사례에서 전체 사진 보기')+' · '+a('/estimate','시공 견적문의')+'</p>';
-    pages.push(page(route,c.title+' 시공사례','동경바닥재에 공개된 실제 시공사례'+(c.category?' · '+c.category:'')+'. 등록된 사용 자재 및 현장 사진을 확인하세요.',detail));
+    const description=title+' 현장 사진과 사용 자재를 확인하세요. '+(c.material_summary||'')+' 인테리어 업체는 현장 면적과 제품번호로 자재 공급 및 시공 견적을 문의하실 수 있습니다.';
+    const related=cases.filter(x=>x.id&&x.title&&x.id!==c.id&&safeImage(x.main_image_url)&&((place&&place===locality(x))||(space&&space===spaceOf(x))||(code&&code===x.product_code))).slice(0,5);
+    const links=related.length?'<h2>같은 지역·공간 또는 제품의 다른 현장</h2>'+cards(related.map(x=>({route:caseRoute(x.id),title:x.title}))):'';
+    pages.push(page(route,title,description,detail+links+'<p>'+a(ROOT+'/cases','지역·제품번호·공간으로 시공사례 찾기')+'</p>','',{image:photo,...(place?{spatialCoverage:{'@type':'Place',name:place}}:{}),keywords:[space,code].filter(Boolean)}));
   }
-  pages.push(page(ROOT+'/cases','실제 바닥재 시공사례와 사용 자재','공개 등록된 시공사례와 연결이 확인된 제품 상세를 제공합니다.','<ul class="products">'+visibleCases.map(c=>'<li>'+a(c.route,c.title)+(c.product?'<small>'+a(productPath(c.product.id),label(c.product))+'</small>':'')+'</li>').join('')+'</ul><p>'+a('/cases','시공사례 전체 보기')+'</p>'));
+  const search='<label>지역·제품번호·시공 공간 검색 <input type="search" id="findCase" placeholder="부산 병원, DS616, 당진 공장" style="font:inherit;padding:10px;max-width:100%"></label><p id="found" role="status">전체 '+visibleCases.length+'건</p>';
+  const filter='<script>const input=document.querySelector("#findCase"),rows=[...document.querySelectorAll("main .products li")],clean=s=>s.toLowerCase().replace(/[^가-힣a-z0-9]/g,"");input.oninput=()=>{const terms=input.value.toLowerCase().split(/\\s+/).map(clean);let n=0;for(const row of rows){const t=clean(row.textContent);row.hidden=!terms.every(w=>t.includes(w));row.style.display=row.hidden?"none":"";if(!row.hidden)n++}document.querySelector("#found").textContent=n?n+"건":"검색 결과가 없습니다. 지역명이나 품번만 입력해 보세요."}</script>';
+  pages.push(page(ROOT+'/cases','지역별 바닥재 시공사례와 제품번호','병원·공장·사무실·상가·주택 등 공간별 시공 사진과 사용 자재를 찾아보세요.',search+cards(visibleCases)+'<p>'+a('/cases','시공사례 전체 보기')+'</p>',filter));
   return {pages,groupRoute,linkedCases,brands:sorted.length,visibleCases:visibleCases.length,matchedCases:visibleCases.filter(c=>c.product).length};
 }
 export function addKnowledgeUtilities(pages) {
