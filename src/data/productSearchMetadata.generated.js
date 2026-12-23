@@ -167791,16 +167791,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1301",
     "product_code": "AS 1301",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -167817,11 +167820,13 @@ export const productSearchMetadata = [
       "동신 AS 1301"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -167832,16 +167837,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1525",
     "product_code": "AS 1525",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -167858,11 +167866,13 @@ export const productSearchMetadata = [
       "동신 AS 1525"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -167873,16 +167883,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1526",
     "product_code": "AS 1526",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -167899,11 +167912,13 @@ export const productSearchMetadata = [
       "동신 AS 1526"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -167914,16 +167929,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1528",
     "product_code": "AS 1528",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -167940,11 +167958,13 @@ export const productSearchMetadata = [
       "동신 AS 1528"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -167955,16 +167975,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1531",
     "product_code": "AS 1531",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -167981,11 +168004,13 @@ export const productSearchMetadata = [
       "동신 AS 1531"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -167996,16 +168021,19 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1533",
     "product_code": "AS 1533",
-    "series": "카펫",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
-    "pattern_type": "패브릭",
-    "texture": "카펫",
+    "pattern_type": "스톤/대리석",
+    "texture": "마블",
     "finish": "무광",
-    "style_tags": [],
+    "style_tags": [
+      "모던한",
+      "고급스러운"
+    ],
     "space_tags": [
       "사무실",
       "카페"
@@ -168022,11 +168050,13 @@ export const productSearchMetadata = [
       "동신 AS 1533"
     ],
     "search_keywords": [
-      "패브릭",
-      "카펫",
+      "스톤/대리석",
+      "마블",
       "무광",
       "사무실",
-      "카페"
+      "카페",
+      "모던한",
+      "고급스러운"
     ],
     "metadata_source": "catalog",
     "metadata_confidence": 0.95
@@ -168313,14 +168343,14 @@ export const productSearchMetadata = [
     "category": "데코타일",
     "product_name": "AS 1703",
     "product_code": "AS 1703",
-    "series": "그라니트",
+    "series": "마블",
     "line": "아트타일",
     "color_family": "unknown",
     "color_detail": "",
     "brightness": "중간",
     "tone": "뉴트럴",
     "pattern_type": "스톤/대리석",
-    "texture": "그라니트",
+    "texture": "마블",
     "finish": "무광",
     "style_tags": [
       "모던한",
@@ -168343,7 +168373,7 @@ export const productSearchMetadata = [
     ],
     "search_keywords": [
       "스톤/대리석",
-      "그라니트",
+      "마블",
       "무광",
       "사무실",
       "카페",

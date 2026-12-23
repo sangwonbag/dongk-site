@@ -10,6 +10,7 @@
  */
 
 import { getComputedBrand } from './brandUtils.js';
+import { getDongshinDetailedLineup } from './dongshinUtils.js';
 
 /**
  * Normalizes product code by removing spaces and converting to uppercase
@@ -215,9 +216,9 @@ const CATALOG_ROOM_SCENES = {
   },
   AS_1531_1533: {
     image: '/images/Thumbnail_Image/materials/데코타일/동신/아트타일/동신 아트 우드/AS1531_AS1533_시공예시.jpg',
-    title: '웜 카펫 텍스처 비즈니스 라운지',
+    title: '웜 마블 텍스처 비즈니스 공간',
     subtitle: '동신포리마 카탈로그 공식 복수 혼합 시공 사례',
-    productCodes: 'AS 1531 / AS 1533 (카펫)',
+    productCodes: 'AS 1531 / AS 1533 (마블)',
     catalogPage: 'p. 29'
   },
   AS_1922_1919: {
@@ -569,25 +570,17 @@ export function getDongshinDetailInfo(item) {
     areaPerBox = '3.31㎡';
     designPattern = '내추럴 우드 쪽마루 타일';
   } else if (is457) {
-    if (['AS4126', 'AS4127', 'AS4128', 'AS4130', 'AS4139', 'AS4147', 'AS4148', 'AS4149'].includes(normCode)) {
-      lineup = '콘크리트';
-      designPattern = '인더스트리얼 콘크리트 패턴';
-    } else if (['AS4004', 'AS4012', 'AS4114', 'AS4116', 'AS4120', 'AS4140', 'AS4141', 'AS4142'].includes(normCode)) {
-      lineup = '앱스트랙';
-      designPattern = '감각적인 기하학 앱스트랙 패턴';
-    } else if (['AS1001', 'AS1002', 'AS1536', 'AS1538', 'AS1539', 'AS1540', 'AS1541', 'AS1542'].includes(normCode)) {
-      lineup = '마블';
-      designPattern = '천연 대리석 텍스처 마블 패턴';
-    } else if (['AS1301', 'AS1525', 'AS1526', 'AS1528', 'AS1531', 'AS1533', 'AS1919', 'AS1922', 'AS1923', 'AS1924', 'AS1938', 'AS1941'].includes(normCode)) {
-      lineup = '카펫';
-      designPattern = '소프트 패브릭 질감 카펫 패턴';
-    } else if (['AS1703', 'AS1810', 'AS1814'].includes(normCode)) {
-      lineup = '그라니트';
-      designPattern = '천연 화강석 질감 그라니트 패턴';
-    } else {
-      lineup = '457 사각타일';
-      designPattern = '프리미엄 457.2각 사각 패턴';
-    }
+    // 카탈로그 2026 pp. 23~30: 상세페이지도 상품목록과 같은 품번별 분류를 사용한다.
+    const catalogLineup = getDongshinDetailedLineup({ code: normCode });
+    const designPatterns = {
+      '콘크리트': '인더스트리얼 콘크리트 패턴',
+      '앱스트랙': '감각적인 앱스트랙 패턴',
+      '마블': '천연 대리석 텍스처 마블 패턴',
+      '카펫': '소프트 패브릭 질감 카펫 패턴',
+      '그라니트': '천연 화강석 질감 그라니트 패턴'
+    };
+    lineup = Object.hasOwn(designPatterns, catalogLineup) ? catalogLineup : '457 사각타일';
+    designPattern = designPatterns[lineup] || '프리미엄 457.2각 사각 패턴';
     size = '457.2 × 457.2 × 3.0mm';
     pcsPerBox = '16매';
     areaPerBox = '3.34㎡';
