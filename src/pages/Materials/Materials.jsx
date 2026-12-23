@@ -26,6 +26,8 @@ import MobileFilterSheet from "../../components/material/MobileFilterSheet";
 import { X, Search } from "lucide-react";
 import SEO from "../../components/seo/SEO";
 import "./Materials.css";
+import { useSamplebookDraft, SamplebookDraftBar } from "../../components/samplebook/SharedSamplebookControls";
+import { productRef } from "../../utils/sharedSamplebook.mjs";
 import "./MaterialsPageSkeleton.css";
 
 import { HIDE_SUB_MATERIALS, getVisibleCategories } from "../../config/categoryConfig";
@@ -132,6 +134,7 @@ const normalizeUrlThickness = (raw) => {
 };
 
 export default function Materials() {
+  const draft = useSamplebookDraft();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Initial cache lookup for 0ms render on back-navigation or cached filter revisit
@@ -1070,6 +1073,7 @@ export default function Materials() {
           </nav>
         </aside>
         <main className="materials-content full">
+          <SamplebookDraftBar draft={draft} />
           
           {/* ✅ Section A. Sticky Area (자재찾기 제목 ~ 카테고리/브랜드/형태분류 - PC Sticky) */}
           <section className="materials-sticky-area">
@@ -1670,7 +1674,9 @@ export default function Materials() {
                 <>
                   <div className="materials-grid">
                     {visibleProducts.map((m, idx) => (
-                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 8} />
+                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 8}
+                        shareSelected={draft.refs.includes(productRef(m))}
+                        onShareToggle={productRef(m) ? () => draft.change(productRef(m)) : undefined} />
                     ))}
                   </div>
                   

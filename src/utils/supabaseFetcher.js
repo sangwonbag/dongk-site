@@ -22,7 +22,7 @@ if (Array.isArray(dongshinPolymer2026)) {
   }
 }
 
-async function getLocalMaterials() {
+export async function getLocalMaterials() {
   if (localMaterialsCache) return localMaterialsCache;
   try {
     const mod = await import('../data/materials.db.js');

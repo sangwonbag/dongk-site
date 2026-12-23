@@ -15,6 +15,7 @@ import { isProductRecommended, getDisplayBrandName } from '../../constants/brand
 import { isProductSoldOut } from '../../utils/soldOutUtils';
 import { getConstructionPreviewProductId, getConstructionPreviewSlug, resolveConstructionPreviewProductId, fetchConstructionPreview } from '../../utils/constructionPreview.js';
 import './MaterialCard.css';
+import { SamplebookToggle } from '../samplebook/SharedSamplebookControls';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
 
 
@@ -26,7 +27,7 @@ const isDirectPricingCategory = (product) => {
 
 // Cache only verified published examples matched by product ID. No generic/incorrect room imagery.
 const constructionPreviewCache = new Map();
-const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
+const MaterialCard = ({ material, priority = false, hidePrice = false, shareSelected, onShareToggle }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const currentQuery = (searchParams.get('q') || searchParams.get('search') || '').trim();
@@ -598,6 +599,7 @@ const MaterialCard = ({ material, priority = false, hidePrice = false }) => {
                     </div>
                 )}
 
+                <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
                 <div className="card-actions">
                     {isSoldOut ? (
                         <>

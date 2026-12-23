@@ -11,6 +11,8 @@ import { sortBrandsByPriority, compareSampleBookPriority, getDisplayBrandName } 
 import { EmptyState } from "../../components/ui";
 import SEO from "../../components/seo/SEO";
 import "./SampleBooks.css";
+import { useSamplebookDraft, SamplebookDraftBar } from "../../components/samplebook/SharedSamplebookControls";
+import { bookRef } from "../../utils/sharedSamplebook.mjs";
 
 function useQuery() {
   const { search } = useLocation();
@@ -40,6 +42,7 @@ function categoryRank(category) {
 
 export default function SampleBooks() {
   const query = useQuery();
+  const draft = useSamplebookDraft();
 
   const [activeTab, setActiveTab] = useState("all");
   const [page, setPage] = useState(1);
@@ -210,6 +213,7 @@ export default function SampleBooks() {
       />
       <div className="samplebooks-container">
         <main className="sb-content full">
+          <SamplebookDraftBar draft={draft} />
           <div className="samplebooks-filter-section">
             {/* ✅ 헤더 & 검색창 */}
             <div className="sb-header-search-bar">
@@ -287,6 +291,8 @@ export default function SampleBooks() {
                   key={book.id}
                   book={book}
                   onClick={handleBookClick}
+                  shareSelected={draft.refs.includes(bookRef(book))}
+                  onShareToggle={bookRef(book) ? () => draft.change(bookRef(book)) : undefined}
                 />
               ))}
             </div>
