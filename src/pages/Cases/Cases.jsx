@@ -221,7 +221,7 @@ export default function Cases() {
 
         <div style={{maxWidth:620,margin:'24px auto 12px',padding:'0 16px'}}>
           <input type="search" aria-label="전체 시공사례 지역, 제품번호, 공간 검색"
-            placeholder="지역·제품번호·공간 검색 (예: 부산 병원, DS616)"
+            placeholder="지역·제품번호·공간 검색 (서울, 성내동, 하남)"
             value={caseQuery} onChange={event=>{setCaseQuery(event.target.value);setPage(1);}}
             style={{width:'100%',boxSizing:'border-box',padding:'14px 16px',border:'1px solid #adb8bf',borderRadius:12,fontSize:16}} />
           {caseQuery.trim() && <p role="status">전체 카테고리 검색 결과 {filteredCases.length}건</p>}
