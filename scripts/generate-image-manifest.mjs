@@ -142,7 +142,7 @@ const { buildGrids, catalogTiles } = await import('./decoGrids.mjs');
 const products = await catalogTiles();
 const { buildCarpetGrids } = await import('./carpetGrids.mjs');
 const grids = await buildGrids(process.cwd(), galleryFiles, products);
-const carpetGrids = await buildCarpetGrids(process.cwd(), galleryFiles, products);
+const carpetGrids = await buildCarpetGrids(process.cwd(), galleryFiles, products, {rubberScenes:true});
 fs.writeFileSync(path.join(OUTPUT_DIR, 'carpetGrids.json'), JSON.stringify(carpetGrids));
 fs.writeFileSync(path.join(OUTPUT_DIR, 'decoGrids.json'), JSON.stringify(grids));
 const { buildMaruGrids, maruFallback, previewFallback } = await import('./maruGrids.mjs');

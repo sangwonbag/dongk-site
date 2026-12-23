@@ -1,7 +1,8 @@
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, basename, extname } from 'node:path';
+import { buildRubberScenes } from './rubberScenes.mjs';
 import { localPath } from './decoGrids.mjs';
 import { isSingleSwatch } from './galleryAudit.mjs';
 
@@ -36,7 +37,7 @@ export async function renderCarpet(input, roll, includeCross = true) {
   return {grid, cross:await compose(await sharp(tile).rotate(90).png().toBuffer())};
 }
 
-export async function buildCarpetGrids(root,files,products) {
+export async function buildCarpetGrids(root,files,products,{rubberScenes=false}={}) {
   const originals = new Map();
   for (const {local} of files) {
     if ((local.includes('/카페트타일/') || local.includes('/러버타일/')) && isSingleSwatch(local)) {
@@ -57,6 +58,10 @@ export async function buildCarpetGrids(root,files,products) {
       const name=hash+'_'+suffix+'.webp';
       await writeFile(join(images,dir,name),bytes);
       entry[type]='/images/'+dir+'/'+name;
+    }
+    if (rubberScenes && dir === 'rubber-grids') {
+      const code=basename(path,extname(path));
+      entry.scenes=await buildRubberScenes(root,join(root,'public',path),code);
     }
     return entry;
   }

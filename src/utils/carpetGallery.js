@@ -16,10 +16,18 @@ export function addCarpetViews(item, images, index, broken, route) {
     const pos = result.findIndex(src=>classifyProductImage(src)==='2x2');
     result.splice(pos<0 ? 1 : pos+1,0,entry.cross);
   }
+  if (item.category === '러버타일' && Array.isArray(entry.scenes)) {
+    for (const scene of entry.scenes) if (valid(scene)) result.push(scene);
+  }
   return result;
 }
 
 export function previewLabel(url) {
+  if (url?.startsWith('/images/rubber-scenes/')) {
+    return url.endsWith('_stairs_scene.webp')
+      ? ' · 계단 색상 연출 예시 (실제 시공 사진 아님)'
+      : ' · 계단참 색상 연출 예시 (실제 시공 사진 아님)';
+  }
   if (url?.startsWith('/images/maru-grids/')) {
     if (url.endsWith('_plank.webp')) return ' · 계단식 확장 예시';
     if (url.endsWith('_square_2x2.webp')) return ' · 정사각 시공 예시 (2×2)';

@@ -59,3 +59,17 @@ test('rubber rendering emits only the regular grid', async()=>{
   const input=await sharp({create:{width:50,height:50,channels:3,background:'blue'}}).png().toBuffer();
   assert.deepEqual(Object.keys(await renderCarpet(input,false,false)),['grid']);
 });
+
+
+test('rubber detail gallery appends two labeled color simulations and no cross',()=>{
+  const src='/images/Thumbnail_Image/materials/러버타일/현대/CT10.jpg';
+  const grid='/images/rubber-grids/ct_2x2.webp';
+  const scenes=['/images/rubber-scenes/CT10_landing_scene.webp','/images/rubber-scenes/CT10_stairs_scene.webp'];
+  const item={category:'러버타일',brand:'아이바닥',id:'러버타일-아이바닥-ct10'};
+  const index={['slug:'+item.id]: {grid,scenes}};
+  // Computed key must map the exact product identity.
+  const result=addCarpetViews(item,[src,'/old_90cross.webp'],index,new Set());
+  assert.deepEqual(scenesLast(result),[src,grid,...scenes]);
+  assert.deepEqual(addCarpetViews(item,[src],index,new Set([scenes[0]])),[src,grid,scenes[1]]);
+  assert.ok(scenes.every(src=>previewLabel(src).includes('실제 시공 사진 아님')));
+});
