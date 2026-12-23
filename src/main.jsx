@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ui/ErrorBoundary";
 import { EstimateCartProvider } from "./contexts/EstimateCartContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./styles/index.css";
+import "./homeScreenGuide.js";
 
 // Automatically unregister legacy Service Workers & purge stale Cache Storage for existing visitors
 if (typeof window !== 'undefined') {
