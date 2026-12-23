@@ -575,6 +575,90 @@ const LX_JANGPAN_COLLECTION = [
   }
 ];
 
+const JANGPAN_HISTORY_KEY = 'dk-home-jangpan-v1';
+const JANGPAN_VARIANTS = {
+  newcheongmaek: [
+    ["CM21882", "b2a48f218c9a268ee34ad6db324fbf4a.jpg"],
+    ["CM22771", "6e7613f93d2ca1f541deb2eb9ad74266.jpg"],
+    ["CM23691", "d0f433a52e4d3225532af5faea064655.jpg"],
+    ["CM23692", "ffc404452b274e2ae6fe3009de50d137.jpg"],
+    ["CM24081", "6ac0a944060cd8ad2255919be737572e.jpg"],
+    ["CM24083", "9e3796b8954de34dae7433febcc75a85.jpg"],
+    ["CM24131", "959dded24b2b4cfd0895ad8362af2610.jpg"],
+    ["CM24133", "b15c206d54f0dcdfef68cee1236629aa.jpg"],
+    ["CM24711", "9a57462ce4a266b93bd757934117b379.jpg"],
+    ["CM24713", "17b2f3c6dad1ca6244f9884148417569.jpg"],
+    ["CM24722", "5e469e2bbdb882374c3cc509b6305949.jpg"],
+    ["CM24731", "207cca39168853f21e1b3e5e9e750d8f.jpg"],
+    ["CM24741", "d5f6ed71d27a5cd52b3a2279be538d6f.jpg"],
+  ],
+  jiazayeonae: [
+    ["ZJ32981-11", "a0a8e590e4b4ac146d13a6073cebac36.jpg"],
+    ["ZJ33561-11", "f4cdf100f269fd3335611aebcacc29b0.jpg"],
+    ["ZJ33562-11", "697b1709f629500e8d8bdb8730c35576.jpg"],
+    ["ZJ33763-11", "108b4bd84b9c375c610f7127ef7c2a32.jpg"],
+    ["ZJ33871-1", "f60435fa50d9f749aca4a3d5012c43fe.jpg"],
+    ["ZJ33872-11", "9eabc0f60eb4f1a9f347b1106c39769c.jpg"],
+    ["ZJ34331-11", "bf0efdaba32216914a199b885e20d6f6.jpg"],
+    ["ZJ34371-11", "b380b198cf62f527fecf7a87c10f2ee8.jpg"],
+    ["ZJ34841-11", "69dcb61f6bacd203770c5e1c30135cb8.jpg"],
+    ["ZJ34842-11", "df0d49a673cbc63f9ca46450da73c3b7.jpg"],
+    ["ZJ34851-11", "0b312f5df9cb27920f92d17f531d66a7.jpg"],
+    ["ZJ43601-22", "e7e926483f0933094e7520cceec28946.jpg"],
+    ["ZJ43841-22", "dfbc2699c6a313b121e1ead26fa3d150.jpg"],
+    ["ZJ43893-22", "60558592a1962338e3ba7d34c1713aed.jpg"],
+    ["ZJ44093-22", "5a584d40b45846a3d5a3a15eca8c8dc5.jpg"],
+    ["ZJ44241-22", "e8399ccf7d68544c1e9c9ded7af22ed8.jpg"],
+    ["ZJ44351-22", "bef2df3329cadd87fb46d90bd15e5f4e.jpg"],
+    ["ZJ44821-22", "2d767f875d390b521ece714e3e477b41.jpg"],
+    ["ZJ44822-22", "13f96457d0528408ee54ec695b01a7f0.jpg"],
+    ["ZJ44831-22", "4fa72e42eeec15cb5bd8708df5ece6a0.jpg"],
+    ["ZJ44861-22", "3ba47c78c9bfb08909b41cae2969a6ef.jpg"],
+    ["ZJ44871-22", "863d695385328cb0fadc6dc93d002a13.jpg"],
+  ],
+  xcomfort: [
+    ["XCF3441", "72b5851371695dc8d536dfc907275c13.jpg"],
+    ["XCF3442", "6dc4a23d13554bc77ea304f08c91a34b.jpg"],
+    ["XCF3451", "1de36ac9b37011096c7c6412023a7362.jpg"],
+    ["XCF3612", "500c4bc5ee5d5d60776deb0bc950e9ac.jpg"],
+    ["XCF3621", "a388703a78459cce3477dbd1ef730038.jpg"],
+    ["XCF3622", "b4568ebbc58260d4279672973eaeacf9.jpg"],
+    ["XCF4023", "e8cd8a5841ccf056544c02b552f06d7a.jpg"],
+    ["XCF4043", "0013727e2910ed7fcd0cf08687f01c12.jpg"],
+    ["XCF4481", "0b081a7596fa062c851dd11acba120f4.jpg"],
+    ["XCF4482", "429096173e3b4266a247dc335256a13c.jpg"],
+    ["XCF4531", "e6aaa929bb95bf0169b60fa341d39be5.jpg"],
+    ["XCF4541", "d1f326887410a15ffcb994c1e877cca2.jpg"],
+    ["XCFS011", "02c1b4d45bea16c3c76072d76790a130.jpg"],
+    ["XCFS012", "be069919fc813c7f565c9ebe4d4a2f53.jpg"],
+    ["XCFW011", "4b8369753251d21a7c47d2b9e3ca5618.jpg"],
+  ],
+};
+
+function pickJangpanProducts() {
+  let previous = [];
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(JANGPAN_HISTORY_KEY));
+    if (Array.isArray(saved)) previous = saved;
+  } catch { /* Storage is optional. */ }
+
+  const cards = LX_JANGPAN_COLLECTION.map((line) => {
+    const variants = JANGPAN_VARIANTS[line.id];
+    const fresh = variants.filter(([code]) => !previous.includes(code));
+    const pool = fresh.length ? fresh : variants;
+    const [code, filename] = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      ...line, id: code, code,
+      image: line.image.replace(/[^/]+$/, filename),
+      detailUrl: '/materials/' + encodeURIComponent('장판-lx하우시스-' + line.lineup.split(' ')[1] + '-' + code.toLowerCase()),
+    };
+  });
+  try {
+    window.sessionStorage.setItem(JANGPAN_HISTORY_KEY, JSON.stringify(cards.map(({ code }) => code)));
+  } catch { /* Storage is optional. */ }
+  return cards;
+}
+
 const PREVIEW_CASE_COUNT = 3;
 
 function getCaseSpaceIcon(item) {
@@ -648,10 +732,12 @@ export default function Home() {
 
   // Use deterministic initial markup for prerendering; randomize once per home visit.
   const [trendyProducts, setTrendyProducts] = useState(() => KCC_COLLECTION.slice(0, TRENDY_DISPLAY_COUNT));
+  const [jangpanProducts, setJangpanProducts] = useState(LX_JANGPAN_COLLECTION);
   const trendyInitializedRef = useRef(false);
   useEffect(() => {
     if (trendyInitializedRef.current) return;
     trendyInitializedRef.current = true;
+    setJangpanProducts(pickJangpanProducts());
     let previousIds = [];
     try {
       const saved = JSON.parse(window.sessionStorage.getItem(TRENDY_HISTORY_KEY) || '[]');
@@ -853,7 +939,7 @@ export default function Home() {
 
             {/* Flagship Cards Grid */}
             <div className="collection-cards-grid">
-              {(recommendedCategory === "decotile" ? trendyProducts : LX_JANGPAN_COLLECTION).map((item, idx) => (
+              {(recommendedCategory === "decotile" ? trendyProducts : jangpanProducts).map((item, idx) => (
                 <article
                   key={item.id}
                   className="collection-card"
