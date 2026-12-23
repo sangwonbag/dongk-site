@@ -16,6 +16,7 @@ import EstimateRequest from "../pages/Estimate/EstimateRequest";
 import Login from "../pages/Login/Login";
 
 const SampleBooks = React.lazy(() => import("../pages/Samplebooks/SampleBooks"));
+const SharedSamplebook = React.lazy(() => import("../pages/Samplebooks/SharedSamplebook"));
 const Cases = React.lazy(() => import("../pages/Cases/Cases"));
 const GuideMain = React.lazy(() => import("../pages/Guide/GuideMain"));
 const GuideDetail = React.lazy(() => import("../pages/Guide/GuideDetail"));
@@ -122,6 +123,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/samplebooks" element={<SampleBooks />} />
+            <Route path="/shared-samplebook" element={<SharedSamplebook key={location.search} />} />
             <Route path="/materials" element={<Materials />} />
             <Route path="/materials/:id" element={<MaterialDetail />} />
             <Route path="/cart" element={<Cart />} />

@@ -3,8 +3,9 @@ import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget } from '../../u
 import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
 import { maruCatalogPath } from '../../utils/maruCatalogSeo';
+import { SamplebookToggle } from './SharedSamplebookControls';
 
-const SampleBookCard = ({ book, onClick }) => {
+const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
     const autoCover = getAutoMatchedCover(book);
     const rawCover = book.cover || book.thumbnail || autoCover;
     const coverSrc = rawCover ? safeEncodeURI(rawCover) : '';
@@ -67,6 +68,7 @@ const SampleBookCard = ({ book, onClick }) => {
                         {target.buttonText}
                     </button>
                 </div>
+                <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
             </div>
         </div>
     );
