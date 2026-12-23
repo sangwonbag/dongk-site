@@ -73,3 +73,17 @@ test('rubber detail gallery appends two labeled color simulations and no cross',
   assert.deepEqual(addCarpetViews(item,[src],index,new Set([scenes[0]])),[src,grid,scenes[1]]);
   assert.ok(scenes.every(src=>previewLabel(src).includes('실제 시공 사진 아님')));
 });
+
+test('NMR44 retires only its simulated stair scenes while retaining the verified gallery images and grid',()=>{
+  const src='/images/Thumbnail_Image/materials/러버타일/현대/NMR44.jpg';
+  const grid='/images/rubber-grids/nmr44_2x2.webp';
+  const scenes=['/images/rubber-scenes/NMR44_landing_scene.webp','/images/rubber-scenes/NMR44_stairs_scene.webp'];
+  const actual=['/images/cases/hagye-ibadak-nmr44-01.jpg','/images/cases/hagye-ibadak-nmr44-02.jpg'];
+  const item={category:'러버타일',brand:'아이바닥',id:'러버타일-아이바닥-nmr44'};
+  const index={['slug:'+item.id]:{grid,scenes}};
+  assert.deepEqual(addCarpetViews(item,[src,...scenes,...actual],index,new Set()),[src,grid,...actual]);
+  assert.deepEqual(addCarpetViews(item,[src],index,new Set()),[src,grid]);
+  const other={...item,id:'러버타일-아이바닥-ct10'};
+  const otherScenes=['/images/rubber-scenes/CT10_landing_scene.webp','/images/rubber-scenes/CT10_stairs_scene.webp'];
+  assert.deepEqual(addCarpetViews(other,['CT10.jpg'],{['slug:'+other.id]:{grid,scenes:otherScenes}},new Set()),['CT10.jpg',grid,...otherScenes]);
+});

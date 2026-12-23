@@ -7,7 +7,11 @@ export function addCarpetViews(item, images, index, broken, route) {
     || [item.image_url,item.image,item.thumbnail,...images].filter(x=>typeof x==='string')
       .map(src=>index[galleryPath(src)]).find(Boolean);
   const allowCross = item.category === '카페트타일';
-  const result = !allowCross ? images.filter(src => classifyProductImage(src) !== '90cross') : [...images];
+  // NMR44 has verified 현장 사진; keep the swatch/grid and retire its two color simulations.
+  const retiredScene = src => item.category === '러버타일' && typeof src === 'string'
+    && /\/images\/rubber-scenes\/NMR44_(?:landing|stairs)_scene\.webp$/i.test(galleryPath(src));
+  const result = (!allowCross ? images.filter(src => classifyProductImage(src) !== '90cross') : [...images])
+    .filter(src => !retiredScene(src));
   if (!entry) return result;
   const valid = src => src && !broken.has(src) && !result.includes(src);
   const grid = result.findIndex(src=>classifyProductImage(src)==='2x2');
@@ -17,7 +21,7 @@ export function addCarpetViews(item, images, index, broken, route) {
     result.splice(pos<0 ? 1 : pos+1,0,entry.cross);
   }
   if (item.category === '러버타일' && Array.isArray(entry.scenes)) {
-    for (const scene of entry.scenes) if (valid(scene)) result.push(scene);
+    for (const scene of entry.scenes) if (!retiredScene(scene) && valid(scene)) result.push(scene);
   }
   return result;
 }
