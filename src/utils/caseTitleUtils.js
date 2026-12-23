@@ -9,7 +9,7 @@ const SPACE_TYPE_RULES = [
   { pattern: /헬스장|피트니스/, label: '헬스장' },
   { pattern: /사무실|오피스/, label: '사무실' },
   { pattern: /상가/, label: '상가' },
-  { pattern: /스터디\s?카페|독서실/, label: '스터디카페' },
+  { pattern: /스터디\s?카페/, label: '스터디카페' },
   { pattern: /학원/, label: '학원' },
   { pattern: /대학교|대학/, label: '대학교' },
   { pattern: /강당/, label: '강당' },
