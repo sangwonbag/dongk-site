@@ -10,7 +10,7 @@ import AdminOrderNotifier from "../admin/AdminOrderNotifier";
 import ScrollRevealMenu from "./ScrollRevealMenu";
 import "./MainLayout.css";
 
-export default function MainLayout({ children, className = "" }) {
+export default function MainLayout({ children, className = "", hideFloatingContact = false }) {
     const location = useLocation();
     const isHome = location.pathname === '/';
     const isAdminRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/admin-orders');
@@ -25,8 +25,8 @@ export default function MainLayout({ children, className = "" }) {
             </main>
             <Footer />
             <MobileBottomNavigation />
-            {!isAdminRoute && <FloatingPhoneButton />}
-            {!isAdminRoute && <RightFloatingBox />}
+            {!isAdminRoute && !hideFloatingContact && <FloatingPhoneButton />}
+            {!isAdminRoute && !hideFloatingContact && <RightFloatingBox />}
             <AdminOrderNotifier />
         </div>
     );

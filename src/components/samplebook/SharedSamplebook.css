@@ -8,24 +8,73 @@
 .sharebook-primary:disabled,.sharebook-secondary:disabled{opacity:.5;cursor:not-allowed}
 .sharebook-primary:focus-visible,.sharebook-secondary:focus-visible,.sharebook-toggle:focus-visible{outline:3px solid #6585b2;outline-offset:2px}
 .sharebook-notice{color:#933a12!important}
-.sharebook-page{max-width:1100px;margin:auto;padding:36px 24px 90px;color:#262a2e}
-.sharebook-page h1{font-size:clamp(25px,4vw,38px);line-height:1.25;margin:0 0 10px}.sharebook-page p{line-height:1.55}
-.sharebook-nav,.sharebook-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
-.sharebook-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}
-.sharebook-card{min-width:0;border:1px solid #dddcd5;border-radius:12px;background:white;overflow:hidden;display:flex;flex-direction:column}
-.sharebook-card figure{margin:0;background:#efeee8;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;color:#686b66}
-.sharebook-card img{display:block;width:100%;height:100%;object-fit:contain}
-.sharebook-card-body{padding:15px;display:flex;flex-direction:column;gap:9px;flex:1}
-.sharebook-card h2{font-size:16px;line-height:1.4;overflow-wrap:anywhere;margin:0}.sharebook-card p{font-size:13px;margin:0;color:#5a605a;overflow-wrap:anywhere}
-.sharebook-card .sharebook-secondary{margin-top:auto;white-space:normal}
-.sharebook-case{border-radius:7px;overflow:hidden;background:#f0f0eb}
-.sharebook-case img{height:135px;object-fit:cover}.sharebook-case span{display:block;padding:5px 8px;font-size:12px}
-.sharebook-sharebox{border:1px solid #d9d5c8;background:#fbfaf7;border-radius:12px;padding:18px;margin:25px 0}
-.sharebook-sharebox input{display:block;width:100%;max-width:100%;border:1px solid #c4c7bd;border-radius:7px;padding:12px;font-size:16px;background:white;color:#292d29;box-sizing:border-box}
-.sharebook-sharebox label{display:block;margin-bottom:6px;font-size:13px;font-weight:700}
-.sharebook-page .sharebook-empty{padding:32px 18px;text-align:center;border:1px dashed #bfc6bc;border-radius:12px}
-@media (max-width:760px){.sharebook-page{padding:24px 16px 90px}.sharebook-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sharebook-bar{flex-direction:column;align-items:stretch;gap:10px;padding:13px}.sharebook-bar .sharebook-primary{width:100%}.sharebook-card-body{padding:11px}.sharebook-card h2{font-size:14px}.sharebook-actions>*{flex:1 1 auto}.sharebook-case img{height:100px}}
-@media (max-width:350px){.sharebook-grid{grid-template-columns:1fr}}
 
-/* The existing fixed desktop contact panel occupies the rightmost 204px. */
-@media (min-width:1101px) and (max-width:1500px){.sharebook-bar{max-width:calc(100% - 210px);box-sizing:border-box}.sharebook-page{width:calc(100% - 440px);box-sizing:border-box}.sharebook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Share viewer: keep content and actions together regardless of the media count. */
+.sharebook-page{max-width:1120px;margin:0 auto;padding:40px 24px 64px;box-sizing:border-box;color:#222a26}
+.sharebook-page *{box-sizing:border-box}
+.sharebook-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.sharebook-heading h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.045em;line-height:1.3;margin:0 0 7px;font-weight:750}
+.sharebook-heading p{margin:0;color:#647068;font-size:14px;line-height:1.6;word-break:keep-all}
+.sharebook-count{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;border-radius:999px;background:#edf1ed;color:#41564a;padding:7px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+.sharebook-nav{display:flex;flex-wrap:wrap;gap:4px 16px;margin:13px 0 22px;padding:0 0 14px;border-bottom:1px solid #e4e8e3}
+.sharebook-nav a{display:inline-flex;align-items:center;gap:3px;color:#58685e;text-decoration:none;font-size:13px;font-weight:650;padding:5px 0;min-height:32px}
+.sharebook-nav a:hover{color:#263b30;text-decoration:underline}
+.sharebook-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:18px;margin:0 0 26px}
+.sharebook-card{min-width:0;border:1px solid #e1e5df;border-radius:15px;background:#fff;overflow:hidden;box-shadow:0 2px 8px #25332b08;transition:border-color .15s,box-shadow .15s}
+.sharebook-card.is-chosen{border-color:#5b8069;box-shadow:0 0 0 1px #5b8069}
+.sharebook-media{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;height:184px;background:#f1f2ef;overflow:hidden}
+.sharebook-media.has-case{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sharebook-media figure{position:relative;margin:0;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:#f1f2ef;color:#68736c;font-size:12px}
+.sharebook-media img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.sharebook-media.has-case img{object-fit:cover}
+.sharebook-media .sharebook-case figcaption{position:absolute;bottom:7px;left:7px;max-width:calc(100% - 14px);padding:4px 7px;background:rgba(22,31,25,.82);border-radius:6px;color:white;font-size:11px;line-height:1.4;white-space:normal}
+.sharebook-card-body{padding:15px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.sharebook-card h2{font-size:17px;line-height:1.35;letter-spacing:-.025em;font-weight:750;overflow-wrap:anywhere;margin:0;color:#242d27}
+.sharebook-card p{font-size:13px;line-height:1.4;margin:0;color:#657067;overflow-wrap:anywhere}
+.sharebook-card .sharebook-meta{font-size:12px;font-weight:600}
+.sharebook-card .sharebook-code{font-size:12px}
+.sharebook-card-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:10px}
+.sharebook-card-actions>*{flex:1 1 0;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:9px 7px;font-size:13px;line-height:1.3;margin:0;border-radius:9px}
+.sharebook-card-actions svg,.sharebook-actions svg,.sharebook-contact-actions svg{flex-shrink:0}
+.sharebook-card .sharebook-secondary{color:#3b4c41;background:#fff;border-color:#d7ded7}
+.sharebook-select{display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;border:1px solid #30483a;background:#30483a;color:white;font:inherit;font-size:13px;font-weight:700;text-align:center}
+.sharebook-select:hover{background:#253b2f}
+.sharebook-select[aria-pressed=true]{background:#e5efe7;color:#2f6646;border-color:#a2bda8}
+.sharebook-select:focus-visible,.sharebook-nav a:focus-visible{outline:3px solid #6585b2;outline-offset:2px}
+.sharebook-card .sharebook-remove{color:#657068}
+.sharebook-sharebox{border:1px solid #dfe6df;background:#f5f7f4;border-radius:15px;padding:20px;margin:0 0 18px}
+.sharebook-share-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sharebook-share-heading h2,.sharebook-contact h2{font-size:19px;letter-spacing:-.035em;margin:0;line-height:1.4;color:#26332b}
+.sharebook-sharebox p{font-size:13px;line-height:1.5;margin:7px 0;color:#637067}
+.sharebook-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.sharebook-actions .sharebook-primary{flex:2 1 170px}
+.sharebook-actions .sharebook-secondary{flex:1 1 90px}
+.sharebook-actions>*{min-width:0;min-height:46px;white-space:normal;line-height:1.3}
+.sharebook-sharebox input{display:block;width:100%;max-width:100%;border:1px solid #d9e0d9;border-radius:8px;padding:11px 12px;font-size:16px;background:#fff;color:#526058}
+.sharebook-sharebox label{display:block;margin-bottom:6px;font-size:12px;font-weight:650;color:#657068}
+.sharebook-sharebox .sharebook-feedback{color:#315e43;font-weight:650}
+.sharebook-contact{border-top:1px solid #e4e8e3;padding:17px 0 0;margin:24px 0 10px}
+.sharebook-contact h2{font-size:16px}
+.sharebook-contact-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sharebook-contact-actions>*{flex:1 1 90px;min-width:0;padding:9px 8px;font-size:13px;border-color:#d7ded7;white-space:normal}
+.sharebook-footnote{margin:20px 0 0;color:#778078;font-size:12px;line-height:1.65;word-break:keep-all}
+.sharebook-page .sharebook-empty{padding:32px 18px;text-align:center;border:1px dashed #bfc6bc;border-radius:12px}
+@media (min-width:680px) and (max-width:1000px){.sharebook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:679px){
+  .sharebook-page{padding:22px 16px 28px}
+  .sharebook-heading{gap:8px}
+  .sharebook-heading p{font-size:13px}
+  .sharebook-nav{gap:2px 12px;margin:9px 0 15px;padding-bottom:8px}
+  .sharebook-nav a{font-size:12px}
+  .sharebook-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:20px}
+  .sharebook-media{height:clamp(145px,44vw,220px)}
+  .sharebook-card-body{padding:13px}
+  .sharebook-card-actions{margin-top:9px}
+  .sharebook-sharebox{padding:15px}
+  .sharebook-contact{margin-top:20px}
+}
+@media (max-width:359px){.sharebook-page{padding-left:12px;padding-right:12px}.sharebook-card-actions>*{font-size:12px;padding:8px 5px}.sharebook-card-actions svg{width:13px}.sharebook-contact-actions>*{flex-basis:110px}}
+@media (prefers-reduced-motion:reduce){.sharebook-card{transition:none}}
+@media (max-width:760px){.sharebook-bar{flex-direction:column;align-items:stretch;gap:10px;padding:13px}.sharebook-bar .sharebook-primary{width:100%}}
+/* Other catalog pages still use the existing fixed desktop contact panel. */
+@media (min-width:1101px) and (max-width:1500px){.sharebook-bar{max-width:calc(100% - 210px);box-sizing:border-box}}
