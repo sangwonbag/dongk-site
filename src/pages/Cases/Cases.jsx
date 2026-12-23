@@ -26,6 +26,7 @@ export default function Cases() {
   const [loading, setLoading] = useState(() => !cachedCasesData && !FALLBACK_CASES.length);
   const categoryFilter = searchParams.get('category') || '전체';
   const [page, setPage] = useState(1);
+  const [caseQuery, setCaseQuery] = useState('');
 
   // Lightbox Modal State
   const [lightboxState, setLightboxState] = useState({
@@ -164,11 +165,17 @@ export default function Cases() {
   const categories = useMemo(() => ['전체', '주거공간', '사무공간', '상업공간'], []);
 
   const filteredCases = useMemo(() => {
+    const clean = value => value.toLowerCase().replace(/[^가-힣a-z0-9]/g, '');
+    const terms = caseQuery.split(/\s+/).map(clean).filter(Boolean);
     return casesList.filter(item => {
+      if (terms.length) {
+        const fields = [item.title, item.location, item.material_summary, item.category, item.products?.name, item.products?.product_code].filter(Boolean).map(clean);
+        return terms.every(term => fields.some(field => field.includes(term)));
+      }
       if (categoryFilter === '전체') return true;
       return item.category === categoryFilter;
     });
-  }, [casesList, categoryFilter]);
+  }, [casesList, categoryFilter, caseQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCases.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -212,8 +219,14 @@ export default function Cases() {
           </div>
         </div>
 
-        {/* Filter Navigation */}
-        <div className="cases-category-filters">
+        <div style={{maxWidth:620,margin:'24px auto 12px',padding:'0 16px'}}>
+          <input type="search" aria-label="전체 시공사례 지역, 제품번호, 공간 검색"
+            placeholder="지역·제품번호·공간 검색 (예: 부산 병원, DS616)"
+            value={caseQuery} onChange={event=>{setCaseQuery(event.target.value);setPage(1);}}
+            style={{width:'100%',boxSizing:'border-box',padding:'14px 16px',border:'1px solid #adb8bf',borderRadius:12,fontSize:16}} />
+          {caseQuery.trim() && <p role="status">전체 카테고리 검색 결과 {filteredCases.length}건</p>}
+        </div>
+        <div className="cases-category-filters" style={caseQuery.trim()?{display:'none'}:undefined}>
           {categories.map(cat => (
             <button
               key={cat}
@@ -234,7 +247,7 @@ export default function Cases() {
         ) : filteredCases.length === 0 ? (
           <div className="cases-empty">
             <h3>등록된 시공사례가 없습니다.</h3>
-            <p>다른 카테고리를 선택해 보시기 바랍니다.</p>
+            <p>{caseQuery.trim()?'지역명이나 제품번호만 입력해 보세요.':'다른 카테고리를 선택해 보세요.'}</p>
           </div>
         ) : (
           <>
