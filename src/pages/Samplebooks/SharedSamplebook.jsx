@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Check, Plus, ArrowUpRight, Share2, Copy, MessageCircle, Phone, Trash2, Layers } from "lucide-react";
+import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
 import MainLayout from "../../components/layout/MainLayout";
 import SEO from "../../components/seo/SEO";
 import { sampleBooks } from "../../data/samplebooks.db";
@@ -105,35 +107,57 @@ export default function SharedSamplebook() {
       catch (error) { if (error.name !== "AbortError") await copy(); }
     } else await copy();
   }
-  return <MainLayout>
-    <SEO title={shareTitle} description="동경바닥재에서 고른 자재와 브랜드 카탈로그를 함께 확인하세요." canonical={"https://dkfloor.co.kr" + SHARE_PATH} noindex />
-    <main className="sharebook-page">
-      <h1>{share.picked ? "선택한 자재" : share.isShared ? "추천받은 샘플북" : "나만의 공유 샘플북"}</h1>
-      <p>{share.isShared ? (share.picked ? "고객이 선택해 전달한 자재 목록입니다." : "마음에 드는 자재를 선택하고 보내준 분에게 선택 결과를 공유하세요.") : "품번과 카탈로그를 확인한 후 링크를 고객에게 전달하세요."} 이 목록에는 가격이 표시되지 않습니다.</p>
-      <nav className="sharebook-nav" aria-label="자재 탐색"><Link className="sharebook-secondary" to="/materials">자재찾기</Link><Link className="sharebook-secondary" to="/samplebooks">브랜드 샘플북</Link>{share.isShared && <Link className="sharebook-secondary" to={SHARE_PATH}>내 샘플북 만들기</Link>}</nav>
+  return <MainLayout hideFloatingContact>
+    <SEO title={share.picked ? "고객이 선택한 자재 · 동경바닥재" : forwarding ? "추천받은 샘플북 · 동경바닥재" : "맞춤 공유 샘플북 · 동경바닥재"} description="동경바닥재에서 고른 자재와 브랜드 카탈로그를 함께 확인하세요." canonical={"https://dkfloor.co.kr" + SHARE_PATH} noindex />
+    <section className="sharebook-page">
+      <header className="sharebook-heading">
+        <div>
+          <h1>{share.picked ? "선택한 자재" : share.isShared ? "추천받은 샘플북" : "나만의 공유 샘플북"}</h1>
+          <p>{share.picked ? "고객이 전달한 자재 목록입니다." : forwarding ? "마음에 드는 자재를 골라 선택 결과를 보내세요." : "고른 자재와 카탈로그를 한 번에 공유하세요."}</p>
+        </div>
+        {!!refs.length && <span className="sharebook-count"><Layers size={15} aria-hidden="true" /> {refs.length}개</span>}
+      </header>
+      <nav className="sharebook-nav" aria-label="자재 탐색">
+        <Link to="/materials">자재찾기 <ArrowUpRight size={13} aria-hidden="true" /></Link>
+        <Link to="/samplebooks">브랜드 샘플북 <ArrowUpRight size={13} aria-hidden="true" /></Link>
+        {share.isShared && <Link to={SHARE_PATH}>내 샘플북 만들기 <ArrowUpRight size={13} aria-hidden="true" /></Link>}
+      </nav>
       {draft.notice && !share.isShared && <p role="status">{draft.notice}</p>}
       {!refs.length ? <div className="sharebook-empty">{share.isShared ? "유효한 공유 자재가 없습니다." : "아직 담은 자재가 없습니다. 자재찾기나 브랜드 샘플북에서 담아 보세요."}</div> : loading ? <p role="status">자재 정보를 불러오는 중입니다.</p> : <div className="sharebook-grid">
-        {entries.map(entry => <article className="sharebook-card" key={entry.ref}>
-          {entry.missing || entry.error ? <div className="sharebook-card-body"><h2>{entry.error ? "자재 조회 실패" : "현재 조회할 수 없는 자재"}</h2><p>판매 상태 또는 연결을 확인해 주세요.</p>{entry.error && <button type="button" className="sharebook-secondary" onClick={() => { setResolved({ key: "", entries: [] }); setRetry(n => n + 1); }}>다시 조회</button>}</div> :
-            <><figure><Photo src={entry.cover} alt={entry.title + " 표지 또는 자재 사진"} /></figure><div className="sharebook-card-body">
-              <p>{[entry.brand, entry.category].filter(Boolean).join(" · ")}{entry.type === "b" ? " · 카탈로그" : ""}</p>
-              <h2>{entry.title}</h2>{entry.code && <p>품번 {entry.code}</p>}
-              {entry.casePhoto && <div className="sharebook-case"><Photo src={entry.casePhoto} alt={entry.title + " 실제 시공사진"} /><span>실제 시공사진</span></div>}
-              <Link className="sharebook-secondary" to={entry.url}>{entry.type === "b" ? "카탈로그 보기" : "상품 상세 보기"}</Link>
-              {forwarding && <button type="button" className="sharebook-secondary" aria-pressed={chosen.includes(entry.ref)} onClick={() => setChosen(old => old.includes(entry.ref) ? old.filter(ref => ref !== entry.ref) : [...old, entry.ref])}>{chosen.includes(entry.ref) ? "선택 완료" : "이 자재 선택"}</button>}
-            </div></>}
-          {!share.isShared && <div className="sharebook-card-body"><button type="button" className="sharebook-secondary" onClick={() => draft.change(entry.ref)}>목록에서 빼기</button></div>}
-        </article>)}
+        {entries.map(entry => {
+          const isChosen = chosen.includes(entry.ref);
+          return <article className={`sharebook-card${forwarding && isChosen ? " is-chosen" : ""}`} key={entry.ref}>
+            {entry.missing || entry.error ? <div className="sharebook-card-body"><h2>{entry.error ? "자재 조회 실패" : "현재 조회할 수 없는 자재"}</h2><p>판매 상태 또는 연결을 확인해 주세요.</p>{entry.error && <button type="button" className="sharebook-secondary" onClick={() => { setResolved({ key: "", entries: [] }); setRetry(n => n + 1); }}>다시 조회</button>}</div> :
+              <><div className={`sharebook-media${entry.casePhoto ? " has-case" : ""}`}>
+                <figure className="sharebook-cover"><Photo src={entry.cover} alt={entry.title + " 표지 또는 자재 사진"} /></figure>
+                {entry.casePhoto && <figure className="sharebook-case"><Photo src={entry.casePhoto} alt={entry.title + " 실제 시공사진"} /><figcaption>실제 시공사진</figcaption></figure>}
+              </div>
+              <div className="sharebook-card-body">
+                <p className="sharebook-meta">{[entry.brand, entry.category].filter(Boolean).join(" · ")}{entry.type === "b" ? " · 카탈로그" : ""}</p>
+                <h2>{entry.title}</h2>
+                {entry.code && String(entry.code).trim() !== String(entry.title).trim() && <p className="sharebook-code">품번 {entry.code}</p>}
+                <div className="sharebook-card-actions">
+                  <Link className="sharebook-secondary" to={entry.url}>{entry.type === "b" ? "카탈로그 보기" : "상품 상세 보기"} <ArrowUpRight size={15} aria-hidden="true" /></Link>
+                  {forwarding && <button type="button" className="sharebook-select" aria-pressed={isChosen} onClick={() => setChosen(old => old.includes(entry.ref) ? old.filter(ref => ref !== entry.ref) : [...old, entry.ref])}>{isChosen ? <Check size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}{isChosen ? "선택 완료" : entry.type === "b" ? "카탈로그 선택" : "이 자재 선택"}</button>}
+                  {!share.isShared && <button type="button" className="sharebook-secondary sharebook-remove" onClick={() => draft.change(entry.ref)}><Trash2 size={15} aria-hidden="true" /> 목록에서 빼기</button>}
+                </div>
+              </div></>}
+            {!share.isShared && (entry.missing || entry.error) && <div className="sharebook-card-body"><button type="button" className="sharebook-secondary sharebook-remove" onClick={() => draft.change(entry.ref)}>목록에서 빼기</button></div>}
+          </article>;
+        })}
       </div>}
       {!!refs.length && <section className="sharebook-sharebox" aria-label="샘플북 링크 만들기">
-        <h2>{forwarding ? "선택 결과 보내기" : "샘플북 공유하기"} ({outgoing.length}개)</h2>
-        <p>{forwarding ? "선택한 자재만 담긴 링크를 복사하거나 카카오톡으로 보내세요." : "받는 사람은 로그인 없이 링크를 열 수 있습니다."}</p>
-        <div className="sharebook-actions"><button type="button" disabled={!url || loading} className="sharebook-primary" onClick={send}>카카오톡 등으로 공유</button><button type="button" disabled={!url || loading} className="sharebook-secondary" onClick={copy}>링크 복사</button></div>
+        <div className="sharebook-share-heading"><h2>{forwarding ? "선택 결과 보내기" : "샘플북 공유하기"}</h2><span className="sharebook-count">{outgoing.length}개</span></div>
+        <p>{forwarding ? "선택한 자재만 링크에 담아 보낼 수 있어요." : "받는 사람은 로그인 없이 링크를 열 수 있어요."}</p>
+        <div className="sharebook-actions"><button type="button" disabled={!url || loading} className="sharebook-primary" onClick={send}><Share2 size={17} aria-hidden="true" /> 카카오톡 등으로 공유</button><button type="button" disabled={!url || loading} className="sharebook-secondary" onClick={copy}><Copy size={16} aria-hidden="true" /> 링크 복사</button></div>
         {url && <><label htmlFor="sharebook-link">공유 링크</label><input id="sharebook-link" readOnly value={url} onFocus={e => e.target.select()} /></>}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p className="sharebook-feedback" role="status">{notice}</p>}
       </section>}
-      {share.isShared && <p><Link className="sharebook-primary" to="/estimate/request">동경바닥재에 견적 문의</Link></p>}
-      <p>화면 색상은 실제 자재와 차이가 있을 수 있습니다. 재고와 시공 가능 여부는 문의해 주세요.</p>
-    </main>
+      {share.isShared && <section className="sharebook-contact" aria-label="동경바닥재 문의">
+        <h2>자재·시공 상담</h2>
+        <div className="sharebook-contact-actions"><Link className="sharebook-secondary" to="/estimate/request">견적 문의 <ArrowUpRight size={15} aria-hidden="true" /></Link><a className="sharebook-secondary" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> 카톡 문의</a><a className="sharebook-secondary" href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={16} aria-hidden="true" /> 전화 문의</a></div>
+      </section>}
+      <p className="sharebook-footnote">공유 목록에는 가격이 표시되지 않습니다. 화면 색상은 실제 자재와 다를 수 있으니 재고 및 시공 가능 여부는 문의해 주세요.</p>
+    </section>
   </MainLayout>;
 }
