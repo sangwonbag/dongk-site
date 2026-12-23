@@ -159,7 +159,7 @@ function CaseCardComponent({
               <span className="spec-label">사용 자재</span>
               <div className="case-material-links-wrap">
                 {materialLinks.length > 0 ? (
-                  materialLinks.map((linkItem, idx) => (
+                  materialLinks.map((linkItem, idx) => linkItem.path ? (
                     <Link
                       key={idx}
                       to={linkItem.path}
@@ -169,6 +169,8 @@ function CaseCardComponent({
                       <span className="material-link-text">{linkItem.label}</span>
                       <ArrowUpRight size={13} className="material-link-icon" />
                     </Link>
+                  ) : (
+                    <span key={idx} className="spec-value highlighted" title="정확한 상품 확인 필요">{linkItem.label}</span>
                   ))
                 ) : (
                   <span className="spec-value highlighted">{item.material_summary}</span>
