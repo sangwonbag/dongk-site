@@ -1,4 +1,4 @@
-// Auto-generated fallback construction cases
+// Auto-generated fallback construction cases (verified material links)
 export const FALLBACK_CASES = [
   {
     "id": 2,
@@ -24,7 +24,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.14 안성헬스장 KCC 5534/KakaoTalk_20261113_131925191_03.jpg",
       "/images/시공사례/25.07.14 안성헬스장 KCC 5534/KakaoTalk_20261113_131925191_04.jpg",
       "/images/시공사례/25.07.14 안성헬스장 KCC 5534/KakaoTalk_20261113_131925191_05.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5534m",
+      "product_code": "TS5534M",
+      "id": 100909,
+      "name": "TS5534M"
+    }
   },
   {
     "id": 6,
@@ -46,7 +52,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.11.11 LX 프레스티지 8698 기흥 헬스장/KakaoTalk_20261111_154511524.jpg",
       "/images/시공사례/26.11.11 LX 프레스티지 8698 기흥 헬스장/KakaoTalk_20261111_154511524_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "decotile-lx-prestige-stone-rect-ptt8698-더스크브론즈",
+      "product_code": "PTT8698",
+      "id": 106078,
+      "name": "LX 프레스티지 5T PTT8698 더스크 브론즈"
+    }
   },
   {
     "id": 7,
@@ -71,7 +83,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.24 동신 726 구의동 아파트/KakaoTalk_20261113_133133183_02.jpg",
       "/images/시공사례/25.07.24 동신 726 구의동 아파트/KakaoTalk_20261113_133133183_03.jpg",
       "/images/시공사례/25.07.24 동신 726 구의동 아파트/KakaoTalk_20261113_133133183_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah726",
+      "product_code": "AH 726",
+      "id": 101323,
+      "name": "AH 726"
+    }
   },
   {
     "id": 8,
@@ -95,7 +113,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.16 KCC 5551 가락동 오피스텔/KakaoTalk_20261113_132034837_01.jpg",
       "/images/시공사례/25.07.16 KCC 5551 가락동 오피스텔/KakaoTalk_20261113_132034837_02.jpg",
       "/images/시공사례/25.07.16 KCC 5551 가락동 오피스텔/KakaoTalk_20261113_132034837_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5551p",
+      "product_code": "TS5551P",
+      "id": 100924,
+      "name": "TS5551P"
+    }
   },
   {
     "id": 9,
@@ -129,7 +153,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.08.12 동신 615 중원대학교/KakaoTalk_20261113_144326758_22.jpg",
       "/images/시공사례/25.08.12 동신 615 중원대학교/KakaoTalk_20261113_144326758_24.jpg",
       "/images/시공사례/25.08.12 동신 615 중원대학교/KakaoTalk_20261113_144326758_26.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds615",
+      "product_code": "DS 615",
+      "id": 101301,
+      "name": "DS 615"
+    }
   },
   {
     "id": 10,
@@ -158,14 +188,20 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.08.09 동신 1531 의왕시 이동 단독주택/KakaoTalk_20261113_143920162_12.jpg",
       "/images/시공사례/25.08.09 동신 1531 의왕시 이동 단독주택/KakaoTalk_20261113_143920162_14.jpg",
       "/images/시공사례/25.08.09 동신 1531 의왕시 이동 단독주택/KakaoTalk_20261113_143920162_16.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-as1531",
+      "product_code": "AS 1531",
+      "id": 101264,
+      "name": "AS 1531"
+    }
   },
   {
     "id": 11,
     "title": "서울 서남교회 LX 뉴청맥 24711 장판 시공",
     "slug": "seoul-seonam-church-lx-cm24711",
     "location": "서울특별시 서남교회",
-    "material_summary": "LX하우시스 뉴청맥 블랑 오크 CM24711 · 1.8mm(T) × 1,830mm(W)",
+    "material_summary": "LX하우시스 뉴청맥 블랑 오크 CM24711 · 1.8mm(T) × 1830mm(W)",
     "product_id": 104380,
     "main_image_url": "/images/시공사례/25.08.08 LX 24711 서울 서남교회/KakaoTalk_20261113_142458137.jpg",
     "description": "서울 서남교회 부속실 및 예배 모임 공간에 LX하우시스 뉴청맥 1.8T 블랑 오크 CM24711 바닥재를 시공했습니다. 차분하고 단아한 블랑 오크 톤으로 많은 성도들이 모이는 공간에 따뜻함과 청결함을 주었습니다.",
@@ -180,14 +216,20 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/25.08.08 LX 24711 서울 서남교회/KakaoTalk_20261113_142458137.jpg",
       "/images/시공사례/25.08.08 LX 24711 서울 서남교회/KakaoTalk_20261113_142458137_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-뉴청맥-cm24711",
+      "product_code": "CM24711",
+      "id": 104380,
+      "name": "뉴청맥 블랑 오크"
+    }
   },
   {
     "id": 12,
     "title": "고양시 신원동 빌라 LX 뉴청맥 23692 장판 시공",
     "slug": "goyang-shinwon-villa-lx-cm23692",
     "location": "경기도 고양시 덕양구 신원동",
-    "material_summary": "LX하우시스 뉴청맥 엘름 CM23692 · 1.8mm(T) × 1,830mm(W)",
+    "material_summary": "LX하우시스 뉴청맥 엘름 CM23692 · 1.8mm(T) × 1830mm(W)",
     "product_id": 104375,
     "main_image_url": "/images/시공사례/25.08.08 LX 23692 고양시 신원동 빌라/KakaoTalk_20261113_143630157.jpg",
     "description": "고양시 덕양구 신원동 신축 빌라 주거 공간에 LX하우시스 뉴청맥 1.8T 엘름 CM23692 모노륨 장판을 꼼꼼하게 시공했습니다. 화사하고 자연스러운 나무결로 밝고 쾌적한 주거 인테리어를 완성했습니다.",
@@ -205,7 +247,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.08.08 LX 23692 고양시 신원동 빌라/KakaoTalk_20261113_143630157_04.jpg",
       "/images/시공사례/25.08.08 LX 23692 고양시 신원동 빌라/KakaoTalk_20261113_143630157_06.jpg",
       "/images/시공사례/25.08.08 LX 23692 고양시 신원동 빌라/KakaoTalk_20261113_143630157_08.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-뉴청맥-cm23692",
+      "product_code": "CM23692",
+      "id": 104375,
+      "name": "뉴청맥 엘름"
+    }
   },
   {
     "id": 13,
@@ -229,7 +277,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.31 KCC 5518 한양대 퓨전테크센터/KakaoTalk_20261113_142105152_01.jpg",
       "/images/시공사례/25.07.31 KCC 5518 한양대 퓨전테크센터/KakaoTalk_20261113_142105152_02.jpg",
       "/images/시공사례/25.07.31 KCC 5518 한양대 퓨전테크센터/KakaoTalk_20261113_142105152_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5518p",
+      "product_code": "TS5518P",
+      "id": 100904,
+      "name": "TS5518P"
+    }
   },
   {
     "id": 14,
@@ -253,7 +307,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.29 동신하우스 739 삼성동 주택/KakaoTalk_20261113_141711382_01.jpg",
       "/images/시공사례/25.07.29 동신하우스 739 삼성동 주택/KakaoTalk_20261113_141711382_02.jpg",
       "/images/시공사례/25.07.29 동신하우스 739 삼성동 주택/KakaoTalk_20261113_141711382_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah739",
+      "product_code": "AH 739",
+      "id": 101332,
+      "name": "AH 739"
+    }
   },
   {
     "id": 15,
@@ -277,7 +337,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.07.29 KCC 5112 용인 상갈동 단독주택/KakaoTalk_20261113_135031563_01.jpg",
       "/images/시공사례/25.07.29 KCC 5112 용인 상갈동 단독주택/KakaoTalk_20261113_135031563_02.jpg",
       "/images/시공사례/25.07.29 KCC 5112 용인 상갈동 단독주택/KakaoTalk_20261113_135031563_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_wood-tw-5112g",
+      "product_code": "TW 5112G",
+      "id": 100936,
+      "name": "TW 5112G"
+    }
   },
   {
     "id": 16,
@@ -299,7 +365,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/25.11.15 KCC 5535 대구 헬스장/KakaoTalk_20261114_082714016.jpg",
       "/images/시공사례/25.11.15 KCC 5535 대구 헬스장/KakaoTalk_20261114_082714016_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5535m",
+      "product_code": "TS5535M",
+      "id": 100910,
+      "name": "TS5535M"
+    }
   },
   {
     "id": 17,
@@ -322,7 +394,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.11.20 동신 4004 중구 상가/KakaoTalk_20261114_083033924.jpg",
       "/images/시공사례/25.11.20 동신 4004 중구 상가/KakaoTalk_20261114_083033924_01.jpg",
       "/images/시공사례/25.11.20 동신 4004 중구 상가/KakaoTalk_20261114_083033924_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-as4004",
+      "product_code": "AS 4004",
+      "id": 101281,
+      "name": "AS 4004"
+    }
   },
   {
     "id": 18,
@@ -346,7 +424,8 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.09 BS 303 논현동 오피스텔/KakaoTalk_20261114_084416411_01.jpg",
       "/images/시공사례/25.12.09 BS 303 논현동 오피스텔/KakaoTalk_20261114_084416411_02.jpg",
       "/images/시공사례/25.12.09 BS 303 논현동 오피스텔/KakaoTalk_20261114_084416411_03.jpg"
-    ]
+    ],
+    "products": null
   },
   {
     "id": 19,
@@ -371,7 +450,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.17 KCC 5548 하남 헬스장/KakaoTalk_20261114_084639760_02.jpg",
       "/images/시공사례/25.12.17 KCC 5548 하남 헬스장/KakaoTalk_20261114_084639760_03.jpg",
       "/images/시공사례/25.12.17 KCC 5548 하남 헬스장/KakaoTalk_20261114_084639760_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5548p",
+      "product_code": "TS5548P",
+      "id": 100920,
+      "name": "TS5548P"
+    }
   },
   {
     "id": 20,
@@ -395,7 +480,8 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.18 점자블럭 동대문의료재단/KakaoTalk_20261114_084851450_01.jpg",
       "/images/시공사례/25.12.18 점자블럭 동대문의료재단/KakaoTalk_20261114_084851450_02.jpg",
       "/images/시공사례/25.12.18 점자블럭 동대문의료재단/KakaoTalk_20261114_084851450_03.jpg"
-    ]
+    ],
+    "products": null
   },
   {
     "id": 21,
@@ -420,7 +506,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.23 동신우드 6711,6740 화성 상가/KakaoTalk_20261114_091240049_02.jpg",
       "/images/시공사례/25.12.23 동신우드 6711,6740 화성 상가/KakaoTalk_20261114_091240049_03.jpg",
       "/images/시공사례/25.12.23 동신우드 6711,6740 화성 상가/KakaoTalk_20261114_091240049_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ab6711",
+      "product_code": "AB 6711",
+      "id": 101244,
+      "name": "AB 6711"
+    }
   },
   {
     "id": 22,
@@ -444,17 +536,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.09.15 동신 4149 여주시 삼교동 공장/KakaoTalk_20261114_082235402_01.jpg",
       "/images/시공사례/25.09.15 동신 4149 여주시 삼교동 공장/KakaoTalk_20261114_082235402_02.jpg",
       "/images/시공사례/25.09.15 동신 4149 여주시 삼교동 공장/KakaoTalk_20261114_082235402_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-as4149",
+      "product_code": "AS 4149",
+      "id": 101296,
+      "name": "AS 4149"
+    }
   },
   {
     "id": 23,
     "title": "안양 약국 LX하우시스 6564 시공",
     "slug": "case-23-lx에코노-6564-안양-약국",
     "location": "안양 약국",
-    "material_summary": "LX하우시스 칩 세라믹",
+    "material_summary": "LX하우시스 에코노플러스 DET6564 칩 세라믹",
     "product_id": null,
     "main_image_url": "/images/시공사례/25.10.17 LX에코노 6564 안양 약국/KakaoTalk_20261114_082432251.jpg",
-    "description": "안양 약국 공간에 LX하우시스 칩 세라믹를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "안양 약국에 LX하우시스 에코노플러스 DET6564 칩 세라믹 데코타일을 시공한 사례입니다.",
     "constructed_at": "2025-10-17",
     "is_active": true,
     "is_featured": false,
@@ -466,7 +564,8 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/25.10.17 LX에코노 6564 안양 약국/KakaoTalk_20261114_082432251.jpg",
       "/images/시공사례/25.10.17 LX에코노 6564 안양 약국/KakaoTalk_20261114_082432251_01.jpg"
-    ]
+    ],
+    "products": null
   },
   {
     "id": 24,
@@ -490,17 +589,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.10.29 KCC 5550 강북구 헬스장/KakaoTalk_20261114_082619243_01.jpg",
       "/images/시공사례/25.10.29 KCC 5550 강북구 헬스장/KakaoTalk_20261114_082619243_02.jpg",
       "/images/시공사례/25.10.29 KCC 5550 강북구 헬스장/KakaoTalk_20261114_082619243_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5550p",
+      "product_code": "TS5550P",
+      "id": 100923,
+      "name": "TS5550P"
+    }
   },
   {
     "id": 25,
     "title": "상도동 빌딩 동신 615·608 시공",
     "slug": "case-25-동신-615-동신-608-상도동-빌딩",
     "location": "상도동 빌딩",
-    "material_summary": "동신 DS 608",
+    "material_summary": "동신 DS 608, 동신 DS 615",
     "product_id": 101297,
     "main_image_url": "/images/시공사례/25.12.24 동신 615, 동신 608 상도동 빌딩/KakaoTalk_20261114_092027423.jpg",
-    "description": "상도동 빌딩 공간에 동신 DS 608를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "상도동 빌딩 대기실·복도에 동신 DS 608, 그 외 공간에 동신 DS 615 데코타일을 시공한 사례입니다.",
     "constructed_at": "2025-12-24",
     "is_active": true,
     "is_featured": false,
@@ -516,7 +621,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.24 동신 615, 동신 608 상도동 빌딩/KakaoTalk_20261114_092027423_03.jpg",
       "/images/시공사례/25.12.24 동신 615, 동신 608 상도동 빌딩/KakaoTalk_20261114_092027423_04.jpg",
       "/images/시공사례/25.12.24 동신 615, 동신 608 상도동 빌딩/KakaoTalk_20261114_092027423_05.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds608",
+      "product_code": "DS 608",
+      "id": 101297,
+      "name": "DS 608"
+    }
   },
   {
     "id": 26,
@@ -540,7 +651,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.25 현대디럭스 1120 동대문 상가/KakaoTalk_20261114_092510751_01.jpg",
       "/images/시공사례/25.12.25 현대디럭스 1120 동대문 상가/KakaoTalk_20261114_092510751_02.jpg",
       "/images/시공사례/25.12.25 현대디럭스 1120 동대문 상가/KakaoTalk_20261114_092510751_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-현대-디럭스-1120",
+      "product_code": "1120",
+      "id": 101621,
+      "name": "1120"
+    }
   },
   {
     "id": 27,
@@ -563,7 +680,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/25.12.31 동신625 서초구 상가/KakaoTalk_20261114_092854925.jpg",
       "/images/시공사례/25.12.31 동신625 서초구 상가/KakaoTalk_20261114_092854925_01.jpg",
       "/images/시공사례/25.12.31 동신625 서초구 상가/KakaoTalk_20261114_092854925_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds625",
+      "product_code": "DS 625",
+      "id": 101308,
+      "name": "DS 625"
+    }
   },
   {
     "id": 28,
@@ -585,7 +708,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.01.12 KCC 5532 인천 상가/KakaoTalk_20261116_130301355.jpg",
       "/images/시공사례/26.01.12 KCC 5532 인천 상가/KakaoTalk_20261116_130301355_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5532m",
+      "product_code": "TS5532M",
+      "id": 100907,
+      "name": "TS5532M"
+    }
   },
   {
     "id": 29,
@@ -609,7 +738,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.01.14 남양주 아파트 LX 하우스 0069/KakaoTalk_20261116_131534323_01.jpg",
       "/images/시공사례/26.01.14 남양주 아파트 LX 하우스 0069/KakaoTalk_20261116_131534323_02.jpg",
       "/images/시공사례/26.01.14 남양주 아파트 LX 하우스 0069/KakaoTalk_20261116_131534323_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-lx-lx하우스-hot-0069-오셔너스-스노우",
+      "product_code": "HOT 0069 오셔너스 스노우",
+      "id": 100943,
+      "name": "HOT 0069 오셔너스 스노우"
+    }
   },
   {
     "id": 30,
@@ -633,7 +768,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.01.15 KCC 5541 대광고등학교/KakaoTalk_20261116_134506498_01.jpg",
       "/images/시공사례/26.01.15 KCC 5541 대광고등학교/KakaoTalk_20261116_134506498_02.jpg",
       "/images/시공사례/26.01.15 KCC 5541 대광고등학교/KakaoTalk_20261116_134506498_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5541p",
+      "product_code": "TS5541P",
+      "id": 100913,
+      "name": "TS5541P"
+    }
   },
   {
     "id": 31,
@@ -654,7 +795,13 @@ export const FALLBACK_CASES = [
     "category": "교육·체육시설",
     "image_urls": [
       "/images/시공사례/26.01.16 KCC 5518 노원 교회 단상/KakaoTalk_20261116_134610991.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5518p",
+      "product_code": "TS5518P",
+      "id": 100904,
+      "name": "TS5518P"
+    }
   },
   {
     "id": 32,
@@ -679,17 +826,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.01.20 동신 616 중원대학교/KakaoTalk_20261116_134709459_02.jpg",
       "/images/시공사례/26.01.20 동신 616 중원대학교/KakaoTalk_20261116_134709459_03.jpg",
       "/images/시공사례/26.01.20 동신 616 중원대학교/KakaoTalk_20261116_134709459_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds616",
+      "product_code": "DS 616",
+      "id": 101302,
+      "name": "DS 616"
+    }
   },
   {
     "id": 33,
     "title": "수원 헬스장 KCC 5548·5546 시공",
     "slug": "case-33-수원-헬스장-kcc-5548-kcc-5546",
     "location": "수원 헬스장",
-    "material_summary": "KCC TS5546P",
+    "material_summary": "KCC TS5548P, KCC TS5546P",
     "product_id": 100918,
     "main_image_url": "/images/시공사례/26.01.22 수원 헬스장 KCC 5548,KCC 5546/KakaoTalk_20261116_134957320.jpg",
-    "description": "수원 헬스장 공간에 KCC TS5546P를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "수원 헬스장에 KCC TS5548P, 사무실에 KCC TS5546P 데코타일을 시공한 사례입니다.",
     "constructed_at": "2026-01-22",
     "is_active": true,
     "is_featured": false,
@@ -703,7 +856,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.01.22 수원 헬스장 KCC 5548,KCC 5546/KakaoTalk_20261116_134957320_01.jpg",
       "/images/시공사례/26.01.22 수원 헬스장 KCC 5548,KCC 5546/KakaoTalk_20261116_134957320_02.jpg",
       "/images/시공사례/26.01.22 수원 헬스장 KCC 5548,KCC 5546/KakaoTalk_20261116_134957320_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5546p",
+      "product_code": "TS5546P",
+      "id": 100918,
+      "name": "TS5546P"
+    }
   },
   {
     "id": 34,
@@ -725,14 +884,20 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.02.07 KCC 5543 서대문 상가/KakaoTalk_20261116_135146396.jpg",
       "/images/시공사례/26.02.07 KCC 5543 서대문 상가/KakaoTalk_20261116_135146396_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5543p",
+      "product_code": "TS5543P",
+      "id": 100915,
+      "name": "TS5543P"
+    }
   },
   {
     "id": 35,
     "title": "성내동 사무실 동신 6207 시공",
     "slug": "case-35-동신차음-6207-성내동-사무실",
     "location": "성내동 사무실",
-    "material_summary": "동신 6207 바닥재",
+    "material_summary": "동신 차음 6207",
     "product_id": null,
     "main_image_url": "/images/시공사례/26.02.10 동신차음 6207 성내동 사무실/KakaoTalk_20261116_135312974.jpg",
     "description": "성내동 사무실 공간에 동신 6207 바닥재를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
@@ -750,7 +915,8 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.02.10 동신차음 6207 성내동 사무실/KakaoTalk_20261116_135312974_02.jpg",
       "/images/시공사례/26.02.10 동신차음 6207 성내동 사무실/KakaoTalk_20261116_135312974_03.jpg",
       "/images/시공사례/26.02.10 동신차음 6207 성내동 사무실/KakaoTalk_20261116_135312974_04.jpg"
-    ]
+    ],
+    "products": null
   },
   {
     "id": 36,
@@ -774,17 +940,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.02.12 동신 625 반포동 사무실/KakaoTalk_20261116_135616481_01.jpg",
       "/images/시공사례/26.02.12 동신 625 반포동 사무실/KakaoTalk_20261116_135616481_02.jpg",
       "/images/시공사례/26.02.12 동신 625 반포동 사무실/KakaoTalk_20261116_135616481_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds625",
+      "product_code": "DS 625",
+      "id": 101308,
+      "name": "DS 625"
+    }
   },
   {
     "id": 37,
-    "title": "전농동 빌라 LX하우시스 6104 시공",
+    "title": "전농동 빌라 동신 아트하우스 AH 6104 시공",
     "slug": "case-37-동신-하우스-6104-전농동-빌라",
     "location": "전농동 빌라",
-    "material_summary": "LX하우시스 6104 바닥재",
-    "product_id": null,
+    "material_summary": "동신 아트하우스 AH 6104",
+    "product_id": 101317,
     "main_image_url": "/images/시공사례/26.02.25 동신 하우스 6104 전농동 빌라/KakaoTalk_20261116_135726822.jpg",
-    "description": "전농동 빌라 공간에 LX하우시스 6104 바닥재를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "전농동 빌라에 동신 아트하우스 AH 6104 바닥재를 시공한 사례입니다.",
     "constructed_at": "2026-02-25",
     "is_active": true,
     "is_featured": false,
@@ -797,7 +969,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.02.25 동신 하우스 6104 전농동 빌라/KakaoTalk_20261116_135726822.jpg",
       "/images/시공사례/26.02.25 동신 하우스 6104 전농동 빌라/KakaoTalk_20261116_135726822_01.jpg",
       "/images/시공사례/26.02.25 동신 하우스 6104 전농동 빌라/KakaoTalk_20261116_135726822_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah6104",
+      "product_code": "AH 6104",
+      "id": 101317,
+      "name": "AH 6104"
+    }
   },
   {
     "id": 38,
@@ -822,7 +1000,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.02.26 용인 수지 학원 KCC 5537/KakaoTalk_20261116_135833700_02.jpg",
       "/images/시공사례/26.02.26 용인 수지 학원 KCC 5537/KakaoTalk_20261116_135833700_03.jpg",
       "/images/시공사례/26.02.26 용인 수지 학원 KCC 5537/KakaoTalk_20261116_135833700_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5537m",
+      "product_code": "TS5537M",
+      "id": 100912,
+      "name": "TS5537M"
+    }
   },
   {
     "id": 39,
@@ -845,17 +1029,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.03.19 녹수 3052 역삼동 사무실/KakaoTalk_20261116_140201472.jpg",
       "/images/시공사례/26.03.19 녹수 3052 역삼동 사무실/KakaoTalk_20261116_140201472_01.jpg",
       "/images/시공사례/26.03.19 녹수 3052 역삼동 사무실/KakaoTalk_20261116_140201472_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-녹수-오키드3000_프리미엄_우드-now-3052",
+      "product_code": "NOW-3052",
+      "id": 101078,
+      "name": "NOW-3052"
+    }
   },
   {
     "id": 40,
-    "title": "신장동 아파트 LX하우시스 6101 시공",
+    "title": "신장동 아파트 동신 아트하우스 AH 6101 시공",
     "slug": "case-40-동신하우스-6101-신장동-아파트",
     "location": "신장동 아파트",
-    "material_summary": "LX하우시스 6101 바닥재",
-    "product_id": null,
+    "material_summary": "동신 아트하우스 AH 6101",
+    "product_id": 101314,
     "main_image_url": "/images/시공사례/26.03.19 동신하우스 6101 신장동 아파트/KakaoTalk_20261116_140018078.jpg",
-    "description": "신장동 아파트 공간에 LX하우시스 6101 바닥재를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "신장동 아파트에 동신 아트하우스 AH 6101 바닥재를 시공한 사례입니다.",
     "constructed_at": "2026-03-19",
     "is_active": true,
     "is_featured": false,
@@ -868,7 +1058,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.03.19 동신하우스 6101 신장동 아파트/KakaoTalk_20261116_140018078.jpg",
       "/images/시공사례/26.03.19 동신하우스 6101 신장동 아파트/KakaoTalk_20261116_140018078_01.jpg",
       "/images/시공사례/26.03.19 동신하우스 6101 신장동 아파트/KakaoTalk_20261116_140018078_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah6101",
+      "product_code": "AH 6101",
+      "id": 101314,
+      "name": "AH 6101"
+    }
   },
   {
     "id": 41,
@@ -893,7 +1089,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.03.20 동신우드 6717 올림픽 선수촌아파트/KakaoTalk_20261116_140310964_02.jpg",
       "/images/시공사례/26.03.20 동신우드 6717 올림픽 선수촌아파트/KakaoTalk_20261116_140310964_03.jpg",
       "/images/시공사례/26.03.20 동신우드 6717 올림픽 선수촌아파트/KakaoTalk_20261116_140310964_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ab6717",
+      "product_code": "AB 6717",
+      "id": 101246,
+      "name": "AB 6717"
+    }
   },
   {
     "id": 42,
@@ -915,7 +1117,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.03.25 LX하우스스타일 0768 동대문 학교/KakaoTalk_20261116_140429266.jpg",
       "/images/시공사례/26.03.25 LX하우스스타일 0768 동대문 학교/KakaoTalk_20261116_140429266_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-lx-lx하우스스타일-zot-0768",
+      "product_code": "ZOT 0768",
+      "id": 100972,
+      "name": "LX 하우스스타일 ZOT 0768 (3.0T)"
+    }
   },
   {
     "id": 43,
@@ -938,7 +1146,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.03.30 KCC 5547 미아동 헬스장/KakaoTalk_20261116_140556768.jpg",
       "/images/시공사례/26.03.30 KCC 5547 미아동 헬스장/KakaoTalk_20261116_140556768_01.jpg",
       "/images/시공사례/26.03.30 KCC 5547 미아동 헬스장/KakaoTalk_20261116_140556768_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5547p",
+      "product_code": "TS5547P",
+      "id": 100919,
+      "name": "TS5547P"
+    }
   },
   {
     "id": 44,
@@ -960,7 +1174,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.04.03 KCC 5532 휘문고강당/KakaoTalk_20261116_140822695.jpg",
       "/images/시공사례/26.04.03 KCC 5532 휘문고강당/KakaoTalk_20261116_140822695_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5532m",
+      "product_code": "TS5532M",
+      "id": 100907,
+      "name": "TS5532M"
+    }
   },
   {
     "id": 45,
@@ -984,7 +1204,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.14 동신 620 부천 사무실/KakaoTalk_20261116_140914486_01.jpg",
       "/images/시공사례/26.04.14 동신 620 부천 사무실/KakaoTalk_20261116_140914486_02.jpg",
       "/images/시공사례/26.04.14 동신 620 부천 사무실/KakaoTalk_20261116_140914486_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds620",
+      "product_code": "DS 620",
+      "id": 101305,
+      "name": "DS 620"
+    }
   },
   {
     "id": 46,
@@ -1008,7 +1234,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.20 LX 34841 둔촌프라자아파트/KakaoTalk_20261116_141019373_01.jpg",
       "/images/시공사례/26.04.20 LX 34841 둔촌프라자아파트/KakaoTalk_20261116_141019373_02.jpg",
       "/images/시공사례/26.04.20 LX 34841 둔촌프라자아파트/KakaoTalk_20261116_141019373_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-지아자연애-zj34841-11",
+      "product_code": "ZJ34841-11",
+      "id": 104443,
+      "name": "지아자연애 아이보리 오크"
+    }
   },
   {
     "id": 47,
@@ -1030,14 +1262,20 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.04.21 KCC 5548 강남 사무실/KakaoTalk_20261116_141337370.jpg",
       "/images/시공사례/26.04.21 KCC 5548 강남 사무실/KakaoTalk_20261116_141337370_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5548p",
+      "product_code": "TS5548P",
+      "id": 100920,
+      "name": "TS5548P"
+    }
   },
   {
     "id": 48,
     "title": "수원 아파트 동신 6202 시공",
     "slug": "case-48-동신-차음-6202-수원-아파트",
     "location": "수원 아파트",
-    "material_summary": "동신 6202 바닥재",
+    "material_summary": "동신 차음 6202",
     "product_id": null,
     "main_image_url": "/images/시공사례/26.04.21 동신 차음 6202 수원 아파트/KakaoTalk_20261116_141217205.jpg",
     "description": "수원 아파트 공간에 동신 6202 바닥재를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
@@ -1054,7 +1292,8 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.21 동신 차음 6202 수원 아파트/KakaoTalk_20261116_141217205_01.jpg",
       "/images/시공사례/26.04.21 동신 차음 6202 수원 아파트/KakaoTalk_20261116_141217205_02.jpg",
       "/images/시공사례/26.04.21 동신 차음 6202 수원 아파트/KakaoTalk_20261116_141217205_03.jpg"
-    ]
+    ],
+    "products": null
   },
   {
     "id": 49,
@@ -1077,7 +1316,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.22 LX 12121 파주 가정집/KakaoTalk_20261116_141453288.jpg",
       "/images/시공사례/26.04.22 LX 12121 파주 가정집/KakaoTalk_20261116_141453288_01.jpg",
       "/images/시공사례/26.04.22 LX 12121 파주 가정집/KakaoTalk_20261116_141453288_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-은행목-eh12121",
+      "product_code": "EH12121",
+      "id": 104401,
+      "name": "은행목 오크"
+    }
   },
   {
     "id": 50,
@@ -1100,7 +1345,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.23 동신 6106 전농동 상가/KakaoTalk_20261116_141749895.jpg",
       "/images/시공사례/26.04.23 동신 6106 전농동 상가/KakaoTalk_20261116_141749895_01.jpg",
       "/images/시공사례/26.04.23 동신 6106 전농동 상가/KakaoTalk_20261116_141749895_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah6106",
+      "product_code": "AH 6106",
+      "id": 101319,
+      "name": "AH 6106"
+    }
   },
   {
     "id": 51,
@@ -1121,7 +1372,13 @@ export const FALLBACK_CASES = [
     "category": "상업공간",
     "image_urls": [
       "/images/시공사례/26.04.23 현대 디럭스 1131 위례 상가 원상복구/KakaoTalk_20261116_141655727.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-현대-디럭스-1131",
+      "product_code": "1131",
+      "id": 101623,
+      "name": "1131"
+    }
   },
   {
     "id": 52,
@@ -1144,7 +1401,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.24 녹수 1625 가락동 상가/KakaoTalk_20261116_141905646.jpg",
       "/images/시공사례/26.04.24 녹수 1625 가락동 상가/KakaoTalk_20261116_141905646_01.jpg",
       "/images/시공사례/26.04.24 녹수 1625 가락동 상가/KakaoTalk_20261116_141905646_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-녹수-프라임1500_600각-npt-1625",
+      "product_code": "NPT-1625",
+      "id": 101100,
+      "name": "NPT-1625"
+    }
   },
   {
     "id": 53,
@@ -1165,7 +1428,13 @@ export const FALLBACK_CASES = [
     "category": "상업공간",
     "image_urls": [
       "/images/시공사례/26.04.27 KCC 5549 성남 식당/KakaoTalk_20261116_142106819.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5549p",
+      "product_code": "TS5549P",
+      "id": 100922,
+      "name": "TS5549P"
+    }
   },
   {
     "id": 54,
@@ -1188,17 +1457,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.27 LX 24081 잠실우성아파트/KakaoTalk_20261116_142037332.jpg",
       "/images/시공사례/26.04.27 LX 24081 잠실우성아파트/KakaoTalk_20261116_142037332_01.jpg",
       "/images/시공사례/26.04.27 LX 24081 잠실우성아파트/KakaoTalk_20261116_142037332_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-뉴청맥-cm24081",
+      "product_code": "CM24081",
+      "id": 104376,
+      "name": "뉴청맥 애쉬"
+    }
   },
   {
     "id": 55,
-    "title": "천호동 주택 LX하우시스 729 시공",
+    "title": "천호동 주택 동신 아트하우스 AH 729 시공",
     "slug": "case-55-동신-하우스-729-천호동-주택",
     "location": "천호동 주택",
-    "material_summary": "LX하우시스 729 바닥재",
-    "product_id": null,
+    "material_summary": "동신 아트하우스 AH 729",
+    "product_id": 101325,
     "main_image_url": "/images/시공사례/26.04.28 동신 하우스 729 천호동 주택/KakaoTalk_20261116_142202637.jpg",
-    "description": "천호동 주택 공간에 LX하우시스 729 바닥재를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "천호동 주택에 동신 아트하우스 AH 729 바닥재를 시공한 사례입니다.",
     "constructed_at": "2026-04-28",
     "is_active": true,
     "is_featured": false,
@@ -1210,17 +1485,23 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.04.28 동신 하우스 729 천호동 주택/KakaoTalk_20261116_142202637.jpg",
       "/images/시공사례/26.04.28 동신 하우스 729 천호동 주택/KakaoTalk_20261116_142202637_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트하우스-ah729",
+      "product_code": "AH 729",
+      "id": 101325,
+      "name": "AH 729"
+    }
   },
   {
     "id": 56,
     "title": "일산 헬스장 KCC 5531·5543·5544 시공",
     "slug": "case-56-kcc-5531-5543-5544-일산-헬스장",
     "location": "일산 헬스장",
-    "material_summary": "KCC TS5531M",
+    "material_summary": "KCC TS5531M, KCC TS5543P, KCC TS5544P",
     "product_id": 100906,
     "main_image_url": "/images/시공사례/26.04.29 KCC 5531,5543,5544 일산 헬스장/KakaoTalk_20261116_142414024.jpg",
-    "description": "일산 헬스장 공간에 KCC TS5531M를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "일산 헬스장 센터 바닥에 KCC TS5531M, 사무실·탈의실에 TS5543P, 공용복도에 TS5544P를 시공한 사례입니다.",
     "constructed_at": "2026-04-29",
     "is_active": true,
     "is_featured": false,
@@ -1234,7 +1515,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.04.29 KCC 5531,5543,5544 일산 헬스장/KakaoTalk_20261116_142414024_01.jpg",
       "/images/시공사례/26.04.29 KCC 5531,5543,5544 일산 헬스장/KakaoTalk_20261116_142414024_02.jpg",
       "/images/시공사례/26.04.29 KCC 5531,5543,5544 일산 헬스장/KakaoTalk_20261116_142414024_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5531m",
+      "product_code": "TS5531M",
+      "id": 100906,
+      "name": "TS5531M"
+    }
   },
   {
     "id": 57,
@@ -1256,7 +1543,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.05.01 동신 4147 화성 상가/KakaoTalk_20261116_142508685.jpg",
       "/images/시공사례/26.05.01 동신 4147 화성 상가/KakaoTalk_20261116_142508685_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-as4147",
+      "product_code": "AS 4147",
+      "id": 101294,
+      "name": "AS 4147"
+    }
   },
   {
     "id": 58,
@@ -1281,7 +1574,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.05 녹수 1013 목동 병원/KakaoTalk_20261116_142600715_02.jpg",
       "/images/시공사례/26.05.05 녹수 1013 목동 병원/KakaoTalk_20261116_142600715_03.jpg",
       "/images/시공사례/26.05.05 녹수 1013 목동 병원/KakaoTalk_20261116_142600715_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-녹수-프라임1500_450각-npt-1013",
+      "product_code": "NPT-1013",
+      "id": 101096,
+      "name": "NPT-1013"
+    }
   },
   {
     "id": 59,
@@ -1303,7 +1602,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.05.13 LX하우스 0065 안양 상가/KakaoTalk_20261116_142653246.jpg",
       "/images/시공사례/26.05.13 LX하우스 0065 안양 상가/KakaoTalk_20261116_142653246_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-lx-lx하우스-hot-0065-라임-스톤-미스트",
+      "product_code": "HOT 0065 라임 스톤 미스트",
+      "id": 100939,
+      "name": "HOT 0065 라임 스톤 미스트"
+    }
   },
   {
     "id": 60,
@@ -1324,7 +1629,13 @@ export const FALLBACK_CASES = [
     "category": "주거공간",
     "image_urls": [
       "/images/시공사례/26.05.18 동신 1540 잠실 오피스텔/KakaoTalk_20261116_142857232.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-as1540",
+      "product_code": "AS 1540",
+      "id": 101269,
+      "name": "AS 1540"
+    }
   },
   {
     "id": 61,
@@ -1346,17 +1657,23 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.05.18 동신 615 미아동 빌라/KakaoTalk_20261116_143058001.jpg",
       "/images/시공사례/26.05.18 동신 615 미아동 빌라/KakaoTalk_20261116_143058001_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-동신-아트타일-ds615",
+      "product_code": "DS 615",
+      "id": 101301,
+      "name": "DS 615"
+    }
   },
   {
     "id": 62,
     "title": "당진 공장 대진 8220·773·5301 시공",
     "slug": "case-62-대진-8220-대진-773-대진-5301-당진-공장",
     "location": "당진 공장",
-    "material_summary": "대진 DT773",
+    "material_summary": "대진 DOT8220, 대진 DT773, 대진 DW5301",
     "product_id": 101166,
     "main_image_url": "/images/시공사례/26.05.21 대진 8220,대진 773, 대진 5301 당진 공장/KakaoTalk_20261116_143436806.jpg",
-    "description": "당진 공장 공간에 대진 DT773를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "당진 공장에 대진 DOT8220, DT773, DW5301 바닥재를 시공한 사례입니다.",
     "constructed_at": "2026-05-21",
     "is_active": true,
     "is_featured": false,
@@ -1369,7 +1686,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.21 대진 8220,대진 773, 대진 5301 당진 공장/KakaoTalk_20261116_143436806.jpg",
       "/images/시공사례/26.05.21 대진 8220,대진 773, 대진 5301 당진 공장/KakaoTalk_20261116_143436806_01.jpg",
       "/images/시공사례/26.05.21 대진 8220,대진 773, 대진 5301 당진 공장/KakaoTalk_20261116_143436806_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-대진-dt773",
+      "product_code": "DT773",
+      "id": 101166,
+      "name": "DT773"
+    }
   },
   {
     "id": 63,
@@ -1392,7 +1715,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.23 현대 디럭스 1131 수원 원상복구/KakaoTalk_20261116_143538970.jpg",
       "/images/시공사례/26.05.23 현대 디럭스 1131 수원 원상복구/KakaoTalk_20261116_143538970_01.jpg",
       "/images/시공사례/26.05.23 현대 디럭스 1131 수원 원상복구/KakaoTalk_20261116_143538970_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-현대-디럭스-1131",
+      "product_code": "1131",
+      "id": 101623,
+      "name": "1131"
+    }
   },
   {
     "id": 64,
@@ -1414,7 +1743,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.05.25 현대 디럭스 1120 강남 원상복구/KakaoTalk_20261116_143620869.jpg",
       "/images/시공사례/26.05.25 현대 디럭스 1120 강남 원상복구/KakaoTalk_20261116_143620869_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-현대-디럭스-1120",
+      "product_code": "1120",
+      "id": 101621,
+      "name": "1120"
+    }
   },
   {
     "id": 65,
@@ -1439,17 +1774,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.26 LX 24711 월곡동 주택/KakaoTalk_20261116_144515912_02.jpg",
       "/images/시공사례/26.05.26 LX 24711 월곡동 주택/KakaoTalk_20261116_144515912_03.jpg",
       "/images/시공사례/26.05.26 LX 24711 월곡동 주택/KakaoTalk_20261116_144515912_04.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-뉴청맥-cm24711",
+      "product_code": "CM24711",
+      "id": 104380,
+      "name": "뉴청맥 블랑 오크"
+    }
   },
   {
     "id": 66,
     "title": "광명 유플래닛타워 LX하우시스 6952·6950 시공",
     "slug": "case-66-lx-6952-lx-6950-프레스티지-광명-유플래닛타워",
     "location": "광명 유플래닛타워",
-    "material_summary": "LX하우시스 LX 프레스티지 5T PTT6952 샌드 베이지",
+    "material_summary": "LX하우시스 PTT6952 샌드 베이지, LX하우시스 PTT6950 미스티 콘크리트",
     "product_id": 106069,
     "main_image_url": "/images/시공사례/26.05.28 LX 6952  LX 6950 프레스티지 광명 유플래닛타워/KakaoTalk_20261116_153504370.jpg",
-    "description": "광명 유플래닛타워 공간에 LX하우시스 LX 프레스티지 5T PTT6952 샌드 베이지를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "광명 유플래닛타워에 LX하우시스 프레스티지 PTT6952 샌드 베이지와 PTT6950 미스티 콘크리트 바닥재를 시공한 사례입니다.",
     "constructed_at": "2026-05-28",
     "is_active": true,
     "is_featured": true,
@@ -1462,7 +1803,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.28 LX 6952  LX 6950 프레스티지 광명 유플래닛타워/KakaoTalk_20261116_153504370.jpg",
       "/images/시공사례/26.05.28 LX 6952  LX 6950 프레스티지 광명 유플래닛타워/KakaoTalk_20261116_153504370_01.jpg",
       "/images/시공사례/26.05.28 LX 6952  LX 6950 프레스티지 광명 유플래닛타워/KakaoTalk_20261116_153504370_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "decotile-lx-prestige-600각-ptt6952-샌드베이지",
+      "product_code": "PTT6952",
+      "id": 106069,
+      "name": "LX 프레스티지 5T PTT6952 샌드 베이지"
+    }
   },
   {
     "id": 67,
@@ -1488,7 +1835,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.29 LX 14721 부천 아파트/KakaoTalk_20261116_153248416_03.jpg",
       "/images/시공사례/26.05.29 LX 14721 부천 아파트/KakaoTalk_20261116_153248416_04.jpg",
       "/images/시공사례/26.05.29 LX 14721 부천 아파트/KakaoTalk_20261116_153248416_05.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "장판-lx하우시스-은행목-eh14721",
+      "product_code": "EH14721",
+      "id": 104408,
+      "name": "은행목 클라우드 크림"
+    }
   },
   {
     "id": 68,
@@ -1512,7 +1865,13 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.05.30 KCC 5518 용산 상가/KakaoTalk_20261116_153624760_01.jpg",
       "/images/시공사례/26.05.30 KCC 5518 용산 상가/KakaoTalk_20261116_153624760_02.jpg",
       "/images/시공사례/26.05.30 KCC 5518 용산 상가/KakaoTalk_20261116_153624760_03.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5518p",
+      "product_code": "TS5518P",
+      "id": 100904,
+      "name": "TS5518P"
+    }
   },
   {
     "id": 69,
@@ -1534,7 +1893,13 @@ export const FALLBACK_CASES = [
     "image_urls": [
       "/images/시공사례/26.05.30 유성 5401 마포 상가 원상복구/KakaoTalk_20261116_153705302.jpg",
       "/images/시공사례/26.05.30 유성 5401 마포 상가 원상복구/KakaoTalk_20261116_153705302_01.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-유성-피오네-모던_600각-fsm-5401",
+      "product_code": "FSM 5401",
+      "id": 101372,
+      "name": "FSM 5401"
+    }
   },
   {
     "id": 70,
@@ -1557,17 +1922,23 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.06.02 KCC 5543 시흥 삼양테크노파크/KakaoTalk_20261116_153835824.jpg",
       "/images/시공사례/26.06.02 KCC 5543 시흥 삼양테크노파크/KakaoTalk_20261116_153835824_01.jpg",
       "/images/시공사례/26.06.02 KCC 5543 시흥 삼양테크노파크/KakaoTalk_20261116_153835824_02.jpg"
-    ]
+    ],
+    "products": {
+      "slug": "데코타일-kcc-kcc_square-ts5543p",
+      "product_code": "TS5543P",
+      "id": 100915,
+      "name": "TS5543P"
+    }
   },
   {
     "id": 71,
     "title": "삼성동 사무실 LX하우시스 6243 시공",
     "slug": "case-71-lx-6243-삼성동-사무실",
     "location": "삼성동 사무실",
-    "material_summary": "LX하우시스 메탈 콘크리트",
+    "material_summary": "LX하우시스 에코노플러스 DET6243 메탈 콘크리트",
     "product_id": null,
     "main_image_url": "/images/시공사례/26.06.03 LX 6243  삼성동 사무실/KakaoTalk_20261116_153924774.jpg",
-    "description": "삼성동 사무실 공간에 LX하우시스 메탈 콘크리트를 정밀 시공한 사례입니다. 동경바닥재 전문 시공팀이 정밀한 바닥 레벨링과 세심한 이음새 마감으로 견고하고 쾌적한 보행감을 완성했습니다.",
+    "description": "삼성동 사무실에 LX하우시스 에코노플러스 DET6243 메탈 콘크리트 데코타일을 시공한 사례입니다.",
     "constructed_at": "2026-06-03",
     "is_active": true,
     "is_featured": false,
@@ -1580,6 +1951,7 @@ export const FALLBACK_CASES = [
       "/images/시공사례/26.06.03 LX 6243  삼성동 사무실/KakaoTalk_20261116_153924774.jpg",
       "/images/시공사례/26.06.03 LX 6243  삼성동 사무실/KakaoTalk_20261116_153924774_01.jpg",
       "/images/시공사례/26.06.03 LX 6243  삼성동 사무실/KakaoTalk_20261116_153924774_02.jpg"
-    ]
+    ],
+    "products": null
   }
 ];

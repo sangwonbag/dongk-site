@@ -47,8 +47,14 @@ function CasePhotoCard({ caseItem, matchType, materialCode }) {
   return (
     <article className="real-case-card">
       <Link to={destination} className="real-case-main-photo" aria-label={displayTitle + ' 전체 시공 사진 보기'}>
-        <CaseImage source={photos[0]} alt={displayTitle + ' 실제 시공 사진'} />
-        <span className="real-case-photo-label">실제 시공 현장</span>
+        {photos.length > 0 ? (
+          <>
+            <CaseImage source={photos[0]} alt={displayTitle + ' 해당 자재 실제 시공 사진'} />
+            <span className="real-case-photo-label">실제 시공 현장</span>
+          </>
+        ) : (
+          <span className="real-case-photo-label">자재별 사진 미확인 · 전체 현장 보기</span>
+        )}
         {photos.length > 1 && <span className="real-case-photo-count">{photos.length < allPhotos.length ? '해당 자재 사진 ' : '사진 '}{photos.length}장</span>}
       </Link>
       <div className="real-case-info">
