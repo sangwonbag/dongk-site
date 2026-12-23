@@ -103,7 +103,7 @@ function CasePhotoCard({ caseItem, matchType, materialCode }) {
  * reuses the original case's pictures, title, text, location, material spec
  * and date; no copies are stored on the products table.
  */
-function ConstructionCaseExamples({ material, fallback = null }) {
+function ConstructionCaseExamples({ material, fallback = null, onCasesLoaded }) {
   const [publishedCases, setPublishedCases] = useState([]);
   const [resolved, setResolved] = useState(false);
 
@@ -119,6 +119,10 @@ function ConstructionCaseExamples({ material, fallback = null }) {
       });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (resolved) onCasesLoaded?.(publishedCases);
+  }, [resolved, publishedCases, onCasesLoaded]);
 
   const matchingCases = useMemo(() => {
     if (!material) return [];
