@@ -1,0 +1,75 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>주문서 | 동경바닥재</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#202b3b;font:15px/1.55 system-ui,sans-serif;letter-spacing:-.035em;word-break:keep-all}button,input{font:inherit;color:inherit;letter-spacing:inherit}button{border:0;cursor:pointer;background:transparent;font-weight:600;border-radius:10px}button:hover{filter:brightness(.95)}header{background:white;border-bottom:1px solid #e8ecf0}nav,main{max-width:1110px;margin:auto;padding:0 24px}nav,.row,.line,.qty,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{height:74px}.brand{font-size:20px;font-weight:800;gap:9px}.tag{background:#eaf3ff;color:#236bd3;font-size:12px;padding:5px 10px;border-radius:7px;font-weight:700}h1{margin:34px 0 22px;font-size:30px}h2{font-size:19px;margin:0}small,.muted{color:#718095;font-size:13px}.layout{display:grid;grid-template-columns:1.8fr 1fr;gap:22px;align-items:start}section{background:white;border:1px solid #e6ebf1;border-radius:18px;padding:25px;margin-bottom:16px}em{color:#2677ed;font-style:normal}.line{padding:20px 0;border-bottom:1px solid #edf0f3}.line:last-child{padding-bottom:0;border:0}.tile{width:74px;height:74px;border-radius:10px;background:repeating-linear-gradient(3deg,#ffffff18 0 1px,transparent 2px 5px),linear-gradient(110deg,#c49e75,#f1dbb9,#c4a07d);box-shadow:inset 0 0 0 1px #0001}.t1{background:radial-gradient(ellipse at 10% 25%,#fff7,transparent 60%),linear-gradient(135deg,#aaa8a1,#deddd6 44%,#bebdb9 46%,#e3e0db 50%,#b2b0ac)}.t2{background:#eef2f6;display:grid;place-items:center}.name{flex:1}.name b{display:block;margin-bottom:4px}.qty{gap:0;border:1px solid #dae1ea;border-radius:9px;font-size:14px}.qty button{width:31px;height:32px;font-size:18px}.qty span{min-width:21px;text-align:center}.price{min-width:92px;text-align:right}.bill .row{margin:17px 0;color:#536174}.bill .row b{color:#212f42}.total{border-top:1px solid #e6ebf1;padding-top:19px}.total strong{font-size:26px;color:#2377f3}.primary{background:#287cf5;color:white;width:100%;padding:15px;font-size:17px}.hint{text-align:center;margin:11px 0 0;color:#738195;font-size:12px}.delivery{margin-top:16px;font-size:14px}dialog{padding:0;border:0;border-radius:24px;width:min(710px,96vw);max-width:none;max-height:95dvh;color:inherit;box-shadow:0 20px 70px #1623372b}dialog::backdrop{background:#18253768;backdrop-filter:blur(3px)}.wrap{display:grid;grid-template-columns:1fr 212px;min-height:330px}.pane{padding:26px;display:flex;flex-direction:column}.side{background:#f7f9fc;padding:64px 20px 22px;display:flex;flex-direction:column;gap:6px}.side strong{font-size:25px}.warn{margin-top:auto;padding:11px;background:#ffce58;border-radius:10px;font-size:13px;font-weight:650}.close{position:absolute;right:14px;top:10px;font-size:28px;color:#8894a4;z-index:1}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button,.bank{background:#f3f5f8;padding:12px 3px;font-size:13px;min-height:74px}.grid button:hover,.bank:hover{background:#eaf3ff;outline:1px solid #3182f6}.grid b{display:block;margin-bottom:6px;letter-spacing:-.045em;font-size:15px}.label{margin:19px 0 9px;font-size:13px;color:#68788e}.bank{text-align:left;padding:14px 18px;min-height:52px;font-size:15px}.panel,input[type=email],select{width:100%;border:1px solid #dce2eb;border-radius:10px;padding:13px;margin:16px 0;font:inherit;background:white;color:inherit}.bottom{margin-top:auto;padding-top:24px}.agree{display:flex;align-items:center;margin-bottom:16px;gap:7px;font-size:14px}input[type=checkbox]{width:20px;height:20px;accent-color:#287cf5}.primary:disabled{background:#b4cef5;cursor:default}.check{display:grid;place-items:center;background:#287cf5;color:white;border-radius:50%;width:55px;height:55px;font-size:30px;margin:42px auto 22px}.center{text-align:center}.center h2{font-size:23px}
+@media(max-width:800px){.layout{display:block}nav,main{padding:0 15px}nav{height:60px}h1{font-size:24px;margin:20px 0 14px}section{padding:17px}.line{display:grid;grid-template-columns:59px 1fr auto;gap:8px 12px;padding:15px 0}.tile{width:59px;height:62px;grid-row:span 2}.name{grid-column:2/4}.qty{justify-self:start}.price{font-size:14px}.bill{margin-bottom:96px}.paybar{position:fixed;bottom:0;left:0;right:0;background:white;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -3px 20px #12264310}.hint{margin:4px 0 0}.wrap{display:flex;flex-direction:column-reverse;min-height:0}.side{padding:16px 20px;gap:0}.side small,.side>span{display:none}.side strong{font-size:21px}.warn{background:none;color:#925400;padding:0;font-size:12px}.pane{padding:18px;min-height:380px}.grid button{min-height:62px;padding:8px 0;font-size:12px}.grid b{font-size:13px}.label{margin:12px 0 6px}dialog{width:100%;margin:auto 0 0;border-radius:23px 23px 0 0}.close{position:sticky;float:right;top:8px;margin-right:10px;height:0}.wrap{clear:both}.delivery{font-size:13px}}
+</style>
+<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="#287cf5"><path d="M1 9 16 1 31 9 16 17Z M1 13 16 21 31 13V18L16 26 1 18Z M1 21 16 29 31 21V25L16 32 1 25Z"/></svg>동경바닥재</div><span class="tag">테스트 주문</span></nav></header>
+<main><div class="row"><h1>주문서</h1><small>장바구니　›　<em>주문·결제</em>　›　완료</small></div>
+<div class="layout"><div><section><div class="row"><h2>주문 자재 <em>3</em></h2><small>예시 단가 · 부가세 별도</small></div><div id="items"></div></section>
+<section><div class="row"><h2>배송 정보</h2><span class="tag">화물 착불</span></div><div class="delivery">테스트 고객　·　010-0000-0000<br>경기도 하남시 미사대로 000, 샘플 현장<br><small>배송비는 수령 시 별도 지불합니다.</small></div></section></div>
+<section class="bill"><h2>결제 금액</h2><div id="summary"></div><div class="paybar"><button class="primary" id="pay" onclick="choose();modal.showModal()"></button><p class="hint">테스트 전용 · 실제 주문과 결제는 발생하지 않습니다.</p></div></section></div></main>
+<dialog id="modal" aria-label="테스트 결제"><button class="close" aria-label="닫기" onclick="modal.close()">×</button><div class="wrap"><div class="pane" id="pane"></div><div class="side"><small>상품명</small><span>KCC 데코타일 외 2종</span><br style="display:none"><small style="margin-top:14px">결제 금액</small><strong id="amount"></strong><div class="warn">실제 결제가 되지 않는 테스트 화면입니다.</div></div></div></dialog>
+<script src="https://js.tosspayments.com/v2/standard"></script><script>
+const goods=[['KCC 센스타일 TS5548P','데코타일 · 457각',25000,4],['KCC 센스타일 TS5546P','데코타일 · 457각',25000,2],['데코타일 전용 본드','부자재 · 10kg',32000,1]]
+const won=n=>n.toLocaleString('ko-KR')+'원'
+const can='<svg width="52" height="55" viewBox="0 0 56 60"><path d="M7 15Q28 -9 49 15" fill="none" stroke="#74879e" stroke-width="2"/><path d="M6 14H50L46 53Q28 59 10 53Z" fill="#fff" stroke="#cdd5df"/><path fill="#225294" d="M7 23H49L47 44H9Z"/><rect x="4" y="11" width="48" height="7" rx="3" fill="#183d76"/><text x="28" y="36" text-anchor="middle" fill="white" font-size="10" font-weight="bold">BOND</text></svg>'
+function draw(){
+items.innerHTML=goods.map(([n,d,p,q],i)=>'<div class="line"><div class="tile t'+i+'">'+(i===2?can:'')+'</div><div class="name"><b>'+n+'</b><small>'+d+' · '+won(p)+' / '+(i===2?'통':'박스')+'</small></div><div class="qty"><button aria-label="'+n+' 감소" onclick="change('+i+',-1)">−</button><span>'+q+'</span><button aria-label="'+n+' 증가" onclick="change('+i+',1)">+</button></div><b class="price">'+won(p*q)+'</b></div>').join('')
+let s=goods.reduce((a,g)=>a+g[2]*g[3],0)
+amount.textContent=won(s+s/10)
+summary.innerHTML='<div class="row">공급가액<b>'+won(s)+'</b></div><div class="row">부가세 (10%)<b>'+won(s/10)+'</b></div><div class="row">배송비<b>착불</b></div><div class="row total">최종 결제 금액<strong>'+amount.textContent+'</strong></div>'
+pay.textContent=amount.textContent+' 결제하기'
+}
+function change(i,d){goods[i][3]=Math.max(1,Math.min(99,goods[i][3]+d));draw()}
+draw()
+const providers=['TOSSPAY','NAVERPAY','KAKAOPAY']
+const names=['토스페이','네이버페이','카카오페이']
+function choose(){
+ pane.innerHTML='<h2>결제 방법을 선택해주세요</h2><div class="label">간편결제</div><div class="grid">'+
+ ['● toss pay','N Pay','kakao pay'].map((m,i)=>'<button onclick="start('+i+')"><b style="color:'+['#1469ed','#008848','#38211a'][i]+'">'+m+'</b>'+names[i]+'</button>').join('')+
+ '</div><p class="muted">선택한 간편결제의 테스트 창으로 이동합니다.</p><p role="status" id="feedback"></p>'
+}
+async function api(data){
+ const r=await fetch('/api/toss-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const body=await r.json()
+ if(!r.ok)throw Error(body.error||'서버 오류')
+ return body
+}
+async function start(i){
+ const nodes=pane.querySelectorAll('button')
+ nodes.forEach(n=>n.disabled=true)
+ const message=document.getElementById('feedback')
+ message.textContent='결제창을 준비하고 있습니다.'
+ try{
+  const data={provider:providers[i],qty:goods.map(g=>g[3])}
+  const {ck,total,orderId}=await api({...data,action:'start'})
+  if(won(total)!==amount.textContent||!ck.startsWith('test_ck_'))throw Error('테스트 설정과 금액을 확인하세요.')
+  sessionStorage.setItem('dk-test-'+orderId,JSON.stringify({...data,orderId}))
+  const url=location.origin+location.pathname
+  await TossPayments(ck).payment({customerKey:TossPayments.ANONYMOUS}).requestPayment({
+   method:'CARD',amount:{currency:'KRW',value:total},orderId,orderName:'KCC 센스타일 외 2종 테스트',
+   successUrl:url+'?result=success',failUrl:url+'?result=fail',card:{flowMode:'DIRECT',easyPay:data.provider}})
+  message.textContent='결제 결과를 기다리고 있습니다.'
+ }catch(e){message.textContent=e.message||'결제창을 열 수 없습니다.'}
+ finally{nodes.forEach(n=>n.disabled=false)}
+}
+async function returned(){
+ const q=new URLSearchParams(location.search)
+ if(!q.has('result'))return
+ const id=q.get('orderId')
+ const data=JSON.parse(sessionStorage.getItem('dk-test-'+id)||'null')
+ history.replaceState(null,'',location.pathname)
+ pane.textContent='결제 승인 확인 중'
+ modal.showModal()
+ try{
+  if(q.get('result')!=='success')throw Error('결제가 취소되었거나 인증에 실패했습니다.')
+  if(!data||data.orderId!==id)throw Error('기존 주문을 확인할 수 없습니다.')
+  goods.forEach((g,i)=>g[3]=data.qty[i]);draw()
+  const r=await api({...data,action:'confirm',amount:Number(q.get('amount')),paymentKey:q.get('paymentKey')})
+  if(r.status!=='DONE'||won(r.total)!==amount.textContent)throw Error('승인 결과 확인 필요')
+  sessionStorage.removeItem('dk-test-'+id)
+  pane.textContent=names[providers.indexOf(data.provider)]+' 테스트 승인 완료 · '+won(r.total)
+ }catch(e){pane.textContent=e.message}
+}
+returned()
+</script></html>
