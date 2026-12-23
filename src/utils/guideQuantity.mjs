@@ -9,6 +9,11 @@ export function calculateTileQuantity(pyeong, boxArea, wastePercent) {
   const boxes = Math.ceil(orderArea / Number(boxArea) - 1e-10);
   return { netArea, orderArea, boxes };
 }
+export function calculateTileMaterialCost(boxes, unitPrice) {
+  if (!Number.isSafeInteger(boxes) || boxes < 1 || !valid(unitPrice, 1, 100000000) || !Number.isSafeInteger(Number(unitPrice))) return null;
+  const total = boxes * Number(unitPrice);
+  return Number.isSafeInteger(total) ? total : null;
+}
 export function calculateWallpaperQuantity(wallLength, rollWidth, rollLength, cutLength) {
   if (!valid(wallLength, .01, 10000) || !valid(rollWidth, .01, 10) || !valid(rollLength, .01, 1000) || !valid(cutLength, .01, 100)) return null;
   const stripsPerRoll = Math.floor(Number(rollLength) / Number(cutLength) + 1e-10);

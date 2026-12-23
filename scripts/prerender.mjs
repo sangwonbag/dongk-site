@@ -1,5 +1,6 @@
 import { catalogHubLink, writeCatalogPages } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
+import { SAMPLEBOOK_SEO_TITLE, SAMPLEBOOK_SEO_DESCRIPTION, KCC_CATALOG_LINKS } from '../src/data/buyingGuides.js';
 import { COMMERCIAL_PRODUCT_LINKS } from '../src/data/quoteSearchSeo.mjs';
 import { COMPANY_CONFIG } from '../src/data/companyConfig.js';
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from '../src/data/localBusinessSeo.js';
@@ -102,10 +103,10 @@ async function runPrerender() {
     {
       route: '/samplebooks',
       outPath: path.join(distDir, 'samplebooks', 'index.html'),
-      title: '샘플북 조회 | 동경바닥재 - 브랜드별 E-카탈로그 및 Sample Book',
-      description: 'KCC, LX, 동신, 재영, 이건, 구정 등 바닥재 대표 제조사의 E-카탈로그 및 샘플북을 고해상도로 편리하게 조회하세요.',
+      title: SAMPLEBOOK_SEO_TITLE,
+      description: SAMPLEBOOK_SEO_DESCRIPTION,
       canonical: `${BASE_URL}/samplebooks`,
-      contentHtml: `<main><h1>샘플북 조회</h1><p>브랜드별 바닥재 카탈로그를 확인하세요.</p></main>`
+      contentHtml: `<main><h1>바닥재 샘플북·카탈로그</h1><p>${htmlEscape(SAMPLEBOOK_SEO_DESCRIPTION)}</p><p>${link(["KCC 장판·센스타일·센스레이 샘플북 안내", "/guide/kcc-flooring-catalogs"])}</p><ul>${KCC_CATALOG_LINKS.map(item => `<li>${link(item)}</li>`).join("")}</ul><p>${link(["장판 두께별 비교", "/guide/vinyl-thickness"])} · ${link(["자재찾기", "/materials"])}</p></main>`
     },
     {
       route: '/cases',

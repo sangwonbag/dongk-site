@@ -9,7 +9,26 @@ function guide(slug, categoryGroup, relatedCategory, title, summary, sections, l
   };
 }
 
+export const SAMPLEBOOK_SEO_TITLE = "바닥재 샘플북·카탈로그 | KCC 센스타일·센스레이·장판 | 동경바닥재";
+export const SAMPLEBOOK_SEO_DESCRIPTION = "KCC 센스타일 트랜디·프로, 센스레이, 숲 도담 2.7T·3.2T, LX 장판과 마루·벽지 등 등록된 브랜드별 샘플북과 제품 색상·품번을 확인하세요.";
+export const KCC_CATALOG_LINKS = [
+  ["KCC 센스타일 트랜디 샘플북", "/samplebooks?bookId=kcc-senstyle-trendy-2025"],
+  ["KCC 센스타일 프로 샘플북", "/samplebooks?bookId=kcc-senstyle-pro-2025"],
+  ["KCC 센스레이 샘플북", "/samplebooks?bookId=kcc-senselay-2025"],
+  ["KCC 숲 도담 2.7T·3.2T 샘플북", "/samplebooks?bookId=kcc-dodam-2026"],
+  ["KCC 숲 휴가온 4.5T·5.0T 샘플북", "/samplebooks?bookId=kcc-hyugaon-2025"]
+];
+
 export const buyingGuides = [
+  guide('kcc-flooring-catalogs', 'types', '데코타일', 'KCC 장판 샘플북·센스타일·센스레이 카탈로그 안내',
+    'KCC 숲 도담 2.7T·3.2T, 숲 휴가온 4.5T·5.0T 장판과 센스타일 트랜디·프로, 센스레이의 등록된 샘플북을 열어 제품명과 품번을 확인하세요. 숲 옥 2.2T는 모델별 카탈로그 등록 여부를 별도로 확인해야 합니다.', [
+      ['KCC 장판 2.2T 샘플북과 숲 옥', '사이트에서 숲 옥은 2.2T 라인으로 분류됩니다. 현재 확인된 정적 샘플북 목록에는 숲 옥 2.2T 개별 카탈로그가 없습니다. KCC 장판 제품 목록에서 품번을 확인하거나 정확한 제품명과 원하는 샘플북을 문의하세요. 다른 두께의 샘플북을 2.2T로 대체하지 않습니다.'],
+      ['KCC 장판 2.7T 샘플북과 숲 도담', '등록된 2026 KCC 숲 도담 샘플북에는 2.7T와 3.2T 컬렉션이 포함됩니다. 색상과 디자인을 비교하고, 주문할 품번의 두께와 포장·시공 규격을 별도로 확인하세요. 숲 휴가온은 4.5T·5.0T 샘플북으로 안내합니다.'],
+      ['KCC 센스타일 트랜디·프로 샘플북과 시공', '센스타일 트랜디와 센스타일 프로는 각각 등록된 샘플북이 있습니다. 실제 시공 예시는 제품번호, 빛의 방향, 타일 배치가 맞는 사진을 확인하고 타일 크기와 박스당 면적을 기준으로 주문량을 계산하세요.'],
+      ['KCC 센스레이 1박스 평수 및 제품번호 확인', '등록된 B3182J 콘그레이 및 B0114J 텍스처 콘크리트 제품은 457.2×914.4mm, 6매/2.51㎡(약 0.76평)입니다. 다른 모델의 규격은 실제 박스 라벨 또는 제품 상세에서 확인하세요.'],
+      ['샘플북 확인 후 자재를 선택하는 방법', '카탈로그에서 제품군과 품번을 기록하고 자재찾기에서 검색하세요. 화면 색상은 실제 자재와 다를 수 있습니다. 시공사례와 현장 샘플을 비교하고 면적, 희망 품번, 기존 바닥 상태를 알려 주시면 견적 상담을 받을 수 있습니다.']
+    ], [...KCC_CATALOG_LINKS, ['KCC 숲 옥 2.2T 제품 검색','/materials?category=장판&brand=KCC&q=숲%20옥'], ['KCC 장판 전체 보기','/materials?category=장판&brand=KCC'], ['KCC 데코타일 제품','/materials?category=데코타일&brand=KCC'], ['데코타일 계산기','/guide/decotile-quantity'], ['장판 두께 비교','/guide/vinyl-thickness'], ['시공사례','/cases'], ['무료 견적 문의','/estimate/request']]),
+
   guide('decotile-selection', 'types', '데코타일', '데코타일 고르는 법과 450각·600각 수량 비교',
     '데코타일은 같은 면적이라도 타일 크기와 한 박스에 든 매수에 따라 주문량이 달라집니다. 제품 규격과 시공할 방의 가로·세로를 함께 확인하세요.', [
       ['450각과 600각 중 어느 쪽이 잘 맞을까요?', '폭이 2.4m인 복도에 폭 600mm 타일을 놓으면 계산상 네 장이 들어갑니다. 450각으로 부르는 제품 중 실제 폭이 457.2mm인 제품은 다섯 장을 놓으면 114mm가 남습니다. 양쪽 끝에 좁은 조각이 생기지 않도록 시작 위치도 함께 비교해 보세요.'],

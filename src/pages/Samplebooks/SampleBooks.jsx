@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { sampleBooks } from "../../data/samplebooks.db";
+import { SAMPLEBOOK_SEO_TITLE, SAMPLEBOOK_SEO_DESCRIPTION } from "../../data/buyingGuides";
 import { supabase } from "../../lib/supabaseClient";
 import { getComputedBrand } from "../../utils/brandUtils";
 import { getSampleBookTarget, openCatalogWindow } from "../../utils/samplebookResolver";
@@ -207,13 +208,14 @@ export default function SampleBooks() {
   return (
     <MainLayout className="samplebooks-page">
       <SEO 
-        title="샘플북 조회 | 동경바닥재 - 브랜드별 E-카탈로그 및 Sample Book"
-        description="KCC, LX, 현대L&C, 동신, 이건, 구정 등 바닥재 대표 제조사의 공식 E-카탈로그 및 샘플북을 고해상도로 편리하게 조회하세요."
+        title={SAMPLEBOOK_SEO_TITLE}
+        description={SAMPLEBOOK_SEO_DESCRIPTION}
         canonical="https://dkfloor.co.kr/samplebooks"
       />
       <div className="samplebooks-container">
         <main className="sb-content full">
           <SamplebookDraftBar draft={draft} />
+          <p style={{ margin: "0 0 10px", fontSize: "14px" }}><Link to="/guide/kcc-flooring-catalogs">KCC 장판·센스타일·센스레이 샘플북 안내</Link></p>
           <div className="samplebooks-filter-section">
             {/* ✅ 헤더 & 검색창 */}
             <div className="sb-header-search-bar">
