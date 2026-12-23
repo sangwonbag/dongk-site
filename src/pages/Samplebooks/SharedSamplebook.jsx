@@ -125,7 +125,7 @@ export default function SharedSamplebook() {
           {!share.isShared && <div className="sharebook-card-body"><button type="button" className="sharebook-secondary" onClick={() => draft.change(entry.ref)}>목록에서 빼기</button></div>}
         </article>)}
       </div>}
-      {!!refs.length && <section className="sharebook-sharebox" aria-label="공유 링크">
+      {!!refs.length && <section className="sharebook-sharebox" aria-label="샘플북 링크 만들기">
         <h2>{forwarding ? "선택 결과 보내기" : "샘플북 공유하기"} ({outgoing.length}개)</h2>
         <p>{forwarding ? "선택한 자재만 담긴 링크를 복사하거나 카카오톡으로 보내세요." : "받는 사람은 로그인 없이 링크를 열 수 있습니다."}</p>
         <div className="sharebook-actions"><button type="button" disabled={!url || loading} className="sharebook-primary" onClick={send}>카카오톡 등으로 공유</button><button type="button" disabled={!url || loading} className="sharebook-secondary" onClick={copy}>링크 복사</button></div>

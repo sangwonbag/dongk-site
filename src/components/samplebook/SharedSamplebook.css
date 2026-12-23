@@ -1,4 +1,4 @@
-.sharebook-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin:0 0 20px;border:1px solid #d9d5c8;border-radius:12px;background:#fbfaf7;color:#262a2e;min-width:0}
+.sharebook-bar{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:16px;padding:16px 18px;margin:0 0 20px;border:1px solid #d9d5c8;border-radius:12px;background:#fbfaf7;color:#262a2e;min-width:0}
 .sharebook-bar strong{font-size:16px}.sharebook-bar p{font-size:13px;line-height:1.55;margin:4px 0 0;color:#535961}
 .sharebook-primary,.sharebook-secondary,.sharebook-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:8px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;text-align:center;box-sizing:border-box}
 .sharebook-primary{background:#32453b;color:white;border:1px solid #32453b;white-space:nowrap}
@@ -18,7 +18,7 @@
 .sharebook-card-body{padding:15px;display:flex;flex-direction:column;gap:9px;flex:1}
 .sharebook-card h2{font-size:16px;line-height:1.4;overflow-wrap:anywhere;margin:0}.sharebook-card p{font-size:13px;margin:0;color:#5a605a;overflow-wrap:anywhere}
 .sharebook-card .sharebook-secondary{margin-top:auto;white-space:normal}
-.sharebook-case{border-radius:7px;overflow:hidden;max-height:150px;background:#f0f0eb}
+.sharebook-case{border-radius:7px;overflow:hidden;background:#f0f0eb}
 .sharebook-case img{height:135px;object-fit:cover}.sharebook-case span{display:block;padding:5px 8px;font-size:12px}
 .sharebook-sharebox{border:1px solid #d9d5c8;background:#fbfaf7;border-radius:12px;padding:18px;margin:25px 0}
 .sharebook-sharebox input{display:block;width:100%;max-width:100%;border:1px solid #c4c7bd;border-radius:7px;padding:12px;font-size:16px;background:white;color:#292d29;box-sizing:border-box}
@@ -26,3 +26,6 @@
 .sharebook-page .sharebook-empty{padding:32px 18px;text-align:center;border:1px dashed #bfc6bc;border-radius:12px}
 @media (max-width:760px){.sharebook-page{padding:24px 16px 90px}.sharebook-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sharebook-bar{flex-direction:column;align-items:stretch;gap:10px;padding:13px}.sharebook-bar .sharebook-primary{width:100%}.sharebook-card-body{padding:11px}.sharebook-card h2{font-size:14px}.sharebook-actions>*{flex:1 1 auto}.sharebook-case img{height:100px}}
 @media (max-width:350px){.sharebook-grid{grid-template-columns:1fr}}
+
+/* The existing fixed desktop contact panel occupies the rightmost 204px. */
+@media (min-width:1101px) and (max-width:1500px){.sharebook-bar{max-width:calc(100% - 210px);box-sizing:border-box}.sharebook-page{width:calc(100% - 440px);box-sizing:border-box}.sharebook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
