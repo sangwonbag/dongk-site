@@ -10,7 +10,7 @@ export async function fetchPublicCases({url, apiKey, fetchImpl = globalThis.fetc
   let total, rows = [];
   do {
     const endpoint = new URL('/rest/v1/construction_cases', url);
-    endpoint.search = new URLSearchParams({select:'id,title,category,material_summary,product_id,main_image_url,is_active,is_published,products:product_id(id,slug,product_code)',is_active:'eq.true',is_published:'eq.true',order:'id.asc',limit:'500',offset:String(rows.length)});
+    endpoint.search = new URLSearchParams({select:'id,title,location,category,material_summary,product_id,main_image_url,is_active,is_published,products:product_id(id,slug,product_code)',is_active:'eq.true',is_published:'eq.true',order:'id.asc',limit:'500',offset:String(rows.length)});
     const response = await fetchImpl(endpoint,{headers,signal:AbortSignal.timeout(30000)});
     if (!response.ok) throw new Error('Published construction snapshot HTTP '+response.status);
     const match = response.headers.get('content-range')?.match(/\/(\d+)$/);
@@ -24,7 +24,7 @@ export async function fetchPublicCases({url, apiKey, fetchImpl = globalThis.fetc
   } while(rows.length<total);
   if(new Set(rows.map(x=>String(x.id))).size!==rows.length) throw new Error('Duplicate construction case IDs');
   return rows.filter(r=>r.is_active===true && r.is_published===true && safeText(r.id) && safeText(r.title))
-    .map(r=>({id:String(r.id),title:safeText(r.title),category:safeText(r.category),material_summary:safeText(r.material_summary),product_id:r.product_id==null?'':String(r.product_id),main_image_url:safeText(r.main_image_url),product_slug:safeText(r.products?.slug),product_code:safeText(r.products?.product_code)}));
+    .map(r=>({id:String(r.id),title:safeText(r.title),location:safeText(r.location),category:safeText(r.category),material_summary:safeText(r.material_summary),product_id:r.product_id==null?'':String(r.product_id),main_image_url:safeText(r.main_image_url),product_slug:safeText(r.products?.slug),product_code:safeText(r.products?.product_code)}));
 }
 export async function prepareKnowledgeCases(root, env=process.env, fetchImpl=globalThis.fetch) {
   const mode=env.SEO_CATALOG_MODE||'live';
