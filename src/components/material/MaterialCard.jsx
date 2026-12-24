@@ -1,3 +1,4 @@
+import { vatIncluded } from "../../utils/vatIncluded.js";
 import React, { useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { ShoppingCart } from 'lucide-react';
@@ -562,7 +563,7 @@ const MaterialCard = ({ material, priority = false, hidePrice = false, shareSele
                 <div className="card-price-row">
                     <div className="card-price-container" data-nosnippet="">
                         <span className="card-price">
-                            {canDisplayPrice ? `${registeredPrice.toLocaleString('ko-KR')}원` : "가격문의"}
+                            {canDisplayPrice ? `${vatIncluded(registeredPrice).toLocaleString('ko-KR')}원 (부가세 포함)` : "가격문의"}
                         </span>
                         {canDisplayPrice && (
                             <span className="card-price-unit">

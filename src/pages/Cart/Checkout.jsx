@@ -1,3 +1,4 @@
+import { vatIncluded } from "../../utils/vatIncluded.js";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
@@ -456,9 +457,9 @@ export default function Checkout() {
     const spec = item.spec || (item.specs && item.specs.size) || "";
     const isSeoulCozyNarrow = brand === '서울' && (line.includes('소폭') || name.includes('소폭') || spec.includes('53'));
     if (isSeoulCozyNarrow && qty >= 10) {
-      return 73000;
+      return vatIncluded(73000);
     }
-    return basePrice;
+    return vatIncluded(basePrice);
   };
 
   const materialTotalAmount = useMemo(() => {
@@ -481,8 +482,8 @@ export default function Checkout() {
     return materialTotalAmount + accessoryTotalAmount;
   };
 
-  const invoiceVat = Math.round(calculateTotal() / 10);
-  const invoiceGross = calculateTotal() + invoiceVat;
+  const invoiceVat = Math.round(calculateTotal() / 11);
+  const invoiceGross = calculateTotal();
   const totalTypesCount = checkoutItems.length;
 
   // Keep verification bound to the active account, not a previous login.
@@ -657,7 +658,7 @@ export default function Checkout() {
 
       // 주문 생성 API 호출 (DB orders + order_items 삽입)
       const orderData = await createOrder({
-        cartItems: checkoutItems,
+        cartItems: checkoutItems.map(item => ({ ...item, price: getItemUnitPrice(item, Math.max(1, parseInt(item.quantity) || 1)) })),
         customer: orderPayloadCustomer,
         paymentMethod
       });
@@ -968,7 +969,7 @@ export default function Checkout() {
                           </div>
                           <strong className="accessory-item-name" style={{ fontSize: '14.5px', marginBottom: '4px' }}>{matched.name}</strong>
                           <span className="accessory-item-price" style={{ fontSize: '13.5px', color: 'var(--text-light-gray)', marginBottom: '12px' }}>
-                            {matched.price?.toLocaleString()}원 / {matched.unit || "개"}
+                            {vatIncluded(matched.price).toLocaleString()}원 / {matched.unit || "개"}
                           </span>
 
                           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1536,17 +1537,15 @@ export default function Checkout() {
 
               <div className="summary-total-section">
                 <div className="total-row">
-                  <span>{bankTransfer ? "공급가액" : "최종 주문금액"}</span>
+                  <span>최종 주문금액 (부가세 포함)</span>
                   <strong>{calculateTotal().toLocaleString()}원</strong>
                 </div>
                 <div aria-live="polite">
-                  {showInvoice && <>
-                    <div className="total-row"><span>부가세 (10%)</span><strong>{invoiceVat.toLocaleString()}원</strong></div>
-                    <div className="total-row"><span>예상 입금액</span><strong>{invoiceGross.toLocaleString()}원</strong></div>
-                  </>}
+                  <div className="total-row"><span>공급가액</span><strong>{(invoiceGross - invoiceVat).toLocaleString()}원</strong></div>
+                  <div className="total-row"><span>포함된 부가세 (10%)</span><strong>{invoiceVat.toLocaleString()}원</strong></div>
                 </div>
                 <p className="vat-notice">
-                  {bankTransfer ? (showInvoice ? "세금계산서 발행을 요청합니다. 예상 입금액은 부가세 포함 금액입니다." : "부가세 10% 별도 · 발행 요청 여부와 관계없이 과세 상품에 적용됩니다.") : "* 부가세는 별도로 안내됩니다."}
+                  모든 상품 가격에 부가세 10%가 포함되어 있습니다. 세금계산서 신청 여부에 따라 금액이 달라지지 않습니다.
                   {shippingQuote.hasCod && <><br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</>}
                 </p>
               </div>

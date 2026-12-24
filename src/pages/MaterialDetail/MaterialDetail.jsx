@@ -1,3 +1,4 @@
+import { vatIncluded } from "../../utils/vatIncluded.js";
 import { isCaseForMaterial, splitCaseMaterials } from "../../utils/constructionCaseMatcher";
 import { getCasePhotos, getMaterialCasePhotos } from "../../utils/constructionPreview.js";
 import maruGrids from "../../generated/maruGrids.json";
@@ -732,7 +733,7 @@ export default function MaterialDetail() {
     const n = Number(String(v ?? 0).replace(/,/g, ''));
     return Number.isFinite(n) && n > 0 ? n : 0;
   };
-  const displayedPrice = parseDisplayPrice(item?.price) || parseDisplayPrice(item?.rawPrice);
+  const displayedPrice = vatIncluded(parseDisplayPrice(item?.price) || parseDisplayPrice(item?.rawPrice));
   const showPrice = (isPrivilegedViewer || isKccDeco) && displayedPrice > 0;
   const [loading, setLoading] = useState(() => !initialData);
   const [error, setError] = useState(null);
@@ -2175,7 +2176,7 @@ export default function MaterialDetail() {
                     <div className="showroom-detail-price" style={{ marginBottom: "12px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "12px" }}>
                       <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
                       <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {item.price ? `₩${item.price.toLocaleString()}원 / ${getProductUnit(item)}` : "가격문의"}
+                        {item.price ? `₩${vatIncluded(item.price).toLocaleString()}원 / ${getProductUnit(item)} (부가세 포함)` : "가격문의"}
                       </strong>
                     </div>
                     <span className="price-tag-label" style={{ fontSize: '12px', color: 'var(--text-light-gray)', display: 'block', marginBottom: '4px' }}>판매 단위</span>
@@ -2187,11 +2188,11 @@ export default function MaterialDetail() {
                     <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
                       <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
                       <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {displayedPrice > 0 ? `₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}` : "가격문의"}
+                        {displayedPrice > 0 ? `₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)` : "가격문의"}
                       </strong>
                     </div>
                     <span className="price-tag-label">등록 판매가</span>
-                    <strong className="price-num">{displayedPrice > 0 ? `${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}` : "단가 문의"}</strong>
+                    <strong className="price-num">{displayedPrice > 0 ? `${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)` : "단가 문의"}</strong>
                     <span className="price-vat">(판매 단위: {getProductUnit(item)})</span>
                   </div>
                 ) : (
@@ -2199,7 +2200,7 @@ export default function MaterialDetail() {
                     <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
                       <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
                       <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {`₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)}`}
+                        {`₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)`}
                       </strong>
                     </div>
                     <span className="consulting-title">시공 견적 및 공급가 문의</span>
@@ -2536,14 +2537,14 @@ export default function MaterialDetail() {
 
                         {showPrice && item.brand === '서울' && (item.line || '').includes('소폭') && (
                           <div style={{ color: 'var(--accent-showroom-green)', fontSize: '11px', margin: '4px 0', fontWeight: 'bold' }}>
-                            * 10박스 이상 주문 시 ₩73,000원/박스로 자동 적용됩니다 (현재: {activeQty >= 10 ? '할인 적용됨' : '기본가 적용'}).
+                            * 10박스 이상 주문 시 80,300원/박스로 자동 적용됩니다 (현재: {activeQty >= 10 ? '할인 적용됨' : '기본가 적용'}).
                           </div>
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #E6E2D8', paddingTop: '8px', marginTop: '8px' }}>
-                          <span style={{ fontWeight: '600' }}>총 상품금액:</span>
+                          <span style={{ fontWeight: '600' }}>총 상품금액 (부가세 포함):</span>
                           <strong style={{ color: 'var(--point-orange)', fontSize: '16px' }}>
                             {showPrice ? `${(activeQty * (
-                              item.brand === '서울' && (item.line || '').includes('소폭') && activeQty >= 10 ? 73000 : (item.price || 0)
+                              item.brand === '서울' && (item.line || '').includes('소폭') && activeQty >= 10 ? vatIncluded(73000) : displayedPrice
                             )).toLocaleString()}원` : '견적문의'}
                           </strong>
                         </div>
@@ -3451,7 +3452,7 @@ export default function MaterialDetail() {
       <div className="mobile-cta-fixed-bar">
         <div className="mobile-cta-summary-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px', fontSize: '13px' }}>
           <span style={{ color: 'var(--text-muted)' }}>선택 수량: <strong style={{ color: 'var(--primary)' }}>{qty} {getProductUnit(item)}</strong></span>
-          <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>예상금액: <strong style={{ color: 'var(--point-gold)', fontSize: '16px', fontWeight: '800' }}>{displayedPrice > 0 ? (displayedPrice * (parseInt(qty, 10) || 1)).toLocaleString() + '원' : '견적문의'}</strong></span>
+          <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>예상금액 (부가세 포함): <strong style={{ color: 'var(--point-gold)', fontSize: '16px', fontWeight: '800' }}>{displayedPrice > 0 ? (displayedPrice * (parseInt(qty, 10) || 1)).toLocaleString() + '원' : '견적문의'}</strong></span>
         </div>
         <div className="mobile-cta-sub-row">
           <button className="mobile-cta-sub-btn" onClick={handleEstimate}>

@@ -1,3 +1,4 @@
+import { vatIncluded } from "../../utils/vatIncluded.js";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
@@ -76,9 +77,9 @@ export default function Cart() {
     const spec = item.spec || (item.specs && item.specs.size) || "";
     const isSeoulCozyNarrow = brand === '서울' && (line.includes('소폭') || name.includes('소폭') || spec.includes('53'));
     if (isSeoulCozyNarrow && qty >= 10) {
-      return 73000;
+      return vatIncluded(73000);
     }
-    return basePrice;
+    return vatIncluded(basePrice);
   };
 
   const calculateSubtotal = () => {
@@ -170,7 +171,7 @@ export default function Cart() {
                 <span className="divider-bar">|</span>
                 총 수량 <strong>{getDisplayTotalQtyText()}</strong>
                 <span className="divider-bar">|</span>
-                상품금액 <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
+                상품금액 (부가세 포함) <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
               </div>
               <div className="summary-actions-top">
                 <button className="btn-shopping-continue" onClick={() => nav("/materials")}>
@@ -383,7 +384,7 @@ export default function Cart() {
                       <span>최종 예상금액</span>
                       <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
                     </div>
-                    <p className="summary-vat-notice">* 부가세(VAT) 10% 별도 청구됩니다.<br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</p>
+                    <p className="summary-vat-notice">* 표시 가격은 부가세 10% 포함 금액입니다.<br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</p>
                   </div>
 
                   <div className="bank-transfer-info-box">
