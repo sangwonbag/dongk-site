@@ -1648,6 +1648,13 @@ export default function Checkout() {
                 failed={activeBusinessCheck?.failed}
                 onRefresh={refreshBusinessCheck}
               />
+              {import.meta.env.VITE_VERCEL_ENV === "preview" && (
+                <button type="button" className="btn-order-submit"
+                  style={{background:"#2578ed",marginBottom:12}}
+                  onClick={() => window.location.assign("/toss-checkout")}>
+                  간편결제 테스트 · 예시 자재 3종
+                </button>
+              )}
               <button
                 type="submit"
                 className="btn-order-submit"
