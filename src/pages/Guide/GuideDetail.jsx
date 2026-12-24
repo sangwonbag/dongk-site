@@ -271,6 +271,9 @@ export default function GuideDetail() {
       {article.comparisonTable && (
         <section className="guide-section">
           <h2 className="guide-section-title">비교 요약표</h2>
+          {article.comparisonTable.note && (
+            <p style={{ fontSize: "14px", lineHeight: "1.7", color: "#4b5563", margin: "0 0 12px" }}>{article.comparisonTable.note}</p>
+          )}
           <div className="guide-table-wrapper">
             <table className="guide-table">
               <thead>

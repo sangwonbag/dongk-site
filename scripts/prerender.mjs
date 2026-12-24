@@ -61,7 +61,8 @@ async function runPrerender() {
       `<details><summary>${htmlEscape(q.question)}</summary><p>${htmlEscape(q.answer)}</p></details>`
     ).join('');
     const links = g.links || [[g.relatedCategory, '/materials?category=' + encodeURIComponent(g.relatedCategory)]];
-    const table = g.comparisonTable ? '<table><thead><tr>' + g.comparisonTable.headers.map(h=>`<th scope="col">${htmlEscape(h)}</th>`).join('') + '</tr></thead><tbody>' + g.comparisonTable.rows.map(row=>'<tr>'+row.map(v=>'<td>'+htmlEscape(v)+'</td>').join('')+'</tr>').join('') + '</tbody></table>' : '';
+    const tableNote = g.comparisonTable?.note ? `<p>${htmlEscape(g.comparisonTable.note)}</p>` : '';
+    const table = g.comparisonTable ? tableNote + '<table><thead><tr>' + g.comparisonTable.headers.map(h=>`<th scope="col">${htmlEscape(h)}</th>`).join('') + '</tr></thead><tbody>' + g.comparisonTable.rows.map(row=>'<tr>'+row.map(v=>'<td>'+htmlEscape(v)+'</td>').join('')+'</tr>').join('') + '</tbody></table>' : '';
     const codeSet = new Set((g.recommendedCodes || []).map(c=>String(c).replace(/\s+/g,'').toLowerCase()));
     const recommended = materials.filter(item=>item.category===g.relatedCategory && codeSet.has(String(item.code||'').replace(/\s+/g,'').toLowerCase())).slice(0,12);
     const recommendedHtml = recommended.length ? '<h2>관련 제품 상세 정보</h2><ul>'+recommended.map(p=>`<li>${link([[p.brand,p.name,p.code].filter(Boolean).join(' '),productPath(p.id)])}</li>`).join('')+'</ul>' : '';
