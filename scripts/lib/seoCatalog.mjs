@@ -244,9 +244,12 @@ export function buildSeoCatalog({ localProducts, databaseRows, filterVisibleProd
     if (!copy) continue;
     const clean = value => String(value ?? '').trim().replace(/\s*\(2\)$/, '').trim();
     if (!clean(original.code) || clean(original.code) !== clean(copy.code) ||
-        ['brand', 'category', 'spec', 'thickness', 'unit'].some(key =>
+        ['brand', 'category', 'size_text', 'thickness', 'unit'].some(key =>
           original[key] && copy[key] && original[key] !== copy[key])) {
       throw new Error('Review SEO product pair: ' + id);
+    }
+    if (original.name && clean(original.name) === clean(copy.name)) {
+      original.name = clean(original.name);
     }
     original._candidateAliases = [...new Set([...original._candidateAliases,
       copy.id, ...copy._candidateAliases])];
