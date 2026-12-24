@@ -41,7 +41,7 @@ const CATEGORIES = getVisibleCategories(ALL_CATEGORIES);
 
 // 2. Brands specified by the user (데코타일: KCC 우선, 장판: LX 우선)
 const BRANDS_BY_CATEGORY = {
-  데코타일: ["KCC", "동신", "재영", "LX", "녹수", "현대", "대진", "유성"],
+  데코타일: ["KCC", "동신", "재영", "LX", "녹수", "현대", "대진", "유성", "유니"],
   장판: ["LX하우시스", "KCC", "현대"],
   마루: ["동화", "이건마루", "구정", "한솔홈데코"],
   벽지: ["LX", "개나리", "서울", "제일", "신한", "현대벽지"],

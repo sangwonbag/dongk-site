@@ -15,6 +15,7 @@ import { Skeleton, ImagePlaceholder, ProductImage } from '../ui';
 import { isProductRecommended, getDisplayBrandName } from '../../constants/brandPriority';
 import { isProductSoldOut } from '../../utils/soldOutUtils';
 import { getConstructionPreviewProductId, getConstructionPreviewSlug, resolveConstructionPreviewProductId, fetchConstructionPreview } from '../../utils/constructionPreview.js';
+import { getUniCatalogSpec, enrichUniCatalogProduct } from '../../utils/uniCatalogSpecs.js';
 import './MaterialCard.css';
 import { SamplebookToggle } from '../samplebook/SharedSamplebookControls';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
@@ -28,7 +29,9 @@ const isDirectPricingCategory = (product) => {
 
 // Cache only verified published examples matched by product ID. No generic/incorrect room imagery.
 const constructionPreviewCache = new Map();
-const MaterialCard = ({ material, priority = false, hidePrice = false, shareSelected, onShareToggle }) => {
+const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = false, shareSelected, onShareToggle }) => {
+    const material = useMemo(() => enrichUniCatalogProduct(rawMaterial), [rawMaterial]);
+    const uniSpec = getUniCatalogSpec(material);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const currentQuery = (searchParams.get('q') || searchParams.get('search') || '').trim();
@@ -551,7 +554,7 @@ const MaterialCard = ({ material, priority = false, hidePrice = false, shareSele
                             <div className="card-meta-item">
                                 <span className="meta-label">규격</span>
                                 <span className="meta-value">
-                                    {material.specs
+                                    {uniSpec ? [uniSpec.thickness, uniSpec.size, uniSpec.packing, uniSpec.area].join(' · ') : material.specs
                                         ? [material.specs.thickness, material.specs.size, material.specs.packing].filter(Boolean).join(' · ')
                                         : material.thickness}
                                 </span>
@@ -572,7 +575,7 @@ const MaterialCard = ({ material, priority = false, hidePrice = false, shareSele
                         )}
                     </div>
                     <span className="card-delivery-badge">
-                        {isDecoTile(material) ? "50평(50박스) 이상 무료배송" : (material.category === '장판' ? "m 단위 절단" : "전문 배송")}
+                        {uniSpec ? "동일 브랜드 50평 이상 무료배송" : isDecoTile(material) ? "50평(50박스) 이상 무료배송" : (material.category === '장판' ? "m 단위 절단" : "전문 배송")}
                     </span>
 
                 </div>
