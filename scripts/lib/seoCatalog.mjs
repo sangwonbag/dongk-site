@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
+import { REVIEWED_PHOTO_COPIES } from '../../src/data/seoCanonicalProduct.mjs';
 
 const SCHEMA_VERSION = 2;
 const SNAPSHOT_RELATIVE_PATH = '.seo-build/catalog.json';
@@ -232,13 +233,9 @@ export function buildSeoCatalog({ localProducts, databaseRows, filterVisibleProd
   assertUniqueCanonical(visible, 'visible catalog');
 
   // Only these reviewed image-copy IDs are aliases. Never strip SKU suffixes globally.
-  for (const id of [
-    "벽지-개나리-합지-장폭-39382-3",
-    "벽지-개나리-합지-장폭-39394-2",
-    "마루-동화-강마루_진테라_진-테라-맥스-브라운"
-  ]) {
+  for (const { original: id, copy: copySlug } of REVIEWED_PHOTO_COPIES) {
     const original = visible.find(row => row.id === id);
-    const copy = visible.find(row => row.id === id + '-2');
+    const copy = visible.find(row => row.id === copySlug);
     if (!original && !copy) continue;
     if (!original) throw new Error('Review SEO redirect target: ' + id);
     if (!copy) continue;

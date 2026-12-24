@@ -38,6 +38,7 @@ import { getProductImageUrl, sortProductImagesByType } from "../../utils/product
 import { supabase } from "../../lib/supabaseClient";
 import SEO from "../../components/seo/SEO";
 import { quoteProductSeo } from "../../data/quoteSearchSeo.mjs";
+import { seoCanonicalProductId } from "../../data/seoCanonicalProduct.mjs";
 import { useAuth } from "../../contexts/AuthContext";
 import { 
   getComputedBrand, 
@@ -1802,7 +1803,7 @@ export default function MaterialDetail() {
 
   const detailSeoDescription = targetedSeo?.description || `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
 
-  const canonicalUrl = `https://dkfloor.co.kr/materials/${encodeURIComponent(item.id || id)}`;
+  const canonicalUrl = `https://dkfloor.co.kr/materials/${encodeURIComponent(seoCanonicalProductId(item.id || id))}`;
   // Do not declare a Product rich result when no public offer/review exists.
   const productJsonLd = {
     "@context": "https://schema.org",
