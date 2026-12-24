@@ -2691,7 +2691,7 @@ export default function MaterialDetail() {
               <section className="detail-doc-section detail-shipping-notice" aria-labelledby="detail-shipping-heading">
                 <h2 id="detail-shipping-heading" className="detail-shipping-notice-title">배송비는 기본 착불입니다</h2>
                 <p className="detail-shipping-notice-methods">대신화물 · 경동화물 · 택배 · 퀵 서비스</p>
-                {isDecoTile(item) && <p className="detail-shipping-notice-free">{DECOTILE_NOTICE_TEXT}</p>}
+                {isDecoTile(item) && <p className="detail-shipping-notice-free">{uniSpec ? "동일 브랜드 데코타일 50평 이상 무료배송. 제품별 박스 면적이 다르므로 실제 면적 및 운임은 견적 시 확인합니다." : DECOTILE_NOTICE_TEXT}</p>}
               </section>
 
               {isKccTrendy ? (
