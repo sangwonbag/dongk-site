@@ -117,6 +117,7 @@ import {
 } from "../../utils/noxDetailUtils";
 import NoxDetailSection from "../../components/product/NoxDetailSection";
 import { NOX_IMAGE_MAP } from "../../data/noxImageMap.generated";
+import { getUniCatalogSpec, enrichUniCatalogProduct } from "../../utils/uniCatalogSpecs.js";
 import "./MaterialDetail.css";
 
 // Eagon flooring sub-classification / upper category helper
@@ -570,7 +571,7 @@ const getVirtualSpaceExamples = (product, galleryImages) => {
 
 const enrichProduct = (raw) => {
   if (!raw) return null;
-  let enriched = { ...raw };
+  let enriched = enrichUniCatalogProduct({ ...raw });
   if (enriched.brand === '이건') {
     const eagonInfo = getEagonInfo(enriched.line || enriched.description || enriched.name || "");
     if (eagonInfo) {
@@ -1550,6 +1551,7 @@ export default function MaterialDetail() {
     return formatProductTitle(item);
   })();
 
+  const uniSpec = getUniCatalogSpec(item);
   const currentSpec = selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "");
   const currentPacking = selectedOption ? (selectedOption.package || "1박스 단위 판매") : (item.specs?.packing || "1박스 단위 판매");
 
@@ -2171,6 +2173,7 @@ export default function MaterialDetail() {
                   <div className="client-consulting-box">
                     <strong className="consulting-title">가격문의</strong>
                     <p className="consulting-guide-text">제품 코드와 규격을 확인하고 견적문의를 남겨주세요. 공급가 및 시공 조건은 상담 후 안내합니다.</p>
+                    {uniSpec && <p className="consulting-guide-text">이미지는 카탈로그의 부분 재단 견본입니다. 실제 색상과 전체 패턴은 실물로 확인해 주세요.</p>}
                   </div>
                 ) : isDirectPricingCategory(item) ? (
                   <div className="client-consulting-box kcc-price-box">
@@ -2254,7 +2257,7 @@ export default function MaterialDetail() {
                   </span>
                 </div>
                 <div className="tech-spec-item">
-                  <span className="tech-label">{isKccTrendy || isLxCatalogProduct(item) ? "박스당 포장 수량" : isDongshinDeco || isJaeyoungDeco || isNox ? "공식 규격" : (item.brand === 'KCC' && item.category === '데코타일' ? "전체 규격" : "규격")}</span>
+                  <span className="tech-label">{uniSpec || isKccTrendy || isLxCatalogProduct(item) ? "박스당 포장 수량" : isDongshinDeco || isJaeyoungDeco || isNox ? "공식 규격" : (item.brand === 'KCC' && item.category === '데코타일' ? "전체 규격" : "규격")}</span>
                   <span className="tech-value">
                     {isLxCatalogProduct(item)
                       ? `${getLxCatalogProduct(item)?.pcsPerBox}장 / BOX`
@@ -2274,9 +2277,9 @@ export default function MaterialDetail() {
                   </span>
                 </div>
                 <div className="tech-spec-item">
-                  <span className="tech-label">{isKccTrendy || isLxCatalogProduct(item) ? "박스당 시공면적" : isDongshinDeco || isJaeyoungDeco || isNox ? "박스당 시공면적" : (item.brand === 'KCC' && item.category === '데코타일' ? "BOX당 시공면적" : "시공 면적")}</span>
+                  <span className="tech-label">{uniSpec || isKccTrendy || isLxCatalogProduct(item) ? "박스당 시공면적" : isDongshinDeco || isJaeyoungDeco || isNox ? "박스당 시공면적" : (item.brand === 'KCC' && item.category === '데코타일' ? "BOX당 시공면적" : "시공 면적")}</span>
                   <span className="tech-value">
-                    {isLxCatalogProduct(item)
+                    {uniSpec ? `${uniSpec.area} (${uniSpec.pyeong})` : isLxCatalogProduct(item)
                       ? `${getLxCatalogProduct(item)?.areaPerBox} (${getLxCatalogProduct(item)?.pyeongPerBox})`
                       : isLxPrestigeProduct(item)
                       ? `${item.specs?.area || LX_PRESTIGE_SPEC_INFO[getLxPrestigeSpecType(item)]?.area} (${item.specs?.box_pyeong || LX_PRESTIGE_SPEC_INFO[getLxPrestigeSpecType(item)]?.pyeong})`
@@ -2470,7 +2473,11 @@ export default function MaterialDetail() {
                       </div>
                     </div>
 
-                    {isDecoTile(item) && (
+                    {uniSpec ? (
+                      <div className="detail-decotile-shipping-notice-box" style={{padding: '12px 16px', marginBottom: '16px', fontSize: '13px'}}>
+                        동일 브랜드 데코타일 50평 이상 무료배송. 제품별 박스 면적이 다르므로 실제 면적 및 운임은 견적 시 확인합니다.
+                      </div>
+                    ) : isDecoTile(item) && (
                       <div className="detail-decotile-shipping-notice-box" style={{
                         background: '#f8fafc',
                         border: '1px solid #cbd5e1',
@@ -3136,11 +3143,11 @@ export default function MaterialDetail() {
                                 <th>포장 패킹 단위</th>
                                 <td>{item.specs?.packing || "상담 확인 필요"}</td>
                                 <th>판매 단위</th>
-                                <td>{isDecoTile(item) ? "박스 또는 평 (1박스는 3.32㎡, 약 1평 마감)" : "평 (자재 1박스는 약 1평 면적을 마감합니다)"}</td>
+                                <td>{uniSpec ? `BOX (1박스 ${uniSpec.area}, ${uniSpec.pyeong})` : isDecoTile(item) ? "박스 또는 평 (1박스는 3.32㎡, 약 1평 마감)" : "평 (자재 1박스는 약 1평 면적을 마감합니다)"}</td>
                               </tr>
                               <tr>
                                 <th>권장 접착 자재</th>
-                                <td colSpan="3">{isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "상담 문의")}</td>
+                                <td colSpan="3">{uniSpec ? "제품별 시공 방식 및 권장 접착제 상담 확인" : isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "상담 문의")}</td>
                               </tr>
                             </>
                           )}
