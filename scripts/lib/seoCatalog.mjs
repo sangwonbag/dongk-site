@@ -218,7 +218,7 @@ export function buildSeoCatalog({ localProducts, databaseRows, filterVisibleProd
 
   // Reuse the application's exact customer visibility policy. Apply it after
   // DB tombstones are resolved and before assigning any public route aliases.
-  const visible = filterVisibleProducts(merged, false);
+  let visible = filterVisibleProducts(merged, false);
   if (!Array.isArray(visible) || visible.some(product => !merged.includes(product))) {
     throw new Error('Runtime product visibility policy must return a subset of the merged catalog.');
   }
@@ -230,6 +230,28 @@ export function buildSeoCatalog({ localProducts, databaseRows, filterVisibleProd
     }
   }
   assertUniqueCanonical(visible, 'visible catalog');
+
+  // Only these reviewed image-copy IDs are aliases. Never strip SKU suffixes globally.
+  for (const id of [
+    "벽지-개나리-합지-장폭-39382-3",
+    "벽지-개나리-합지-장폭-39394-2",
+    "마루-동화-강마루_진테라_진-테라-맥스-브라운"
+  ]) {
+    const original = visible.find(row => row.id === id);
+    const copy = visible.find(row => row.id === id + '-2');
+    if (!original && !copy) continue;
+    if (!original) throw new Error('Review SEO redirect target: ' + id);
+    if (!copy) continue;
+    const clean = value => String(value ?? '').trim().replace(/\s*\(2\)$/, '').trim();
+    if (!clean(original.code) || clean(original.code) !== clean(copy.code) ||
+        ['brand', 'category', 'spec', 'thickness', 'unit'].some(key =>
+          original[key] && copy[key] && original[key] !== copy[key])) {
+      throw new Error('Review SEO product pair: ' + id);
+    }
+    original._candidateAliases = [...new Set([...original._candidateAliases,
+      copy.id, ...copy._candidateAliases])];
+    visible = visible.filter(row => row !== copy);
+  }
 
   const canonicalOwners = new Map(visible.map(product => [product.id, product.id]));
   const aliasOwners = new Map();
