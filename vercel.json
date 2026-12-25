@@ -16,11 +16,11 @@
     },
     {
       "source": "/materials/:id",
-      "destination": "/"
+      "destination": "/route-unavailable"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|knowledge(?:/|$)|knowledge-assets(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
-      "destination": "/"
+      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|knowledge(?:/|$)|knowledge-assets(?:/|$)|route-unavailable(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "destination": "/route-unavailable"
     }
   ],
   "headers": [
@@ -114,6 +114,19 @@
           "value": "public, max-age=3600, s-maxage=86400"
         }
       ]
+    },
+    {
+      "source": "/seo-catalog-status.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "functions": {
@@ -127,6 +140,26 @@
     }
   },
   "redirects": [
+    {
+      "source": "/cookies",
+      "destination": "/cookie-policy",
+      "permanent": true
+    },
+    {
+      "source": "/refund",
+      "destination": "/refund-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms-of-service",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy-policy",
+      "permanent": true
+    },
     {
       "source": "/materials/%EB%B2%BD%EC%A7%80-%EA%B0%9C%EB%82%98%EB%A6%AC-%ED%95%A9%EC%A7%80-%EC%9E%A5%ED%8F%AD-39382-3-2",
       "destination": "/materials/%EB%B2%BD%EC%A7%80-%EA%B0%9C%EB%82%98%EB%A6%AC-%ED%95%A9%EC%A7%80-%EC%9E%A5%ED%8F%AD-39382-3",

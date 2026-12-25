@@ -19,6 +19,7 @@ export const normalizeCaseBrand = (value) => {
   if (/스완/.test(v)) return '스완';
   if (/구정/.test(v)) return '구정';
   if (/코오롱/.test(v)) return '코오롱';
+  if (/(?:^|[^A-Z0-9])KDF(?:$|[^A-Z0-9])/.test(v) || /(?:^|[^가-힣])유니(?:데코)?(?:$|[^가-힣])/.test(v)) return '유니';
   return '';
 };
 

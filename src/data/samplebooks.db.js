@@ -2051,5 +2051,21 @@ export const sampleBooks = [
         "catalogType": "pdf",
         "verifiedAt": "2026-12-14",
         "pdfPages": 148
+    },
+    {
+        "id": "kdf-unideco-2023",
+        "title": "2023 KDF 유니데코 데코타일 종합 카탈로그",
+        "brand": "유니",
+        "category": "데코타일",
+        "description": "2023 제조사 카탈로그: 유니크·플레이·베이직·하우스 제품의 품번·규격·부분 견본을 확인하세요.",
+        "catalogProvider": "KDF 유니데코",
+        "pdf": "https://www.mkdf.co.kr/_files/ugd/0b773e_00cf0f28bacd4da7a1265654bb127760.pdf",
+        "cover": "/samplebook-assets/decotile/uni/kdf-unideco-2023-cover.png",
+        "catalogUrl": "https://www.mkdf.co.kr/_files/ugd/0b773e_00cf0f28bacd4da7a1265654bb127760.pdf",
+        "catalogStatus": "verified",
+        "catalogType": "pdf",
+        "verifiedAt": "2026-12-25",
+        "pdfPages": 26,
+        "isRecommended": false
     }
 ];

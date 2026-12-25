@@ -89,9 +89,9 @@ async function runPrerender() {
       route: '/materials',
       outPath: path.join(distDir, 'materials', 'index.html'),
       title: '자재찾기 | 동경바닥재 - 데코타일, 장판, 마루, 벽지, 카페트타일 조회',
-      description: '동경바닥재 자재찾기 - KCC, LX, 동신, 재영, 이건 등 국내 주요 바닥재 자재를 상품명, 제품코드, 규격별로 편리하게 검색하고 상세 정보를 확인하세요.',
+      description: '동경바닥재 자재찾기 - KCC, LX, 동신, 재영, 유니데코(KDF), 이건 등 국내 주요 바닥재 자재를 상품명, 제품코드, 규격별로 편리하게 검색하고 상세 정보를 확인하세요.',
       canonical: `${BASE_URL}/materials`,
-      contentHtml: `<main><h1>자재찾기</h1><p>브랜드별 상품코드 및 제품 규격을 확인하세요.</p><a href="/product-index">전체 제품 품번 목록</a> · <a href="/knowledge/brands">브랜드별 제품·규격 정보</a>${productIndexLinks}</main>`,
+      contentHtml: `<main><h1>자재찾기</h1><p>브랜드별 상품코드 및 제품 규격을 확인하세요.</p><a href="/product-index">전체 제품 품번 목록</a> · <a href="/knowledge/brands">브랜드별 제품·규격 정보</a> · <a href="/knowledge/brands/b-356eba741f692920">KDF 유니데코 데코타일</a>${productIndexLinks}</main>`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -107,7 +107,7 @@ async function runPrerender() {
       title: SAMPLEBOOK_SEO_TITLE,
       description: SAMPLEBOOK_SEO_DESCRIPTION,
       canonical: `${BASE_URL}/samplebooks`,
-      contentHtml: `<main><h1>바닥재 샘플북·카탈로그</h1><p>${htmlEscape(SAMPLEBOOK_SEO_DESCRIPTION)}</p><p>${link(["KCC 장판·센스타일·센스레이 샘플북 안내", "/guide/kcc-flooring-catalogs"])}</p><ul>${KCC_CATALOG_LINKS.map(item => `<li>${link(item)}</li>`).join("")}</ul><p>${link(["장판 두께별 비교", "/guide/vinyl-thickness"])} · ${link(["자재찾기", "/materials"])}</p></main>`
+      contentHtml: `<main><h1>바닥재 샘플북·카탈로그</h1><p>${htmlEscape(SAMPLEBOOK_SEO_DESCRIPTION)}</p><p>${link(["KCC 장판·센스타일·센스레이 샘플북 안내", "/guide/kcc-flooring-catalogs"])}</p><ul>${KCC_CATALOG_LINKS.map(item => `<li>${link(item)}</li>`).join("")}</ul><p>${link(["KDF 유니데코 2023 샘플북","/samplebooks?bookId=kdf-unideco-2023"])} · ${link(["유니데코 제품별 품번과 규격","/knowledge/brands/b-356eba741f692920"])}</p><p>${link(["장판 두께별 비교", "/guide/vinyl-thickness"])} · ${link(["자재찾기", "/materials"])}</p></main>`
     },
     {
       route: '/cases',
@@ -122,7 +122,8 @@ async function runPrerender() {
       outPath: path.join(distDir, 'estimate', 'index.html'),
       title: '바닥재·벽지 자재 무료 견적문의 | 동경바닥재',
       description: '제품명·코드·규격과 현장 정보로 동경바닥재에 자재 납품 및 시공 견적을 문의하세요. 상담 후 무료 맞춤 견적을 안내합니다.',
-      canonical: `${BASE_URL}/estimate`
+      canonical: `${BASE_URL}/estimate`,
+      contentHtml: `<main><h1>바닥재·벽지 자재 무료 견적문의</h1><p>제품명·품번, 수량이나 시공 면적, 현장 지역을 알려주시면 자재 공급·시공 조건에 맞춰 상담합니다. 수량과 배송·시공 조건 확인 후 견적을 안내합니다.</p><a href="/estimate/request">무료 견적 신청하기</a> · <a href="/materials">상품·품번 찾기</a> · <a href="/cases">실제 시공사례</a></main>`
     },
     {
       route: '/guide',
@@ -193,7 +194,7 @@ async function runPrerender() {
     { route: '/admin-orders', outPath: path.join(distDir, 'admin-orders', 'index.html'), title: '관리자 주문 | 동경바닥재', noindex: true },
     { route: '/mypage', outPath: path.join(distDir, 'mypage', 'index.html'), title: '마이페이지 | 동경바닥재', noindex: true },
     { route: '/mypage/estimates', outPath: path.join(distDir, 'mypage', 'estimates', 'index.html'), title: '견적 내역 | 동경바닥재', noindex: true },
-    { route: '/privacy', outPath: path.join(distDir, 'privacy', 'index.html'), title: '개인정보 처리방침 | 동경바닥재' },
+    { route: '/route-unavailable', outPath: path.join(distDir, 'route-unavailable', 'index.html'), title: '요청하신 페이지 확인 | 동경바닥재', noindex: true, contentHtml: '<main><h1>요청하신 페이지 확인</h1><p>상품 또는 페이지를 찾을 수 없거나 정보 확인 중입니다.</p><a href="/materials">자재찾기</a></main>' },
     { route: '/admin', outPath: path.join(distDir, 'admin', 'index.html'), title: '관리자 센터 | 동경바닥재', noindex: true },
     { route: '/admin/inquiries', outPath: path.join(distDir, 'admin', 'inquiries', 'index.html'), title: '관리자 문의 | 동경바닥재', noindex: true },
     { route: '/admin/estimates', outPath: path.join(distDir, 'admin', 'estimates', 'index.html'), title: '관리자 견적 | 동경바닥재', noindex: true },

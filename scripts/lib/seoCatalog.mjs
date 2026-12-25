@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { REVIEWED_PHOTO_COPIES } from '../../src/data/seoCanonicalProduct.mjs';
+import { getUniCatalogSpec } from '../../src/utils/uniCatalogSpecs.js';
 
 const SCHEMA_VERSION = 2;
 const SNAPSHOT_RELATIVE_PATH = '.seo-build/catalog.json';
@@ -22,6 +23,24 @@ const DATABASE_SELECT = [
 const text = value => value == null ? '' : String(value).trim();
 const normalized = value => text(value).normalize('NFC').replace(/\s+/g, '').toLowerCase();
 const digest = value => createHash('sha256').update(value).digest('hex');
+const fingerprintField = value => value == null ? '~' : Buffer.from(String(value), 'utf8').toString('hex');
+const fingerprintDate = value => value == null ? null : new Date(value).toISOString();
+// Same field order/encoding as scripts/seoCatalogFingerprint.sql (anonymous public rows only).
+export function seoDatabaseFingerprint(rows) {
+  return digest(rows.map(p=>[p.id,p.slug,p.name,p.product_code,p.code,p.brand,p.category,p.brand_id,p.category_id,p.thickness,p.size_text,p.unit,p.image_url,p.description,p.is_active,fingerprintDate(p.created_at),fingerprintDate(p.updated_at),p.brands?.id,p.brands?.name,p.brands?.is_active,p.categories?.id,p.categories?.name,p.categories?.is_active].map(fingerprintField).join(':')).join('\n'));
+}
+export function createSeoStatus(snapshot, cases) {
+  return {schemaVersion: snapshot.schemaVersion, sourceCommit: snapshot.sourceCommit, generatedAt: snapshot.generatedAt,
+    mode: snapshot.mode, databaseRowCount: snapshot.databaseRowCount, publicProductCount: snapshot.publicProductCount,
+    databaseFingerprint: snapshot.databaseFingerprint, catalogHash: snapshot.catalogHash,
+    publishedCaseCount: cases.length, publicCaseFingerprint: seoPublicCaseFingerprint(cases)};
+}
+export function seoPublicCaseFingerprint(rows) {
+  return digest([...rows].sort((a,b)=>Number(a.id)-Number(b.id)).map(c=>[
+    c.id,c.title,c.location,c.category,c.material_summary,c.product_id,c.main_image_url,c.description,c.constructed_at,c.product_slug,c.product_code,
+    (c.image_urls||[]).map(fingerprintField).join(',')
+  ].map(v=>fingerprintField(v ?? '')).join(':')).join('\n'));
+}
 const normalizedBrand = value => {
   const brand = normalized(value).replace(/글라스$/u, '').replace(/하우시스$/u, '');
   if (brand === '이건') return '이건마루';
@@ -142,6 +161,21 @@ function assertUniqueCanonical(products, source) {
 function publishProduct(product) {
   const output = Object.fromEntries(Object.entries(product).filter(([key, value]) => !key.startsWith('_') && value !== undefined));
   output.specs = publicSpecs(product.specs);
+  const uni = output.category === '데코타일' ? getUniCatalogSpec(output) : null;
+  if (uni) {
+    // The literal manufacturer SKU controls the packing; fail closed if a later DB
+    // geometry correction conflicts with the supplied edition.
+    if (output.size_text && normalized(output.size_text.replace(/x/gi,'×')) !== normalized(uni.size) ||
+        output.thickness && normalized(output.thickness) !== normalized(uni.thickness)) {
+      throw new Error('Uni Deco catalogue geometry mismatch: '+output.code);
+    }
+    output.line = uni.line;
+    output.specs = {...output.specs,size:uni.size,thickness:uni.thickness,packing:uni.packing,area:uni.area};
+    const file=String(output.code).toLowerCase().replace(/\s+/g,'')+'.webp';
+    // Every one of the 116 same-domain original swatches was byte-verified.
+    if (/^https:\/\/raw\.githubusercontent\.com\/sangwonbag\/dongk-site\/[a-f0-9]{40}\/public\/images\/catalog\/uni\//i.test(output.thumbnail||'') && output.thumbnail.endsWith('/'+file))
+      output.thumbnail='/images/catalog/uni/'+file;
+  }
   return output;
 }
 
@@ -373,6 +407,7 @@ export async function prepareSeoCatalog(rootDir, { env = process.env, fetchImpl 
     sourceCommit: sourceCommitFromEnvironment(env),
     mode,
     databaseRowCount: databaseRows.length,
+    databaseFingerprint: seoDatabaseFingerprint(databaseRows),
     publicProductCount: products.length,
     sources: local.sources,
     catalogHash: digest(JSON.stringify(products)),
@@ -393,6 +428,7 @@ export async function loadSeoCatalog(rootDir, { env = process.env } = {}) {
   catch { throw new Error('Missing/invalid .seo-build/catalog.json. Run scripts/prepareSeoCatalog.mjs first.'); }
   if (snapshot.schemaVersion !== SCHEMA_VERSION || !['live', 'local', 'fixture'].includes(snapshot.mode) || !Array.isArray(snapshot.products)
     || !(snapshot.sourceCommit === null || /^[0-9a-f]{40}$/.test(snapshot.sourceCommit))
+    || !/^[a-f0-9]{64}$/.test(snapshot.databaseFingerprint || '')
     || !snapshot.products.length || snapshot.publicProductCount !== snapshot.products.length
     || snapshot.catalogHash !== digest(JSON.stringify(snapshot.products))) {
     throw new Error('SEO catalog snapshot validation failed. Regenerate the complete snapshot.');

@@ -10,3 +10,8 @@
 - 네이버 서치어드바이저와 Bing Webmaster Tools에 https://dkfloor.co.kr/sitemap.xml 등록/수집 확인. Google Search Console에서 새 URL의 색인 현황 확인. 계정 소유권 검증 필요.
 - 제조사·협력업체 링크는 실제 관계 및 게시 동의 확인 후 확보. 허위 리뷰, 링크 구매, 대량 무관 링크 사용 금지.
 - 지표: 28일 클릭·노출·CTR, 브랜드·품번 검색, 정보센터 랜딩 후 견적 전환. 검색엔진의 실제 색인은 배포와 별개로 측정한다.
+
+### 자동 갱신 및 검색 수집 검증 (2026-12-25)
+- 운영 `/seo-catalog-status.json`은 빌드 소스·공개 상품/사례 수 및 지문만 반환합니다. `scripts/seoCatalogFingerprint.sql`의 익명 공개 집계와 정확히 비교하며, 불일치할 때 같은 main SHA의 운영 READY 배포가 확인되고 중복 배포가 없는 경우에 한해 재배포합니다. 상품 사이트맵 URL 수는 publicProductCount와, 방문 가능한 공개 사례 수는 publishedCaseCount와 별도로 대조합니다.
+- IndexNow는 먼저 변경된 canonical URL의 명시 JSON 배열을 준비하고 `node scripts/submitKnowledgeIndexNow.mjs --urls-file changed-urls.json`으로 실제 사이트맵 멤버십을 검증합니다. 승인된 실행 환경에서 프로덕션 INDEXNOW_KEY가 주입된 경우에만 `--submit`을 사용합니다. 무분별한 전체 재제출 없이 이전 수락 내역을 기록합니다. 200/202는 수집 통지 접수이며 색인 또는 순위를 의미하지 않습니다.
+- Google의 일반 상품은 사이트맵 및 Search Console의 정상 URL 검사 기능만 사용합니다. 수집 통지, 발견, 크롤링, 색인 결과, 순위 및 실제 전환은 독립 지표입니다.
