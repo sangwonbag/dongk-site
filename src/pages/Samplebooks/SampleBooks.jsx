@@ -215,7 +215,7 @@ export default function SampleBooks() {
       <div className="samplebooks-container">
         <main className="sb-content full">
           <SamplebookDraftBar draft={draft} />
-          <p style={{ margin: "0 0 10px", fontSize: "14px" }}><Link to="/guide/kcc-flooring-catalogs">KCC 장판·센스타일·센스레이 샘플북 안내</Link></p>
+          <p style={{ margin: "0 0 10px", fontSize: "14px" }}><Link to="/guide/kcc-flooring-catalogs">KCC 장판·센스타일·센스레이 샘플북 안내</Link> · <Link to="/knowledge/brands/b-356eba741f692920">KDF 유니데코 제품·품번·규격</Link></p>
           <div className="samplebooks-filter-section">
             {/* ✅ 헤더 & 검색창 */}
             <div className="sb-header-search-bar">

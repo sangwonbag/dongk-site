@@ -91,7 +91,7 @@ test('real postbuild scripts integrate with fixture dist/assets; no sitemap PDF/
     for (const rel of [
       'scripts/lib/seoCatalog.mjs', 'scripts/lib/seoHtml.mjs', 'scripts/lib/productIndex.mjs', 'scripts/lib/knowledgePages.mjs', 'scripts/lib/knowledgeCases.mjs', 'scripts/prepareSeoCatalog.mjs',
       'public/knowledge-assets/knowledge.css', 'public/knowledge-assets/calculators.mjs', 'public/knowledge-assets/lookup.mjs', 'src/data/wallpaper.js', 'src/utils/guideQuantity.mjs',
-      'src/config/categoryConfig.js', 'src/data/fineoUniqueMaterials.generated.js', 'src/data/companyConfig.js', 'src/data/localBusinessSeo.js', 'src/data/quoteSearchSeo.mjs', 'src/data/seoCanonicalProduct.mjs',
+      'src/config/categoryConfig.js', 'src/utils/uniCatalogSpecs.js', 'src/utils/seoDisplayName.js', 'src/utils/constructionCaseMatcher.js', 'src/data/fineoUniqueMaterials.generated.js', 'src/data/companyConfig.js', 'src/data/localBusinessSeo.js', 'src/data/quoteSearchSeo.mjs', 'src/data/seoCanonicalProduct.mjs',
       'scripts/generateSitemap.mjs','scripts/prerender.mjs','scripts/maruCatalogPages.mjs','src/data/guideData.js','src/data/buyingGuides.js','src/data/samplebooks.db.js','src/data/maruCatalogReviewedFacts.js','src/utils/maruCatalogSeo.js']) {
       const dest = path.join(temp,rel); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(repo,rel),dest);
     }

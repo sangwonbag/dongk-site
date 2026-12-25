@@ -118,6 +118,7 @@ import {
 import NoxDetailSection from "../../components/product/NoxDetailSection";
 import { NOX_IMAGE_MAP } from "../../data/noxImageMap.generated";
 import { getUniCatalogSpec, enrichUniCatalogProduct } from "../../utils/uniCatalogSpecs.js";
+import { dedupeAdjacentSeoText } from "../../utils/seoDisplayName.js";
 import "./MaterialDetail.css";
 
 // Eagon flooring sub-classification / upper category helper
@@ -1795,7 +1796,9 @@ export default function MaterialDetail() {
 
   const brandName = getComputedBrand(item);
   const targetedSeo = quoteProductSeo(item.id || id);
-  const detailSeoTitle = targetedSeo?.title || `${brandName} ${item.line ? `${item.line} ` : ''}${displayName || item.code || ''} ${item.category || '바닥재'} | 동경바닥재`.replace(/\s+/g, ' ').trim();
+  const uniSeoName = uniSpec ? `KDF 유니데코 ${uniSpec.line} ${uniSpec.shape} ${item.code}` : null;
+  const uniSeoImage = uniSpec ? `https://dkfloor.co.kr/images/catalog/uni/${String(item.code).toLowerCase().replace(/\s+/g,'')}.webp` : null;
+  const detailSeoTitle = uniSeoName ? `${uniSeoName} 데코타일 | 동경바닥재` : targetedSeo?.title || dedupeAdjacentSeoText(`${brandName} ${item.line ? `${item.line} ` : ''}${displayName || item.code || ''} ${item.category || '바닥재'} | 동경바닥재`);
   
   const seoSize = selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "");
   const seoThickness = item.thickness || item.specs?.thickness || "";
@@ -1803,21 +1806,23 @@ export default function MaterialDetail() {
   const seoUnit = getProductUnit(item);
   const seoAdhesive = isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "");
 
-  const detailSeoDescription = targetedSeo?.description || `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
+  const detailSeoDescription = uniSpec ? `${uniSeoName} 데코타일 ${uniSpec.thickness}, ${uniSpec.size}, ${uniSpec.packing}, 1박스 ${uniSpec.area}. KDF 2023 카탈로그와 제품 견본을 확인하고 동경바닥재에서 자재 공급·시공 견적을 문의하세요.` : targetedSeo?.description || `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
 
   const canonicalUrl = `https://dkfloor.co.kr/materials/${encodeURIComponent(seoCanonicalProductId(item.id || id))}`;
   // Do not declare a Product rich result when no public offer/review exists.
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": displayName || detailSeoTitle,
+    "name": uniSeoName || displayName || detailSeoTitle,
     "description": detailSeoDescription,
     "url": canonicalUrl,
     "inLanguage": "ko-KR",
+    ...(uniSeoImage ? { image: [uniSeoImage] } : {}),
     "about": {
       "@type": "Thing",
-      "name": displayName || detailSeoTitle,
-      "identifier": item.code || String(item.id)
+      "name": uniSeoName || displayName || detailSeoTitle,
+      "identifier": item.code || String(item.id),
+      ...(uniSpec ? { description: detailSeoDescription, additionalType: "https://schema.org/Product" } : {})
     }
   };
 
@@ -1858,7 +1863,7 @@ export default function MaterialDetail() {
         title={detailSeoTitle}
         description={detailSeoDescription}
         canonical={canonicalUrl}
-        ogImage={productImages[0] || item.thumbnail}
+        ogImage={uniSeoImage || productImages[0] || item.thumbnail}
         ogType="product"
         jsonLd={[productJsonLd, breadcrumbJsonLd]}
       />
@@ -1870,6 +1875,7 @@ export default function MaterialDetail() {
             <ArrowLeft size={16} /> 자재 목록으로
           </button>
           {targetedSeo && <p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a></p>}
+          {uniSpec && <p><a href="/samplebooks?bookId=kdf-unideco-2023">KDF 유니데코 2023 샘플북</a> · <a href="/knowledge/brands/b-356eba741f692920">유니데코 제품·규격 정보</a></p>}
 
           {/* ==========================================
              1. Main Detail Product Row
@@ -1899,7 +1905,7 @@ export default function MaterialDetail() {
                   <>
                     <img 
                       src={productImages[selectedImageIndex]} 
-                      alt={`${item.brand ? `${item.brand} ` : ''}${displayName || item.name} ${item.thickness ? `${item.thickness} ` : ''}자재 상세 이미지`} 
+                      alt={uniSpec ? `${uniSeoName} 데코타일 ${uniSpec.size}${sitePhotos.has(productImages[selectedImageIndex]) ? " 실제 시공사진" : selectedImageIndex===0 ? " 원본 카탈로그 견본" : previewLabel(productImages[selectedImageIndex])}` : `${item.brand ? `${item.brand} ` : ''}${displayName || item.name} ${item.thickness ? `${item.thickness} ` : ''}자재 상세 이미지`} 
                       fetchPriority="high"
                       loading="eager"
                       decoding="async"
@@ -2151,7 +2157,7 @@ export default function MaterialDetail() {
                 {isSoldOut && (
                   <span className="showroom-soldout-badge">일시 품절</span>
                 )}
-                {isLxPrestigeProduct(item)
+                {uniSeoName ? uniSeoName : isLxPrestigeProduct(item)
                   ? formatProductTitle(item)
                   : isLxEconoPlusProduct(item)
                   ? `에코노플러스 ${item.code || ''} ${item.pattern_name || item.name || ''}`.trim()
@@ -2672,7 +2678,7 @@ export default function MaterialDetail() {
 
               {/* 3줄 보조 버튼/링크: 자재 샘플북 요청 */}
               <div className="showroom-sub-actions-single" style={{ marginTop: '16px', textAlign: 'center' }}>
-                <button className="btn-sub-utility-link" onClick={() => navigate("/samplebooks")}>
+                <button className="btn-sub-utility-link" onClick={() => navigate(uniSpec ? "/samplebooks?bookId=kdf-unideco-2023" : "/samplebooks")}>
                   <BookOpen size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} /> 
                   <span style={{ verticalAlign: 'middle' }}>자재 샘플북 요청</span>
                 </button>
@@ -3372,7 +3378,7 @@ export default function MaterialDetail() {
                   <button className="btn-sticky-quote" onClick={handleEstimate}>
                     견적문의 접수하기
                   </button>
-                  <button className="btn-sticky-sample" onClick={() => navigate("/samplebooks")}>
+                  <button className="btn-sticky-sample" onClick={() => navigate(uniSpec ? "/samplebooks?bookId=kdf-unideco-2023" : "/samplebooks")}>
                     자재 샘플북 신청
                   </button>
                 </div>

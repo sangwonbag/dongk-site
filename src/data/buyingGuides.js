@@ -9,8 +9,8 @@ function guide(slug, categoryGroup, relatedCategory, title, summary, sections, l
   };
 }
 
-export const SAMPLEBOOK_SEO_TITLE = "바닥재 샘플북·카탈로그 | KCC 센스타일·센스레이·장판 | 동경바닥재";
-export const SAMPLEBOOK_SEO_DESCRIPTION = "KCC 센스타일 트랜디·프로, 센스레이, 숲 도담 2.7T·3.2T, LX 장판과 마루·벽지 등 등록된 브랜드별 샘플북과 제품 색상·품번을 확인하세요.";
+export const SAMPLEBOOK_SEO_TITLE = "바닥재 샘플북·카탈로그 | KCC·LX·유니데코 | 동경바닥재";
+export const SAMPLEBOOK_SEO_DESCRIPTION = "KCC 센스타일 트랜디·프로, 센스레이, 숲 도담 2.7T·3.2T, LX 장판과 KDF 유니데코 데코타일, 마루·벽지 등 등록된 브랜드별 샘플북과 제품 색상·품번을 확인하세요.";
 export const KCC_CATALOG_LINKS = [
   ["KCC 센스타일 트랜디 샘플북", "/samplebooks?bookId=kcc-senstyle-trendy-2025"],
   ["KCC 센스타일 프로 샘플북", "/samplebooks?bookId=kcc-senstyle-pro-2025"],
