@@ -27,6 +27,11 @@ export function addCarpetViews(item, images, index, broken, route) {
 }
 
 export function previewLabel(url) {
+  if (url?.startsWith('/images/deco-grids/uni/')) {
+    if (url.endsWith('_plank.svg')) return ' · 원본 부분 견본 계단식 확장 예시 (실제 시공사진 아님)';
+    if (url.endsWith('_herringbone.svg')) return ' · 헤링본 원장 반복 확대 예시 (실제 시공 배열 아님)';
+    return ' · 원본 부분 견본 2×2 배열 예시 (실제 시공사진 아님)';
+  }
   if (url?.startsWith('/images/rubber-scenes/')) {
     return url.endsWith('_stairs_scene.webp')
       ? ' · 계단 색상 연출 예시 (실제 시공 사진 아님)'
@@ -49,3 +54,4 @@ export function previewLabel(url) {
   if (url.endsWith('_90cross.webp')) return ' · 90도 교차 배열 예시';
   return ' · 2×2 배열 예시';
 }
+

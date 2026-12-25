@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import './ImageLightboxModal.css';
 
-export default function ImageLightboxModal({ imageUrl, altText = '상세 이미지', onClose }) {
+export default function ImageLightboxModal({ imageUrl, altText = '상세 이미지', caption = '', onClose }) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -187,8 +187,10 @@ export default function ImageLightboxModal({ imageUrl, altText = '상세 이미�
 
       {/* Bottom Hint */}
       <div className="img-lightbox-hint" onClick={(e) => e.stopPropagation()}>
+        {caption && <span style={{display:'block', fontWeight:700, marginBottom:4}}>{caption}</span>}
         <span>더블클릭 또는 버튼으로 확대 가능 · ESC 키 또는 배경 클릭 시 닫기</span>
       </div>
     </div>
   );
 }
+

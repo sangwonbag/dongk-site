@@ -3518,7 +3518,8 @@ export default function MaterialDetail() {
       {isGalleryLightboxOpen && productImages[selectedImageIndex] && (
         <ImageLightboxModal
           imageUrl={productImages[selectedImageIndex]}
-          altText={`${displayName || item?.name || '제품'} 상세 확대`}
+          altText={`${displayName || item?.name || '제품'} 상세 확대${productImages[selectedImageIndex]?.startsWith('/images/deco-grids/uni/') ? previewLabel(productImages[selectedImageIndex]) : ''}`}
+          caption={productImages[selectedImageIndex]?.startsWith('/images/deco-grids/uni/') ? previewLabel(productImages[selectedImageIndex]).replace(/^ · /, '') : ''}
           onClose={() => setIsGalleryLightboxOpen(false)}
         />
       )}
