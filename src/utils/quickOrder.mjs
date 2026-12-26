@@ -1,10 +1,25 @@
 // Format only the public material details needed for an inquiry.
 // A quote is a separate selection, never a mutation of the purchase cart.
 const str = value => ["string", "number"].includes(typeof value) ? String(value).trim() : "";
+export const MAX_QUOTE_QUANTITY = 1_000_000;
+export const QUOTE_QUANTITY_ERROR = "수량은 0.01~1,000,000 사이로 소수점 둘째 자리까지 입력해 주세요.";
+export function validQuoteQuantity(value) {
+  const raw = str(value);
+  const n = Number(raw);
+  return /^(?:[0-9]+(?:\.[0-9]{0,2}0*)?|\.[0-9]{1,2}0*)$/.test(raw)
+    && Number.isFinite(n) && n >= 0.01 && n <= MAX_QUOTE_QUANTITY;
+}
+// Preserve out-of-range and over-precision inputs for correction, never trim them at the handoff.
 export const clampQuoteQuantity = value => {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? Math.min(1000, Math.round(n * 100) / 100) || 1 : 1;
+  if (value == null) return 1;
+  return validQuoteQuantity(value) ? Number(value) : str(value);
 };
+export function stepQuoteQuantity(value, delta) {
+  if (!validQuoteQuantity(value) || ![-1, 1].includes(delta)) return value;
+  // Work in hundredths only after confirming that there are no further decimal digits.
+  const next = (Math.round(Number(value) * 100) + delta * 100) / 100;
+  return validQuoteQuantity(next) ? next : value;
+}
 export function quoteItem(item, quantity) {
   if (!item || !str(item.id ?? item.product_id ?? item.productId)) return null;
   const id = str(item.id ?? item.product_id ?? item.productId);
@@ -33,9 +48,21 @@ export function seedQuoteItems(state, cart) {
   const selected = state?.selectedProduct || state?.selectedMaterial;
   const source = Array.isArray(state?.quoteItems) ? state.quoteItems
     : state?.fromCart ? (state.cartItems || cart || []) : selected ? [selected] : [];
-  return mergeQuoteItems([], source);
+  // The same product may have multiple independently selected lines or options.
+  // Do not apply the search-picker's duplicate suppression to an existing order.
+  const used = new Set();
+  return source.flatMap(candidate => {
+    const item = quoteItem(candidate);
+    if (!item) return [];
+    const base = item.id;
+    let index = 1;
+    while (used.has(item.id)) item.id = `${base}:line:${++index}`;
+    used.add(item.id);
+    return [item];
+  });
 }
 export function quotePayloadItems(items) {
+  if (items.some(item => !validQuoteQuantity(item.quantity))) throw new RangeError(QUOTE_QUANTITY_ERROR);
   return items.map(item => ({
     product_id: item.product_id ?? item.id,
     product_name: item.name, code: item.code || null, product_code: item.code || null,

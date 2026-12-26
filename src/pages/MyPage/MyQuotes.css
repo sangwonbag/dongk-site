@@ -1,0 +1,61 @@
+.mypage-container .mypage-header{margin-bottom:20px;padding-bottom:12px}
+.mypage-container .btn-mypage-logout{min-height:44px}
+.mypage-container .mypage-content{gap:28px}
+.mypage-container .mq-legacy .mypage-estimate-card{width:100%;text-align:left;overflow-wrap:anywhere}
+.mypage-container .mq-legacy .card-mid,.mypage-container .mq-legacy .card-bot{flex-wrap:wrap;gap:6px}
+.mypage-container .mq-legacy .amount-text{margin-left:auto}
+.mq-section,.mq-message{color:#1c3028;min-width:0;overflow-wrap:anywhere;line-height:1.5;word-break:keep-all}
+.mq-section h2,.mq-message h2{margin:0;font-size:19px;font-weight:750;letter-spacing:-.03em}
+.mq-tools,.mq-line,.mq-pricing>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px}
+.mq-tools{margin-bottom:10px}
+.mq-refresh,.mq-back,.mq-primary,.mq-caption>span:last-child{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer}
+.mq-refresh,.mq-back{min-height:44px;padding:0 3px;border:0;color:#43564e;background:transparent;font-size:14px;font-weight:600}
+.mq-refresh:disabled{cursor:wait;opacity:.55}
+.mq-back{font-size:16px}
+.mq-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mq-card,.mq-detail,.mq-message{display:block;padding:20px 22px;border:1px solid #dce4de;border-radius:14px;color:#192e25;background:#fff;text-decoration:none;text-align:left}
+.mq-card:hover,.mq-card:focus-visible{border-color:#376652;background:#fbfcfa}
+.mq-meta,.mq-location,.mq-valid,.mq-items small{color:#596860;font-size:13px;line-height:1.5}
+.mq-meta{font-variant-numeric:tabular-nums}
+.mq-stage{font-size:12px;line-height:1.5;font-weight:700;background:#eef1ef;color:#45544c;border-radius:6px;padding:4px 8px}
+.mq-stage.mq-ready{background:#e2f2e8;color:#155538}
+.mq-title,.mq-detail h1{display:block;margin:10px 0 3px;font-weight:750;font-size:17px;line-height:1.45;letter-spacing:-.025em}
+.mq-detail h1{font-size:23px}
+.mq-location,.mq-valid{display:block;margin:3px 0}
+.mq-caption{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ed;font-weight:700;font-size:16px}
+.mq-caption>span:last-child{margin-left:auto;font-size:14px;color:#25533f;gap:3px}
+.mq-items,.mq-pricing{padding-top:18px;border-top:1px solid #e4ebe6;margin:18px 0 0}
+.mq-items h2{font-size:15px}
+.mq-items ul{padding:0;margin:0;list-style:none}
+.mq-items li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;align-items:flex-start;padding:14px 0;min-width:0;font-size:15px}
+.mq-items li+li{border-top:1px solid #eef1ef}
+.mq-items li>span:first-child{flex:1 1 136px;min-width:0}
+.mq-items li:last-child{padding-bottom:0}
+.mq-items small{display:block;font-weight:400;margin:2px 0 0}
+.mq-qty{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;max-width:100%}
+.mq-pricing{display:grid;gap:8px;color:#44594d;font-size:14px}
+.mq-pricing dt,.mq-pricing dd{margin:0}
+.mq-pricing dd{margin-left:auto;color:#20392d;font-weight:600;font-variant-numeric:tabular-nums}
+.mq-total{border-top:1px solid #e4ebe6;margin-top:8px;padding-top:14px;font-size:16px;font-weight:700}
+.mq-total strong{font-size:23px;line-height:1.4;letter-spacing:-.025em}
+.mq-notes,.mq-message p{font-size:14px;margin:0;line-height:1.65}
+.mq-notes{background:#f5f7f5;padding:12px 14px;white-space:pre-line;margin-top:18px;border-radius:8px}
+.mq-message{display:grid;justify-items:start;gap:12px;background:#f8faf8}
+.mq-primary{font-size:15px;font-weight:700;min-height:48px;padding:10px 16px;color:#fff;border-radius:9px;background:#24483e;border:1px solid #24483e;text-align:center;line-height:1.45}
+.mq-detail .mq-primary{width:100%;margin-top:20px;box-sizing:border-box;min-height:52px;font-size:16px}
+.mq-primary:hover,.mq-primary:focus-visible{color:#fff;background:#193a2f}
+.mq-section :is(button,a):focus-visible,.mq-message button:focus-visible{outline:3px solid #8aaea0;outline-offset:3px}
+@media(max-width:600px){
+ .mypage-container .mypage-header{margin-bottom:14px}
+ .mypage-container .mypage-title{font-size:24px}
+ .mypage-container .mypage-content{gap:22px}
+ .mq-detail,.mq-card,.mq-message{padding:16px}
+ .mq-detail h1{font-size:21px}
+ .mq-tools{margin-bottom:6px}
+ .mq-meta{font-size:12px}
+ .mq-title{font-size:16px}
+ .mq-message>.mq-primary{width:100%;box-sizing:border-box}
+ .mq-qty,.mq-items li{font-size:14px}
+ .mq-total strong{font-size:21px}
+ .mq-detail{margin-bottom:calc(80px + env(safe-area-inset-bottom))}
+}

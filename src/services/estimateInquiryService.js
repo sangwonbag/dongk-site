@@ -2,7 +2,7 @@ import { requireVerifiedOrderAdmin } from './orderAccess.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { formatFlooringProductName } from '../utils/brandUtils.js';
 import { buildInquiryRow } from '../utils/inquiryInbox.js';
-import { insertInquiry } from './inquirySubmission.js';
+import { submitStoreQuote } from './confirmedQuote.js';
 import { getCurrentUser } from '../lib/auth.js';
 
 /**
@@ -18,8 +18,7 @@ const handleSupabaseError = (error, contextMsg) => {
 // 한 번의 접수로 원문, 선택 품목, 관리자 알림 대기열까지 함께 저장합니다.
 export const createEstimateInquiry = async (payload) => {
   if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
-  const user = getCurrentUser();
-  // Guests use the existing write-only inquiry policy; admin and order access are unchanged.
+  // The server binds ownership only to a verified customer session.
 
   const row = buildInquiryRow({
     ...payload,
@@ -27,8 +26,7 @@ export const createEstimateInquiry = async (payload) => {
       ...item, name: formatFlooringProductName(item) || item.product_name || item.name
     }))
   });
-  const id = await insertInquiry(row);
-  return { id, estimate_no: 'EST-' + id, user_id: user?.id || null };
+  return submitStoreQuote(row);
 };
 
 /**
