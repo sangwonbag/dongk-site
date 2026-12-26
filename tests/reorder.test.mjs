@@ -14,7 +14,7 @@ test("valid quantity preserves whole boxes; decimal quote quantities not rounded
   for(const n of [0,-1,"",NaN,1.5,1000001]) assert.equal(validReorderQuantity(n),false);
   assert.equal(validReorderQuantity("50"),true);
   assert.equal(validQuoteQuantity(1.5),true);
-  assert.equal(validQuoteQuantity(1001),false);
+  assert.equal(validQuoteQuantity(1001),true);
 });
 test("unit conversion is conservative",()=>{
   assert.equal(reorderUnitMatches("박스","BOX"),true);

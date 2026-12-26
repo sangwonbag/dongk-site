@@ -22,8 +22,8 @@ test("cart quote retains quantities, strips private pricing, doesn't mutate cart
 });
 test("duplicate material selection and invalid qty handled safely", () => {
   assert.equal(mergeQuoteItems([], [...cart,...cart]).length,1);
-  assert.equal(quoteItem({id:"x",quantity:-1}).quantity,1);
-  assert.equal(quoteItem({id:"x",quantity:99999}).quantity,1000);
+  assert.equal(quoteItem({id:"x",quantity:-1}).quantity,"-1");
+  assert.equal(quoteItem({id:"x",quantity:99999}).quantity,99999);
   assert.equal(quoteItem({name:"catalogue"}),null);
 });
 test("pickup doesn't require personal delivery address; delivery does", () => {

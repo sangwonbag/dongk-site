@@ -1838,3 +1838,10 @@
   .quote-quick-form .form-section { padding-inline: 0; }
   .quote-selection .section-header-row { gap: 8px; }
 }
+
+.quote-receipt-next {margin:18px auto 24px;max-width:540px;padding:18px;border-radius:14px;background:#f1f6f3;color:#27473d}
+.quote-receipt-next p{font-size:14px;line-height:1.6;margin:0 0 12px;word-break:keep-all}
+.quote-receipt-next button{width:100%;min-height:48px;border:0;border-radius:9px;font-size:16px;font-weight:700;color:white;background:#23483d;cursor:pointer}
+.quote-selection input[aria-invalid=true]{outline:2px solid #ac4417;outline-offset:-2px}
+.quote-selection .quote-help[role=alert]{color:#a03b16}
+.quote-selection .qty-control-box input[type=number]{width:clamp(76px,20vw,100px);min-width:0;max-width:100px;font-size:16px}

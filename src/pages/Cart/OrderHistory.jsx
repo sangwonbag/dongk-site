@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useAuth } from "../../contexts/AuthContext";
 import ReorderPanel from "./ReorderPanel";
+import { returnReorderDraft } from "../../utils/reorder.mjs";
 import { getMyOrders } from "../../services/orderService";
 import { ChevronDown, ChevronUp, Package, Calendar, CreditCard, ClipboardList, RotateCcw } from "lucide-react";
 import { LoadingSpinner, ErrorState, EmptyState } from "../../components/ui";
@@ -23,6 +24,7 @@ export default function OrderHistory() {
   const [errorMsg, setErrorMsg] = useState("");
   const [expandedOrders, setExpandedOrders] = useState(new Set());
   const [reorderId, setReorderId] = useState(null);
+  const [draft, setDraft] = useState(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -31,18 +33,24 @@ export default function OrderHistory() {
     setLoadedFor(null);
     setExpandedOrders(new Set());
     setReorderId(null);
+    setDraft(null);
     setErrorMsg("");
     setLoading(true);
     if (authLoading || !ownerId) return () => { cancelled = true; };
     getMyOrders().then(data => {
-      if (!cancelled) setOrders(data || []);
+      if (cancelled) return;
+      const currentOrders = data || [];
+      const restored = returnReorderDraft(location, ownerId, currentOrders);
+      setOrders(currentOrders);
+      setDraft(restored);
+      setReorderId(restored?.orderId ?? null);
     }).catch(err => {
       if (!cancelled) setErrorMsg(err.message || "주문 내역을 불러오는데 실패했습니다.");
     }).finally(() => {
       if (!cancelled) { setLoadedFor(ownerId); setLoading(false); }
     });
     return () => { cancelled = true; };
-  }, [authLoading, ownerId, location.pathname, location.hash, retry]);
+  }, [authLoading, ownerId, location, retry]);
 
   // 아코디언 토글 토글러
   const toggleExpand = (orderId) => {
@@ -125,6 +133,10 @@ export default function OrderHistory() {
           <EmptyState title="로그인이 필요합니다" description="로그인하면 내 주문내역과 재주문을 이용할 수 있습니다." actionLabel="로그인" onAction={openLoginModal} />
         ) : authLoading || loading || loadedFor !== ownerId ? (
           <LoadingSpinner message="주문 내역을 불러오고 있습니다..." />
+        ) : errorMsg && /로그인|ORDER_CUSTOMER_AUTH_REQUIRED|서버 인증/.test(errorMsg) ? (
+          <EmptyState title="고객 계정으로 로그인해 주세요"
+            description="이메일이나 카카오로 로그인하면 내 주문내역을 확인할 수 있습니다."
+            actionLabel="고객 계정 로그인" onAction={() => openLoginModal()} />
         ) : errorMsg ? (
           <ErrorState 
             title="주문 내역 로드 실패" 
@@ -192,7 +204,7 @@ export default function OrderHistory() {
                       <RotateCcw size={16}/> {reorderId === order.id ? "재주문 닫기" : "다시 주문"}
                     </button></div>
                   )}
-                  {reorderId === order.id && <ReorderPanel key={`${ownerId}-${order.id}`} order={order} ownerId={ownerId} onClose={() => setReorderId(null)} />}
+                  {reorderId === order.id && <ReorderPanel key={`${ownerId}-${order.id}`} order={order} ownerId={ownerId} draft={draft} onClose={() => setReorderId(null)} />}
 
                   {/* 주문 상세 내용 (아코디언) */}
                   {isExpanded && (
