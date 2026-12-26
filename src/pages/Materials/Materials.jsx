@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { getComputedBrand, getMaterialTypeAndLine, formatShapeOrPattern, JANGPAN_STANDARD_THICKNESSES, FLOORING_THICKNESS_BY_BRAND, normalizeBrandName, isSentenceDescription, getKccLineup, KCC_DECOTILE_LINEUPS, resolveKccLineupName, KCC_LINEUP_NAME_TO_SLUG, getKccLineupPriority, getLineupThickness } from "../../utils/brandUtils";
 import { DONGSHIN_MAJOR_CATEGORIES, DONGSHIN_DETAILED_LINEUPS_MAP, getDongshinMajorCategory, getDongshinDetailedLineup } from "../../utils/dongshinUtils";
@@ -23,7 +23,7 @@ import { sortProducts, SORT_OPTIONS } from "../../utils/sortUtils";
 import { sortBrandsByPriority, getDisplayBrandName } from "../../constants/brandPriority";
 import { Skeleton, EmptyState, ErrorState } from "../../components/ui";
 import MobileFilterSheet from "../../components/material/MobileFilterSheet";
-import { X, Search } from "lucide-react";
+import { X, Search, LayoutGrid, List } from "lucide-react";
 import SEO from "../../components/seo/SEO";
 import "./Materials.css";
 import { useSamplebookDraft, SamplebookDraftBar } from "../../components/samplebook/SharedSamplebookControls";
@@ -34,6 +34,11 @@ import { HIDE_SUB_MATERIALS, getVisibleCategories } from "../../config/categoryC
 
 // 임시 UI 간소화 플래그: true로 변경 시 기존 세부 필터(인기검색어, 필터칩, 라인업, 형태, 두께, 세부분류 등) 즉시 복구
 const SHOW_ADVANCED_FILTERS = false;
+const MATERIALS_VIEW_KEY = "dkfloor:materials-view:v1";
+function readMaterialsView() {
+  try { return sessionStorage.getItem(MATERIALS_VIEW_KEY) === "photos" ? "photos" : "details"; }
+  catch { return "details"; }
+}
 
 // 1. Categories specified by the user
 const ALL_CATEGORIES = ["데코타일", "장판", "마루", "벽지", "카페트타일", "러버타일", "부자재"];
@@ -135,6 +140,12 @@ const normalizeUrlThickness = (raw) => {
 
 export default function Materials() {
   const draft = useSamplebookDraft();
+  const [materialsView, setMaterialsView] = useState(readMaterialsView);
+  const photoView = materialsView === "photos";
+  function changeView(view) {
+    setMaterialsView(view);
+    try { sessionStorage.setItem(MATERIALS_VIEW_KEY, view); } catch { /* optional preference */ }
+  }
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Initial cache lookup for 0ms render on back-navigation or cached filter revisit
@@ -1641,8 +1652,16 @@ export default function Materials() {
                 </div>
               </div>
 
+              <div className="materials-browse-toolbar">
+                <div className="materials-view-switch" role="group" aria-label="자재 보기 방식">
+                  <button type="button" aria-pressed={!photoView} onClick={() => changeView("details")}><List size={16} aria-hidden="true" /> 상세 보기</button>
+                  <button type="button" aria-pressed={photoView} onClick={() => changeView("photos")}><LayoutGrid size={16} aria-hidden="true" /> 사진 모아보기</button>
+                </div>
+                {draft.refs.length > 0 && <Link className="materials-compare-link" to="/shared-samplebook">담은 자재 비교·공유 ({draft.refs.length}) ↗</Link>}
+              </div>
+              {photoView && <p className="materials-photo-hint">색상과 패턴을 빠르게 확인하세요. 가격·규격·구매는 상품 상세에서 확인할 수 있습니다.</p>}
               {loading ? (
-                <div className="materials-grid">
+                <div className={`materials-grid${photoView ? " materials-grid-photos" : ""}`}>
                   {Array.from({ length: 8 }).map((_, idx) => (
                     <div key={idx} className="material-card-skeleton" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
                       <div className="card-thumb-skeleton" style={{ overflow: 'hidden', position: 'relative', height: '200px' }}>
@@ -1672,9 +1691,9 @@ export default function Materials() {
                 </div>
               ) : visibleProducts.length > 0 ? (
                 <>
-                  <div className="materials-grid">
+                  <div className={`materials-grid${photoView ? " materials-grid-photos" : ""}`}>
                     {visibleProducts.map((m, idx) => (
-                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 8}
+                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 8} compact={photoView}
                         shareSelected={draft.refs.includes(productRef(m))}
                         onShareToggle={productRef(m) ? () => draft.change(productRef(m)) : undefined} />
                     ))}
@@ -1746,4 +1765,5 @@ export default function Materials() {
     </MainLayout>
   );
 }
+
 

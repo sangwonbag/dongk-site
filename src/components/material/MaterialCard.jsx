@@ -29,7 +29,7 @@ const isDirectPricingCategory = (product) => {
 
 // Cache only verified published examples matched by product ID. No generic/incorrect room imagery.
 const constructionPreviewCache = new Map();
-const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = false, shareSelected, onShareToggle }) => {
+const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = false, shareSelected, onShareToggle, compact = false }) => {
     const material = useMemo(() => enrichUniCatalogProduct(rawMaterial), [rawMaterial]);
     const uniSpec = getUniCatalogSpec(material);
     const navigate = useNavigate();
@@ -307,9 +307,9 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
 
     return (
         <div 
-            className={`material-card${onShareToggle ? " has-share-actions" : ""}${shareSelected ? " is-chosen" : ""}`} 
+            className={`material-card${compact ? " material-card-compact" : ""}${onShareToggle ? " has-share-actions" : ""}${shareSelected ? " is-chosen" : ""}`} 
             onClick={(e) => handleGoDetail(e)}
-            onMouseEnter={() => { handlePrefetch(); setPreviewHovered(true); void loadConstructionPreview(); }}
+            onMouseEnter={() => { handlePrefetch(); if (!compact) { setPreviewHovered(true); void loadConstructionPreview(); } }}
             onMouseLeave={() => { handleCancelPrefetch(); setPreviewHovered(false); }}
             onFocus={handlePrefetch}
         >
@@ -328,7 +328,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     fit={material.category === "부자재" ? "contain" : "cover"}
                     priority={priority}
                 />
-                {previewUrl && (
+                {!compact && previewUrl && (
                     <img
                         src={previewUrl}
                         alt={`${displayName || material.code} 실제 시공사례`}
@@ -382,7 +382,10 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     {displayName}
                 </Link>
 
-                {displayTags.length > 0 && (
+                {compact && (material.code || material.product_code) && (
+                    <div className="material-compact-code">{material.code || material.product_code}</div>
+                )}
+                {!compact && displayTags.length > 0 && (
                     <div className="card-tags-list">
                         {displayTags.map(tag => {
                             const isHighlighted = currentQuery && currentQuery.includes(tag.text);
@@ -395,7 +398,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     </div>
                 )}
                 
-                {(material.brand === 'KCC' || material.brand === 'KCC글라스' || (material.brand && material.brand.includes('KCC'))) && material.category === '데코타일' ? (
+                {!compact && ((material.brand === 'KCC' || material.brand === 'KCC글라스' || (material.brand && material.brand.includes('KCC'))) && material.category === '데코타일' ? (
                     <div className="card-meta">
                         <div className="card-meta-item">
                             <span className="meta-label">제품군</span>
@@ -561,9 +564,9 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                             </div>
                         )}
                     </div>
-                )}
+                ))}
 
-                <div className="card-price-row">
+                {!compact && <div className="card-price-row">
                     <div className="card-price-container" data-nosnippet="">
                         <span className="card-price">
                             {canDisplayPrice ? `${vatIncluded(registeredPrice).toLocaleString('ko-KR')}원 (부가세 포함)` : "가격문의"}
@@ -578,9 +581,9 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                         {uniSpec ? "동일 브랜드 50평 이상 무료배송" : isDecoTile(material) ? "50평(50박스) 이상 무료배송" : (material.category === '장판' ? "m 단위 절단" : "전문 배송")}
                     </span>
 
-                </div>
+                </div>}
 
-                {isDirectPricingCategory(material) && material.category === '부자재' && (
+                {!compact && isDirectPricingCategory(material) && material.category === '부자재' && (
                     <div className="card-qty-selector" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', padding: '4px 8px', border: '1px solid #E6E2D8', borderRadius: '4px', background: '#FAF8F2' }}>
                         <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-light-gray)' }}>수량 선택</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -604,10 +607,10 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                 )}
 
                 {onShareToggle && <div className="catalog-action-row material-share-row">
-                    <button type="button" className="catalog-view-btn" onClick={handleGoDetail}>상품 상세 보기 <span aria-hidden="true">↗</span></button>
-                    <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
+                    <button type="button" className="catalog-view-btn" onClick={handleGoDetail} aria-label={compact ? "상품 상세 보기" : undefined}>{compact ? "상세" : "상품 상세 보기"} <span aria-hidden="true">↗</span></button>
+                    <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} compact={compact} />
                 </div>}
-                <div className="card-actions">
+                {!compact && <div className="card-actions">
                     {isSoldOut ? (
                         <>
                             <button 
@@ -640,7 +643,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                             견적문의
                         </button>
                     )}
-                </div>
+                </div>}
             </div>
         </div>
     );
@@ -652,3 +655,4 @@ const MemoizedMaterialCard = React.memo(function MaterialCardSlot(props) {
     return <MaterialCard key={productKey} {...props} />;
 });
 export default MemoizedMaterialCard;
+

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Check, Plus, ArrowUpRight, Share2, Copy, MessageCircle, Phone, Trash2, Layers } from "lucide-react";
+import { Check, Plus, ArrowUpRight, Share2, Copy, MessageCircle, Phone, Trash2, Layers, Columns2 } from "lucide-react";
 import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
 import MainLayout from "../../components/layout/MainLayout";
 import SEO from "../../components/seo/SEO";
@@ -10,7 +10,7 @@ import { getAutoMatchedCover, safeEncodeURI } from "../../utils/samplebookResolv
 import { getProductImageCandidates } from "../../utils/productImageResolver";
 import { fetchConstructionPreview } from "../../utils/constructionPreview";
 import { getLocalMaterials, mapProductRow } from "../../utils/supabaseFetcher";
-import { parseRef, readShare, sharePath, SHARE_PATH } from "../../utils/sharedSamplebook.mjs";
+import { parseRef, readShare, sharePath, SHARE_PATH, publicComparisonFacts, comparableEntries } from "../../utils/sharedSamplebook.mjs";
 import { useSamplebookDraft } from "../../components/samplebook/SharedSamplebookControls";
 import "../../components/samplebook/SharedSamplebook.css";
 
@@ -59,12 +59,45 @@ async function loadEntry(ref) {
     try { casePhoto = publicCover(await fetchConstructionPreview(supabase, dbId)); } catch { /* optional exact matched photo */ }
   }
   return { ref, type, title: material.name || material.productName || material.code || id, brand: material.brand, category: material.category,
-    code: material.code || material.product_code, cover: publicCover(cover), casePhoto, url: "/materials/" + encodeURIComponent(material.id || id) };
+    ...publicComparisonFacts(material), cover: publicCover(cover), casePhoto, url: "/materials/" + encodeURIComponent(material.id || id) };
 }
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
   return src && !failed ? <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} /> : <span>이미지 준비 중</span>;
 }
+const comparisonRows = [
+  ["브랜드", "brand"], ["분류", "category"], ["품번", "code"],
+  ["두께", "thickness"], ["규격", "size"], ["포장·단위", "packing"]
+];
+function MaterialComparison({ entries }) {
+  const [showCases, setShowCases] = useState(false);
+  const hasCases = entries.some(entry => entry.casePhoto);
+  return <section className="sharebook-compare-panel" id="sharebook-comparison" aria-label="자재 비교">
+    <div className="sharebook-compare-heading">
+      <h2>자재 비교 <span>{entries.length}개</span></h2>
+      {hasCases && <div className="sharebook-compare-switch" role="group" aria-label="비교 이미지">
+        <button type="button" aria-pressed={!showCases} onClick={() => setShowCases(false)}>자재 사진</button>
+        <button type="button" aria-pressed={showCases} onClick={() => setShowCases(true)}>시공사진</button>
+      </div>}
+    </div>
+    <p className="sharebook-compare-hint">표를 좌우로 움직여 사진과 규격을 비교하세요. 미등록 정보는 ‘정보 없음’으로 표시합니다.</p>
+    <div className="sharebook-compare-scroll" role="region" aria-label="자재별 사진 및 규격 비교표" tabIndex={0}>
+      <table className="sharebook-compare-table">
+        <thead><tr><th scope="col">자재</th>{entries.map(entry => <th scope="col" key={entry.ref}>
+          <div className="sharebook-compare-photo">
+            {showCases && !entry.casePhoto ? <span>등록된 시공사진 없음</span> : <Photo key={showCases ? "case" : "cover"} src={showCases ? entry.casePhoto : entry.cover} alt={entry.title + (showCases ? " 시공사진" : " 자재 사진")} />}
+          </div>
+          <div className="sharebook-compare-name">{entry.title}</div>
+        </th>)}</tr></thead>
+        <tbody>
+          {comparisonRows.map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{entries.map(entry => <td key={entry.ref}>{entry[key] || <span className="sharebook-compare-missing">정보 없음</span>}</td>)}</tr>)}
+          <tr><th scope="row">상세 정보</th>{entries.map(entry => <td key={entry.ref}><Link className="sharebook-secondary" to={entry.url}>상품 상세 <ArrowUpRight size={13} aria-hidden="true" /></Link></td>)}</tr>
+        </tbody>
+      </table>
+    </div>
+  </section>;
+}
+
 export default function SharedSamplebook() {
   const { search } = useLocation();
   const share = useMemo(() => readShare(search), [search]);
@@ -75,6 +108,7 @@ export default function SharedSamplebook() {
   const [chosen, setChosen] = useState([]);
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
+  const [compareOpen, setCompareOpen] = useState(false);
   useEffect(() => {
     let active = true;
     const ids = JSON.parse(refKey);
@@ -91,6 +125,7 @@ export default function SharedSamplebook() {
   }, [refKey, retry]);
   const entries = resolved.key === refKey ? resolved.entries : [];
   const loading = refs.length > 0 && resolved.key !== refKey;
+  const compareEntries = comparableEntries(entries);
   const available = entries.filter(item => !item.missing && !item.error).map(item => item.ref);
   const selected = available.filter(ref => chosen.includes(ref));
   const forwarding = share.isShared && !share.picked;
@@ -123,6 +158,12 @@ export default function SharedSamplebook() {
         {share.isShared && <Link to={SHARE_PATH}>내 샘플북 만들기 <ArrowUpRight size={13} aria-hidden="true" /></Link>}
       </nav>
       {draft.notice && !share.isShared && <p role="status">{draft.notice}</p>}
+      {compareEntries.length >= 2 && <div className="sharebook-compare-control">
+        <button type="button" className="sharebook-primary" aria-expanded={compareOpen} aria-controls="sharebook-comparison" onClick={() => setCompareOpen(open => !open)}><Columns2 size={17} aria-hidden="true" /> {compareOpen ? "비교 닫기" : `자재 ${compareEntries.length}개 나란히 비교`}</button>
+        {!compareOpen && <span>사진, 품번, 두께, 규격, 포장·단위를 한눈에</span>}
+      </div>}
+      {compareOpen && compareEntries.length >= 2 && <MaterialComparison entries={compareEntries} />}
+
       {!refs.length ? <div className="sharebook-empty">{share.isShared ? "유효한 공유 자재가 없습니다." : "아직 담은 자재가 없습니다. 자재찾기나 브랜드 샘플북에서 담아 보세요."}</div> : loading ? <p role="status">자재 정보를 불러오는 중입니다.</p> : <div className="sharebook-grid">
         {entries.map(entry => {
           const isChosen = chosen.includes(entry.ref);
@@ -161,3 +202,4 @@ export default function SharedSamplebook() {
     </section>
   </MainLayout>;
 }
+
