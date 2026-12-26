@@ -37,3 +37,25 @@ export function toggleRef(refs, ref) {
   if (current.length >= MAX_SHARE_ITEMS || sharePath([...current, ref]).length > 1800) return current;
   return [...current, ref];
 }
+
+
+// Public comparison data only. Never infer missing measurements or expose a price.
+function firstPublicText(...values) {
+  for (const v of values) {
+    if (typeof v === "string" && v.trim()) return v.trim();
+    if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  }
+  return "";
+}
+export function publicComparisonFacts(material) {
+  const specs = material?.specs || {};
+  return {
+    code: firstPublicText(material?.code, material?.product_code),
+    thickness: firstPublicText(material?.thickness, specs.thickness),
+    size: firstPublicText(specs.size, material?.size_text, material?.spec),
+    packing: firstPublicText(specs.packing, material?.package, material?.unit)
+  };
+}
+export function comparableEntries(entries) {
+  return Array.isArray(entries) ? entries.filter(entry => entry?.type === "p" && !entry.error && !entry.missing) : [];
+}

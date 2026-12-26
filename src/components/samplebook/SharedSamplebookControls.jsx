@@ -39,7 +39,7 @@ export function useSamplebookDraft() {
 }
 export function SamplebookDraftBar({ draft }) {
   return <section className="sharebook-bar" aria-label="공유 샘플북">
-    <div className="sharebook-bar-copy"><strong>나만의 공유 샘플북</strong><p>마음에 드는 품번·카탈로그를 담아 공유하세요. 공유 목록에는 가격이 표시되지 않습니다.</p>
+    <div className="sharebook-bar-copy"><strong>나만의 공유 샘플북</strong><p>자재를 담아 사진·규격을 비교하고 공유하세요. 공유 목록에는 가격이 표시되지 않습니다.</p>
       {draft.notice && <p role="status" className="sharebook-notice">{draft.notice}</p>}
     </div>
     <Link className="sharebook-primary" to={SHARE_PATH}><Share2 size={17} aria-hidden="true" /> 담은 목록 {draft.refs.length}/{MAX_SHARE_ITEMS}</Link>
@@ -50,10 +50,11 @@ export function SamplebookDraftBar({ draft }) {
     </nav>
   </section>;
 }
-export function SamplebookToggle({ selected, onToggle }) {
+export function SamplebookToggle({ selected, onToggle, compact = false }) {
   if (!onToggle) return null;
   const Icon = selected ? BookmarkCheck : BookmarkPlus;
-  return <button type="button" className="sharebook-toggle" aria-pressed={!!selected} onClick={e => { e.stopPropagation(); onToggle(); }}>
-    <Icon size={16} aria-hidden="true" /> {selected ? "샘플북 담김" : "샘플북 담기"}
+  return <button type="button" className="sharebook-toggle" aria-pressed={!!selected} aria-label={compact ? (selected ? "샘플북 담김" : "샘플북 담기") : undefined} onClick={e => { e.stopPropagation(); onToggle(); }}>
+    <Icon size={16} aria-hidden="true" /> {compact ? (selected ? "담김" : "담기") : (selected ? "샘플북 담김" : "샘플북 담기")}
   </button>;
 }
+
