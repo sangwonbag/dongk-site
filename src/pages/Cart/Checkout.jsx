@@ -523,18 +523,23 @@ export default function Checkout() {
   async function refreshBusinessCheck() {
     if (!verificationUserId) return;
     const seq = ++verificationSequence.current;
+    if (user?.inquiryOperator) {
+      setBusinessCheck({ userId: verificationUserId, failed: true, customerLoginRequired: true });
+      return;
+    }
     setBusinessCheck({ userId: verificationUserId, loading: true });
     try {
       const gate = await readBusinessOrderStatus();
       if (seq === verificationSequence.current) setBusinessCheck({ userId: verificationUserId, gate });
-    } catch {
-      if (seq === verificationSequence.current) setBusinessCheck({ userId: verificationUserId, failed: true });
+    } catch (err) {
+      const authError = ["42501", "PGRST301", "PGRST302", "PGRST303", "401", "403"].includes(String(err?.code || err?.status || ""));
+      if (seq === verificationSequence.current) setBusinessCheck({ userId: verificationUserId, failed: true, customerLoginRequired: authError });
     }
   }
   useEffect(() => {
     if (verificationUserId) void refreshBusinessCheck();
     return () => { verificationSequence.current += 1; };
-  }, [verificationUserId]);
+  }, [verificationUserId, user?.inquiryOperator]);
   const activeBusinessCheck = businessCheck?.userId === verificationUserId ? businessCheck : null;
 
   // 주문 실행
@@ -927,7 +932,7 @@ export default function Checkout() {
                   return <label key={option.value} className={`checkout-shipping-option ${preferredDeliveryMethod === option.value ? "active" : ""}`}>
                     <input type="radio" name="delivery_method_select" checked={preferredDeliveryMethod === option.value} onChange={() => setDeliveryMethod(option.value)} value={option.value} />
                     <div><strong>{option.label}</strong><small>{option.note}</small></div>
-                    <span>{option.value === "auto" ? quote.feeLabel : option.value === "pickup" ? "0원" : "착불"}</span>
+                    <span>{option.value === "auto" ? (quote.feeStatus === "partial_cod" ? "일부 무료·착불" : quote.feeStatus === "free" ? "무료" : "착불") : option.value === "pickup" ? "0원" : "착불"}</span>
                   </label>;
                 })}
               </div>
@@ -1163,6 +1168,17 @@ export default function Checkout() {
                 <button type="button" onClick={() => { clearPendingAttempt(sessionStorage, user?.id); setUncertainOrder(false); setErrorMsg(""); }}>주문이 없는 것을 확인했어요</button>
               </div>}
 
+              <BusinessOrderVerification
+                key={verificationUserId || "guest"}
+                userId={verificationUserId}
+                gate={activeBusinessCheck?.gate}
+                loading={!activeBusinessCheck || activeBusinessCheck.loading}
+                failed={activeBusinessCheck?.failed}
+                onRefresh={refreshBusinessCheck}
+                customerLoginRequired={activeBusinessCheck?.customerLoginRequired}
+                operator={Boolean(user?.inquiryOperator)}
+                onSignIn={openLoginModal}
+              />
               <div className="checkout-agreements-box" style={{ margin: '16px 0', padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <label className="checkout-agree-all">
                   <input type="checkbox" checked={agreeOrderTerms && agreeDeliveryPrivacy} disabled={loading} onChange={e => { setAgreeOrderTerms(e.target.checked); setAgreeDeliveryPrivacy(e.target.checked); }} />
@@ -1208,14 +1224,6 @@ export default function Checkout() {
                 </label>
               </div>
 
-              <BusinessOrderVerification
-                key={verificationUserId || "guest"}
-                userId={verificationUserId}
-                gate={activeBusinessCheck?.gate}
-                loading={!activeBusinessCheck || activeBusinessCheck.loading}
-                failed={activeBusinessCheck?.failed}
-                onRefresh={refreshBusinessCheck}
-              />
               <button
                 type="submit"
                 className="btn-order-submit"

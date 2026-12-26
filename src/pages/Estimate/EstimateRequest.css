@@ -1819,3 +1819,22 @@
   .quote-selection .inquiry-item-qty-wrap { margin-left: 0; }
   .quote-selection .qty-control-box button { min-width: 36px; min-height: 36px; }
 }
+
+/* A shorter focused form on desktop, with heading/icon kept together. */
+.estimate-request-content .container.est-page { max-width: 900px; padding: 28px 24px 86px; width: 100%; box-sizing: border-box; }
+.estimate-request-content .est-header { margin-bottom: 20px; }
+.estimate-request-content .est-header p { margin: 6px 0; }
+.estimate-request-content .quote-quick-form { padding: 26px 28px; }
+.quote-quick-form .section-title-wrap { justify-content: flex-start !important; align-items: center; gap: 9px; margin-bottom: 12px; }
+.quote-quick-form .section-title-wrap h2 { flex: 0 1 auto; text-align: left; }
+.quote-quick-form .section-title-wrap svg { flex-shrink: 0; }
+.quote-quick-form .form-group { margin-bottom: 16px; }
+.quote-quick-form .quote-optional { margin: 0 0 8px; border-top: 1px solid #e5e7eb; }
+.quote-quick-form .quote-optional summary { padding-block: 11px; min-height: 44px; }
+.quote-quick-form .privacy-consent { margin-top: 12px; }
+@media(max-width:640px) {
+  .estimate-request-content .container.est-page { padding: 16px 14px 92px; }
+  .estimate-request-content .quote-quick-form { padding: 14px; }
+  .quote-quick-form .form-section { padding-inline: 0; }
+  .quote-selection .section-header-row { gap: 8px; }
+}
