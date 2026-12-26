@@ -841,7 +841,7 @@ export default function Home() {
                 <FileText className="home-service-icon" size={22} aria-hidden="true" />
                 <div className="home-service-copy">
                   <strong>무료 견적</strong>
-                  <span>자재 · 시공 맞춤 견적</span>
+                  <span>자재 선택부터 시공 견적까지</span>
                 </div>
                 <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
               </Link>
@@ -1089,7 +1089,7 @@ export default function Home() {
               <div>
                 <h1 className="section-primary-title">실제 시공사례</h1>
                 <p className="section-sub-copy">
-                  최근 완공된 실제 시공 현장과 사용 자재를 바로 확인해 보세요.
+                  공간별 실제 시공사진과 사용 자재를 함께 살펴보세요.
                 </p>
               </div>
               <Link 
@@ -1187,17 +1187,17 @@ export default function Home() {
                 <div className="about-header-column">
                   <span className="section-eyebrow">ABOUT DONGKYUNG</span>
                   <h2 className="about-editorial-title">
-                    좋은 자재가<br />
-                    좋은 공간을 만듭니다.
+                    공간에 맞는 자재,<br />
+                    선택부터 시공까지.
                   </h2>
                 </div>
 
                 <div className="about-body-column">
                   <p className="about-lead-paragraph">
-                    동경바닥재는 다양한 바닥재와 벽지를 공급하며, 공간의 용도와 현장 조건에 맞는 자재 선택 및 시공 상담을 도와드립니다.
+                    동경바닥재는 바닥재와 벽지의 제품번호, 규격, 샘플북과 시공사례를 비교하며 공간에 맞는 자재를 고를 수 있도록 돕습니다.
                   </p>
                   <p className="about-sub-paragraph">
-                    주거 공간부터 상업용 매장, 대형 오피스 및 특수 시설까지 — 공간마다 요구되는 내마모성, 쿠션감, 수밀성을 정밀히 분석하여 최적의 솔루션을 제안합니다.
+                    직접 자재를 구매하시는 분도, 시공까지 맡기시는 분도 공간의 용도와 현장 조건을 알려주세요. 필요한 자재와 시공 견적을 함께 상담해 드립니다.
                   </p>
 
                   <div className="about-values-grid">
@@ -1235,7 +1235,7 @@ export default function Home() {
                   무료 견적부터 A/S 상담까지
                 </h2>
                 <p className="estimate-sub-title">
-                  자재 선택과 시공 견적은 무료로 안내해 드립니다. 자재 및 시공 후 불편사항도 상담해 주세요.
+                  공간의 용도와 면적을 알려주세요. 자재 구매와 시공 견적은 무료로 문의하실 수 있으며, 구매·시공 후 불편사항도 상담해 주세요.
                 </p>
               </div>
 
@@ -1247,7 +1247,7 @@ export default function Home() {
                   onTouchStart={() => preloadRoute('/estimate')}
                 >
                   <FileText size={18} />
-                  <span>무료 견적 문의 →</span>
+                  <span>자재·시공 무료 견적 →</span>
                 </Link>
 
                 <div className="estimate-contact-links">
