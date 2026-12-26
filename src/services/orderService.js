@@ -513,7 +513,7 @@ const withTimeout = (promise, ms = 10000, contextMsg = '데이터베이스 요�
  * - 인증된 소유자만 주문 RPC 사용
  * - 주문 헤더와 상세 품목을 동일 트랜잭션으로 저장
  */
-export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
+export const createOrder = async ({ cartItems, customer, paymentMethod, expectedOwnerId }) => {
   if (!supabase) {
     throw new Error('Supabase 클라이언트가 초기화되지 않았습니다. 환경변수 설정을 확인하세요.');
   }
@@ -531,6 +531,7 @@ export const createOrder = async ({ cartItems, customer, paymentMethod }) => {
   customer = { ...(customer || {}), ...shippingFields };
 
   const validUserId = await requireCustomerOrderIdentity();
+  if (expectedOwnerId && validUserId !== expectedOwnerId) throw new Error("계정이 변경되었습니다. 주문내역에서 다시 선택해 주세요.");
 
   // 총액 자동 계산
   const totalAmount = cartItems.reduce((sum, item) => {

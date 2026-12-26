@@ -5,6 +5,8 @@ import MainLayout from "../../components/layout/MainLayout";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { getCurrentUser } from "../../lib/auth";
+import { verifyReorderPrices } from "../../services/reorderService";
+import { reorderStateOwned } from "../../utils/reorder.mjs";
 import { createOrder } from "../../services/orderService";
 import { sendOrderNotification } from "../../services/notificationService";
 import { OFFICE_ADDRESS, OFFICE_PHONE } from "../../constants/contact";
@@ -57,6 +59,7 @@ export default function Checkout() {
   const { user, loading: authLoading, openLoginModal } = useAuth();
 
   const hasAutoOpened = useRef(false);
+  const isReorder = location.state?.purchaseMode === "reorder";
 
   // 바로구매용 임시 품목 상태 결정
   const [checkoutItems, setCheckoutItems] = useState([]);
@@ -336,11 +339,19 @@ export default function Checkout() {
   useEffect(() => {
     if (loading || isOrderSuccess || authLoading) return;
     const explicitCart = location.state?.purchaseMode === "cart";
-    const pendingDirect = explicitCart ? null : (location.state?.buyNowItem || location.state?.directOrderItem || getPendingDirectOrder());
+    const pendingDirect = explicitCart || isReorder ? null : (location.state?.buyNowItem || location.state?.directOrderItem || getPendingDirectOrder());
     let targetItems = [];
     let isDirect = false;
 
-    if (!explicitCart && (location.state?.purchaseMode === "buyNow" || location.state?.isDirect || pendingDirect)) {
+    if (isReorder) {
+      if (!reorderStateOwned(location.state, user)) {
+        setCheckoutItems([]);
+        navigate("/orders", { replace: true });
+        return;
+      }
+      targetItems = location.state.reorderItems;
+      isDirect = true;
+    } else if (!explicitCart && (location.state?.purchaseMode === "buyNow" || location.state?.isDirect || pendingDirect)) {
       if (pendingDirect) {
         targetItems = Array.isArray(pendingDirect) ? pendingDirect : [pendingDirect];
         isDirect = true;
@@ -358,7 +369,7 @@ export default function Checkout() {
 
     // 주문 대상 품목이 없다면 리다이렉트
     if (!targetItems || targetItems.length === 0) {
-      navigate("/cart", { replace: true });
+      navigate(isReorder ? "/orders" : "/cart", { replace: true });
       return;
     }
 
@@ -370,7 +381,7 @@ export default function Checkout() {
 
     if (hasUnpriced) {
       alert("장바구니에 가격 확인이 필요한 자재가 포함되어 있어 주문 진행이 불가합니다.\n해당 상품을 제외하시거나 견적 요청을 진행해 주세요.");
-      navigate("/cart");
+      navigate(isReorder ? "/orders" : "/cart");
       return;
     }
 
@@ -385,7 +396,7 @@ export default function Checkout() {
         openLoginModal();
       }
     }
-  }, [globalCartItems, navigate, openLoginModal, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading]);
+  }, [globalCartItems, navigate, openLoginModal, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading, isReorder]);
 
   // Account-specific prefill; late profile enrichment fills missing fields
   // without overwriting edits or carrying one account's address to another.
@@ -569,6 +580,11 @@ export default function Checkout() {
       return;
     }
 
+    if (isReorder && !reorderStateOwned(location.state, user)) {
+      reportOrderError("계정이 변경되었습니다. 주문내역에서 다시 선택해 주세요.");
+      return;
+    }
+
     if (!mayOrder(activeBusinessCheck?.gate)) {
       reportOrderError("사업자등록증 제출 상태를 확인한 뒤 주문해 주세요.");
       return;
@@ -617,7 +633,9 @@ export default function Checkout() {
       }
     }, 15000);
 
+    let createStarted = false;
     try {
+      if (isReorder) await verifyReorderPrices(user.id, checkoutItems);
       // Check accessory recommendation shown/skipped
       const hasDeco = checkoutItems.some(item => item.category === "데코타일");
       const hasJangpan = checkoutItems.some(item => item.category === "장판");
@@ -661,10 +679,12 @@ export default function Checkout() {
       };
 
       // 주문 생성 API 호출 (DB orders + order_items 삽입)
+      createStarted = true;
       const orderData = await createOrder({
         cartItems: checkoutItems.map(item => ({ ...item, price: getItemUnitPrice(item, Math.max(1, parseInt(item.quantity) || 1)) })),
         customer: orderPayloadCustomer,
-        paymentMethod
+        paymentMethod,
+        expectedOwnerId: isReorder ? user.id : undefined
       });
 
       clearTimeout(watchdogTimer);
@@ -672,10 +692,9 @@ export default function Checkout() {
       setIsOrderSuccess(true);
 
       // 장바구니 및 바로구매 임시 정보 초기화
-      try { removePendingDirectOrder(); } catch { /* optional storage */ }
+      try { if (!isReorder) removePendingDirectOrder(); } catch { /* optional storage */ }
       try {
-        localStorage.removeItem('buyNowItem');
-        sessionStorage.removeItem('buyNowItem');
+        if (!isReorder) { localStorage.removeItem('buyNowItem'); sessionStorage.removeItem('buyNowItem'); }
       } catch (e) {
         console.error('Failed to remove buyNowItem', e);
       }
@@ -709,7 +728,7 @@ export default function Checkout() {
     } catch (err) {
       clearTimeout(watchdogTimer);
       console.error("[Checkout Error]", err);
-      if (isUncertainOrderError(err)) {
+      if (createStarted && isUncertainOrderError(err)) {
         setUncertainOrder(true);
         reportOrderError("접수 결과를 확인하지 못했습니다. 주문내역에서 접수 여부를 먼저 확인해 주세요. 중복 접수를 막기 위해 재주문을 잠시 제한합니다.");
       } else {
@@ -747,6 +766,9 @@ export default function Checkout() {
   if (authLoading) {
     return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문 정보를 확인하고 있습니다…</p></div></MainLayout>;
   }
+  if (isReorder && !reorderStateOwned(location.state, user)) {
+    return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문내역에서 다시 선택해 주세요.</p><button type="button" className="btn-primary" onClick={() => navigate("/orders", { replace: true })}>주문내역</button></div></MainLayout>;
+  }
   if (!user?.isLoggedIn) {
     return (
       <MainLayout hideFloatingContact>
@@ -768,7 +790,7 @@ export default function Checkout() {
         {/* 주문서 헤더 */}
         <div className="checkout-header">
           {isDirectOrder ? (
-            <span className="order-type-badge direct-buy">⚡ 바로구매 주문</span>
+            <span className="order-type-badge direct-buy">{isReorder ? "이전 주문 재주문" : "⚡ 바로구매 주문"}</span>
           ) : (
             <span className="order-type-badge">📦 장바구니 주문</span>
           )}
@@ -783,7 +805,7 @@ export default function Checkout() {
             <section className="checkout-card checkout-order-items" aria-labelledby="checkout-items-title">
               <div className="checkout-section-heading">
                 <h3 id="checkout-items-title">주문 자재 · {checkoutItems.length}종</h3>
-                {!isDirectOrder && <button type="button" className="checkout-text-action" onClick={() => navigate("/cart")} disabled={loading}>수정</button>}
+                {(!isDirectOrder || isReorder) && <button type="button" className="checkout-text-action" onClick={() => navigate(isReorder ? "/orders" : "/cart")} disabled={loading}>{isReorder ? "다시 선택" : "수정"}</button>}
               </div>
               <ul className="checkout-item-list">
                 {checkoutItems.map((item, index) => {
