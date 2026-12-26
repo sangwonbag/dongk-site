@@ -105,7 +105,22 @@ export default function SharedSamplebook() {
   const refs = share.isShared ? share.refs : draft.refs;
   const refKey = JSON.stringify(refs);
   const [resolved, setResolved] = useState({ key: "", entries: [] });
-  const [chosen, setChosen] = useState([]);
+  // App keys this page by search. Keep only recipient choices in this tab.
+  const choiceKey = share.isShared && !share.picked ? "dk:recipient:v1:" + refKey : null;
+  const [chosen, setChosen] = useState(() => {
+    if (!choiceKey) return [];
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(choiceKey));
+      return Array.isArray(saved) ? refs.filter(ref => saved.includes(ref)) : [];
+    } catch { return []; }
+  });
+  useEffect(() => {
+    if (!choiceKey) return;
+    try {
+      if (chosen.length) window.sessionStorage.setItem(choiceKey, JSON.stringify(chosen));
+      else window.sessionStorage.removeItem(choiceKey);
+    } catch { /* Storage blocked. In-memory selection still works. */ }
+  }, [choiceKey, chosen]);
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const [compareOpen, setCompareOpen] = useState(false);
