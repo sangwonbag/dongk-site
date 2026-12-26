@@ -11,6 +11,7 @@ const aliases = [
 ].map(find => ({find,replacement:local("./mockApi.jsx")}));
 aliases.push({ find:"../MyPage/GuestQuoteLink", replacement:local("./mockGuest.jsx") });
 export default defineConfig({
+  optimizeDeps: {entries: ['tests/form-qa/index.html']},
   plugins:[react()],
   resolve:{alias:aliases},
   server:{host:"127.0.0.1",port:4154,strictPort:true}

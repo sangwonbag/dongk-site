@@ -726,3 +726,9 @@
 .pay-next-feedback{font-size:13px;color:#176448;line-height:1.4}
 .pay-next-card .pay-next-orders{background:#176448;color:#fff;border-color:#176448;width:100%}
 @media (max-width:370px){.pay-next-amount,.pay-next-account{align-items:stretch;flex-direction:column}.pay-next-card button{width:100%}}
+
+/* Long product codes and four-digit quantities must stay visible on narrow phones. */
+.order-complete-page-wrapper .item-row-details {min-width:0; overflow-wrap:anywhere}
+.order-complete-page-wrapper .item-row-pricing {flex-wrap:wrap; row-gap:4px}
+.order-complete-page-wrapper .item-row-total {max-width:100%; overflow-wrap:anywhere}
+.order-complete-page-wrapper .details-val {min-width:0; overflow-wrap:anywhere}

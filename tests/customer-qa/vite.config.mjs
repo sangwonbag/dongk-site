@@ -8,6 +8,7 @@ const mocks = [
 ];
 const replacement = fileURLToPath(new URL("./mockFlow.js", import.meta.url));
 export default defineConfig({
+  optimizeDeps: {entries: ['tests/customer-qa/index.html']},
   plugins:[react()],
   resolve:{ alias:mocks.map(find=>({ find, replacement })) },
   server:{ host:"127.0.0.1", port:4152, strictPort:true }

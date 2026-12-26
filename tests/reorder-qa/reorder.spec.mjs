@@ -92,6 +92,7 @@ for(const width of [320,390,768,1280]){
     await expect(quoteBox(page)).not.toBeChecked();
     await button(page,'주문·결제').click();
     await button(page,'결제에서 견적문의').click();
+    await expect(button(page,'결제에서 견적문의')).toHaveCount(0);
     const result=await route(page);
     expect(result.inquiry).toHaveLength(1);
     expect(result.inquiry[0]).toMatchObject({product_code:'TS5548P',quantity:1001,unit_price:0});

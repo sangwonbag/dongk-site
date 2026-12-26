@@ -105,6 +105,8 @@ function InquiryPanel({ row, onClose, onUpdate }) {
   };
 
   async function changeRequest() {
+    if (status === 'quoted' && row.status !== 'quoted' &&
+        !window.confirm('이미 확정된 견적이 있으면 고객에게 다시 공개되고 주문이 가능해질 수 있습니다. 견적서와 금액을 확인하셨나요?')) return;
     setBusy(true);
     setError('');
     setNote('');

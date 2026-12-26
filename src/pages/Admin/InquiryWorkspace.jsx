@@ -34,8 +34,9 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
   const accessKey = JSON.stringify([inquiry.id, inquiry.status, saved?.revision, refresh]);
   const publication = access?.key === accessKey ? access.result : null;
   const linked = publication?.linked === true;
-  const canConfirm = !locked && (stage === 'draft' || changed || (stage === 'quoted' && dirty));
-  const canDraft = !locked && stage !== 'approved';
+  const suspended = issued && inquiry.status !== 'quoted';
+  const canConfirm = !locked && (stage === 'draft' || suspended || changed || (stage === 'quoted' && dirty));
+  const canDraft = !locked;
 
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
           <button type="button" className="inbox-btn" disabled={busy} onClick={() => setRefresh(n => n + 1)}>공개 상태 다시 확인</button>
         </div> : !linked ? <p className="iq-publication-detail">연결된 고객 계정이 없어 현재 마이페이지에는 공개되지 않습니다. 접수증으로 계정을 연결하면 확정 견적이 표시될 수 있습니다. 필요하면 견적서를 PDF로 전달해 주세요.</p>
         : !issued ? <p className="iq-publication-detail">확정하면 고객이 마이페이지에서 견적을 확인할 수 있습니다. 문자나 이메일은 발송되지 않습니다.</p>
-        : publication.available ? <p role="status">고객이 마이페이지에서 견적을 확인하고 주문할 수 있습니다.</p>
+        : publication.available ? <p role="status">고객이 마이페이지에서 견적을 확인하고 주문을 진행할 수 있습니다. 결제 시 기존 사업자 확인 기준이 적용됩니다.</p>
         : <p role="alert">현재 고객의 온라인 주문이 제한되어 있습니다. {publication.reason || '견적 상태를 다시 확인해 주세요.'}</p>}
       {canConfirm && validation && <p className="iq-publication-warning">{validation}</p>}
       <div className="inbox-actions">
@@ -154,12 +155,12 @@ export default function InquiryWorkspace({ inquiry, onDirty, onStatus, busy, set
           <button type="button" className="inbox-btn" disabled={busy || (issued && (!publication || publication.failed))} onClick={() => save('draft')}>{issued && linked ? '공개 중단 · 임시 저장' : '임시 저장'}</button>}
         {canConfirm && publication && !publication.failed &&
           <button type="button" className="inbox-btn primary" disabled={busy || Boolean(validation)} onClick={() => save('quoted')}>{linked ? '견적 확정 · 고객에게 공개' : '견적 안내로 저장'}</button>}
-        {(locked || (stage === 'approved' && !changed)) && dirty &&
+        {(locked || (stage === 'approved' && !suspended && !changed)) && dirty &&
           <button type="button" className="inbox-btn" disabled={busy || (!locked && (!publication || publication.failed))} onClick={() => save(stage)}>일정 저장</button>}
         {saved?.order_id && <Link className="inbox-btn primary" to={'/admin/orders?highlight=' + saved.order_id}>
           주문 보기 {saved.order_no}</Link>}
       </div>
-      {issued && !dirty && publication && !publication.failed && <details className="iq-offline-actions">
+      {issued && !suspended && !dirty && publication && !publication.failed && <details className="iq-offline-actions">
         <summary>전화·방문으로 승인받은 견적 처리</summary>
         <div className="inbox-actions">
           {stage === 'quoted' ? <button type="button" className="inbox-btn" disabled={busy} onClick={() => save('approved')}>고객 승인 확인</button> : <>

@@ -11,7 +11,7 @@ function Destination() {
   return <>
     <button onClick={()=>navigate('/orders',{state:{reorderDraft:state.reorderDraft}})}>다시 선택</button>
     <button onClick={()=>navigate(-1)}>브라우저 뒤로</button>
-    {pathname==='/checkout' && <button onClick={()=>navigate('/estimate/request',{state:{quoteItems:state.reorderItems,reorderDraft:state.reorderDraft}})}>결제에서 견적문의</button>}
+    {pathname==='/checkout' && <button onClick={()=>navigate('/estimate/request',{state:{quoteItems:[...state.reorderItems,...state.remainingQuoteItems],reorderDraft:state.reorderDraft}})}>결제에서 견적문의</button>}
     <pre data-testid="route-state">{JSON.stringify({...state,inquiry})}</pre>
   </>;
 }

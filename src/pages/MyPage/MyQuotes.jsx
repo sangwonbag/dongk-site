@@ -163,7 +163,7 @@ export default function MyQuotes({ user, inquiryId, operator }) {
     setResult({ loading: true });
     async function load() {
       try {
-        const data = await (inquiryId ? getMyQuote(inquiryId, user.id) : getMyQuotes());
+        const data = await (inquiryId ? getMyQuote(inquiryId, user.id) : getMyQuotes(user.id));
         if (!active) return;
         if (inquiryId && (!data || data.inquiry_id !== inquiryId)) {
           setResult({ error: "이 계정에서 확인할 수 없는 견적입니다." });

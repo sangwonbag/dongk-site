@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 const title = '견적 확정 · 고객에게 공개';
-const publicStatus = '고객이 마이페이지에서 견적을 확인하고 주문할 수 있습니다.';
+const publicStatus = '고객이 마이페이지에서 견적을 확인하고 주문을 진행할 수 있습니다. 결제 시 기존 사업자 확인 기준이 적용됩니다.';
 for (const width of [320, 390, 768, 1280]) {
   test('linked account quote, edit and reconfirm at ' + width + 'px', async ({page}) => {
     const prompts = [];

@@ -58,3 +58,6 @@ jobs:
       - name: reorder mobile and desktop
         if: ${{ !cancelled() }}
         run: npx playwright test --config tests/reorder-qa/playwright.config.mjs
+      - name: checkout mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/checkout-qa/playwright.config.mjs

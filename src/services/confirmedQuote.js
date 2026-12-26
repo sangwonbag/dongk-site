@@ -54,7 +54,7 @@ async function list(id, expected) {
   if (!Array.isArray(rows) || getCurrentUser()?.id !== uid) throw issue({message:"ORDER_OWNER_MISMATCH"});
   return rows;
 }
-export const getMyQuotes = () => list(null);
+export const getMyQuotes = expected => list(null, expected);
 export async function getMyQuote(id, expected) {
   if (!id) throw issue({message:"QUOTE_NOT_FOUND"});
   const rows = await list(id, expected);

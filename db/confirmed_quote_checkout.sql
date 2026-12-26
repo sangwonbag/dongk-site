@@ -193,7 +193,7 @@ begin
   insert into public.orders(user_id,customer_name,phone,address,address_detail,customer_phone,customer_email,customer_address,
       delivery_request_date,preferred_delivery_date,memo,subtotal,shipping_fee,total_amount,status,payment_method,payment_status,dk_traffic_visit_input)
     values(buyer,receiver,phone,src.address,address_detail,phone,src.email,concat_ws(' ',src.address,address_detail),
-      q.schedule_date,q.schedule_date,memo_text,(totals->>'subtotal')::numeric,(d->>'shipping')::numeric,
+      null,null,memo_text,(totals->>'subtotal')::numeric,(d->>'shipping')::numeric,
       (totals->>'total')::numeric,'submitted','bank_transfer','unpaid',(p_form->>'dk_traffic_visit_input')::uuid)
     returning id,order_no into oid,ono;
   if jsonb_array_length(d->'items')>0 then
