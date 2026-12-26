@@ -3475,6 +3475,9 @@ export default function MaterialDetail() {
           <a href="tel:02-487-9775" className="mobile-cta-sub-btn">
             <Phone size={13} /> 전화문의
           </a>
+          <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer" className="mobile-cta-sub-btn mobile-cta-kakao">
+            카톡 문의
+          </a>
         </div>
         <div className="mobile-cta-main-row">
           {isSoldOut ? (
