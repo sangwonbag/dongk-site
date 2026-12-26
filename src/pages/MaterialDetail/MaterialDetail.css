@@ -54,7 +54,7 @@
 /* Split Columns */
 .showroom-split-row {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 48px;
   align-items: flex-start;
   margin-bottom: 60px;
@@ -64,6 +64,8 @@
 .showroom-visuals {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .showroom-main-frame {
@@ -110,6 +112,7 @@
 .showroom-thumb-strip {
   display: flex;
   gap: 10px;
+  min-width: 0;
   width: 100%;
   max-width: 100%;
   margin-top: 16px;
@@ -173,6 +176,7 @@
   box-sizing: border-box;
 }
 
+.showroom-img-caption,
 .showroom-product-title,
 .showroom-product-code,
 .price-num,
@@ -590,6 +594,8 @@
 
 .showroom-detailed-content {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .detail-doc-section {
@@ -1281,7 +1287,7 @@
     padding-top: 16px;
     padding-left: 16px;
     padding-right: 16px;
-    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(185px + env(safe-area-inset-bottom, 0px));
   }
 
   .btn-showroom-back {
@@ -1291,7 +1297,7 @@
   }
 
   .showroom-split-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     margin-bottom: 36px;
   }
@@ -1422,6 +1428,18 @@
   .showroom-body-split {
     flex-direction: column;
     gap: 24px;
+    min-width: 0;
+  }
+
+  .showroom-sticky-widget {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .product-brand-badge {
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .detail-doc-section {
@@ -2085,3 +2103,59 @@
   width: 100% !important;
 }
 
+/* Product detail touch layout: contain gallery scrolling and reserve space for
+   the bottom navigation instead of stacking floating contact controls. */
+@media (max-width: 991px) {
+  .main-content.product-detail-page,
+  .product-detail-page .showroom-detail-bg,
+  .product-detail-page .mat-detail-container {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .main-content.product-detail-page ~ .floating-buttons-container,
+  .main-content.product-detail-page ~ .right-float-mobile {
+    display: none;
+  }
+
+  .product-detail-page .mobile-cta-summary-row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .product-detail-page .mobile-cta-summary-row > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .product-detail-page .mobile-cta-sub-btn,
+  .product-detail-page .mobile-cta-main-btn {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 6px 4px;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .product-detail-page .mobile-cta-sub-btn svg {
+    flex-shrink: 0;
+  }
+
+  .product-detail-page .mobile-cta-kakao {
+    background-color: #fee500;
+    color: #191919;
+    border-color: #fee500;
+  }
+
+  .product-detail-page .mobile-cta-main-btn {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .product-detail-page .mobile-cta-fixed-bar {
+    bottom: calc(var(--mobile-bottom-nav-height, 58px) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 10px;
+  }
+}
