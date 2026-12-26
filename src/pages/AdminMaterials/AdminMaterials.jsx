@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
-import { supabase } from '../../lib/supabaseClient';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { fetchAllProducts, clearProductCache } from '../../utils/supabaseFetcher';
 import { getProductImageUrl, getProductImageCandidates } from '../../utils/productImageResolver';
-import { useAuth } from '../../contexts/AuthContext';
 import { ArrowLeft, Plus, Search, Edit2, Trash2, Save, X, Upload, Layers, Image as ImageIcon, Loader2, AlertTriangle, CheckCircle, PackageX } from 'lucide-react';
 import { isProductSoldOut, cleanProductDescription } from '../../utils/soldOutUtils';
 import { LoadingSpinner, EmptyState } from '../../components/ui';
@@ -14,7 +13,7 @@ import './AdminMaterials.css';
 
 export default function AdminMaterials() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { client: supabase } = useInquiryAccess();
 
   // Data States
   const [products, setProducts] = useState([]);
@@ -141,15 +140,10 @@ export default function AdminMaterials() {
   };
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== 'admin') {
-      alert('관리자 권한이 없습니다.');
-      navigate('/login');
-      return;
-    }
+    if (!supabase) return;
     fetchMetadata();
     fetchProducts();
-  }, [user, authLoading, navigate]);
+  }, [supabase]);
 
   // Reset pagination when filter changes
   useEffect(() => {

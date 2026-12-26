@@ -1,3 +1,4 @@
+import { verifyCatalogOperator } from '../server/verifyCatalogOperator.js';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
@@ -5,34 +6,19 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE || process.env.VITE_SUPABASE_ANON_KEY;
-
-function getAdminClient() {
-  if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error('Supabase service role configuration is missing on server.');
-  }
-  return createClient(supabaseUrl, serviceRoleKey);
-}
 
 export default async function handler(req, res) {
-  // CORS & OPTIONS
-  res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
-
+  if (req.method !== 'GET') res.setHeader('Cache-Control', 'private, no-store');
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   try {
-    const supabase = getAdminClient();
-
-    // 1. GET: Fetch detail images for product
+    // Public image reads use normal anonymous access and its row policies.
     if (req.method === 'GET') {
+      const supabase = createClient(supabaseUrl, process.env.VITE_SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
       const { productId } = req.query || {};
       if (!productId) {
         return res.status(400).json({ success: false, error: 'productId is required' });
@@ -51,6 +37,9 @@ export default async function handler(req, res) {
 
     // 2. POST: Handle image upload or list sync
     if (req.method === 'POST') {
+      const auth = await verifyCatalogOperator(req, supabaseUrl);
+      if (!auth.ok) return res.status(auth.status).json({ success: false, error: auth.error });
+      const supabase = auth.client;
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
 
       // Subcase A: Base64 File Upload
@@ -87,7 +76,10 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, error: 'productId is required' });
       }
 
-      const imageList = Array.isArray(images) ? images : [];
+      if (!Array.isArray(images)) {
+        return res.status(400).json({ success: false, error: '이미지 목록이 필요합니다.' });
+      }
+      const imageList = images;
 
       // 1. Delete existing detail images for this product
       const { error: delError } = await supabase
@@ -123,11 +115,10 @@ export default async function handler(req, res) {
     }
 
     return res.status(405).json({ success: false, error: 'Method not allowed' });
-  } catch (err) {
-    console.error('[API detail-images Error]:', err);
+  } catch {
     return res.status(500).json({
       success: false,
-      error: err.message || '상세 이미지 처리 중 서버 오류가 발생했습니다.'
+      error: '상세 이미지 처리 중 서버 오류가 발생했습니다.'
     });
   }
 }

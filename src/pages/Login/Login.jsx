@@ -4,9 +4,9 @@ import MainLayout from "../../components/layout/MainLayout";
 import { useAuth } from "../../contexts/AuthContext";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { supabase } from "../../lib/supabaseClient";
-import { findUsernameByEmail, requestPasswordReset } from "../../lib/auth";
+import { requestPasswordReset } from "../../lib/auth";
 import SEO from "../../components/seo/SEO";
-import { Eye, EyeOff, Mail, X, CheckCircle, AlertCircle, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Mail, X, CheckCircle, AlertCircle } from "lucide-react";
 import "./Login.css";
 
 import { getLoginDestination, getSafeRedirectUrl } from "../../utils/urlUtils";
@@ -60,11 +60,6 @@ export default function Login() {
         return null;
     });
 
-    // Find ID State
-    const [findIdEmail, setFindIdEmail] = useState("");
-    const [isSearchingId, setIsSearchingId] = useState(false);
-    const [findIdResult, setFindIdResult] = useState(null); // { success, maskedId, isKakao, message, createdAt }
-
     // Find Password State
     const [resetEmail, setResetEmail] = useState("");
     const [isSendingReset, setIsSendingReset] = useState(false);
@@ -108,7 +103,7 @@ export default function Login() {
         // Autofill-safe credential reading from state or form elements
         const form = e.currentTarget;
         const submittedId = (userId || form.elements?.username?.value || form.elements?.userId?.value || "").trim();
-        const submittedPassword = (password || form.elements?.password?.value || "").trim();
+        const submittedPassword = (password || form.elements?.password?.value || "");
 
         if (!submittedId) {
             setErrorMsg("아이디 또는 이메일을 입력해 주세요.");
@@ -167,28 +162,6 @@ export default function Login() {
         }
     };
 
-    // Find ID Submission Handler
-    const handleFindIdSubmit = async (e) => {
-        e.preventDefault();
-        const email = findIdEmail.trim();
-        if (!email) {
-            setFindIdResult({ success: false, message: "이메일 주소를 입력해 주세요." });
-            return;
-        }
-
-        setIsSearchingId(true);
-        setFindIdResult(null);
-
-        try {
-            const res = await findUsernameByEmail(email);
-            setFindIdResult(res);
-        } catch {
-            setFindIdResult({ success: false, message: "아이디 조회 중 오류가 발생했습니다." });
-        } finally {
-            setIsSearchingId(false);
-        }
-    };
-
     // Find & Reset Password Submission Handler
     const handleResetPasswordSubmit = async (e) => {
         e.preventDefault();
@@ -213,9 +186,7 @@ export default function Login() {
 
     const closeModal = () => {
         setActiveModal(null);
-        setFindIdResult(null);
         setResetResult(null);
-        setFindIdEmail("");
         setResetEmail("");
     };
 
@@ -225,6 +196,7 @@ export default function Login() {
             <div className="login-container">
                 <div className="login-box">
                     <h1 className="login-title">로그인</h1>
+                    <p style={{ fontSize: "14px", lineHeight: 1.55, marginBottom: "16px" }}>기존 회원은 아이디와 비밀번호로, 새 회원은 이메일과 비밀번호로 로그인해 주세요.<br />관리자는 인증된 관리자 이메일을 사용해 주세요.</p>
                     
                     <form onSubmit={handleLogin} className="login-form" noValidate>
                         <div className="login-form-group">
@@ -304,7 +276,6 @@ export default function Login() {
                                 className="recovery-link-btn"
                                 onClick={() => {
                                     setActiveModal("find-id");
-                                    setFindIdResult(null);
                                 }}
                             >
                                 아이디 찾기
@@ -343,7 +314,7 @@ export default function Login() {
                             <span 
                                 onClick={() => {
                                     const searchParams = new URLSearchParams(location.search);
-                                    const redirectUrl = searchParams.get("redirect");
+                                    const redirectUrl = getSafeRedirectUrl(searchParams.get("redirect"), "");
                                     nav(`/signup${redirectUrl ? '?redirect=' + encodeURIComponent(redirectUrl) : ''}`);
                                 }} 
                                 className="signup-link-text"
@@ -379,84 +350,9 @@ export default function Login() {
                         
                         <h2 id="modal-id-title" className="auth-modal-title">아이디 찾기</h2>
                         <p className="auth-modal-desc">
-                            가입 시 등록하신 이메일 주소를 입력하시면<br />
-                            해당 계정의 아이디를 확인해 드립니다.
+                            기존 아이디 회원은 가입 아이디로, 새 회원은 이메일로 로그인해 주세요. 아이디를 잊으셨다면 고객센터로 문의해 주세요.
                         </p>
-
-                        {!findIdResult?.success ? (
-                            <form onSubmit={handleFindIdSubmit} className="auth-modal-form">
-                                <div className="modal-input-group">
-                                    <label htmlFor="find-id-email">등록된 이메일 주소</label>
-                                    <div className="modal-input-wrap">
-                                        <Mail size={18} className="modal-icon" />
-                                        <input
-                                            id="find-id-email"
-                                            type="email"
-                                            placeholder="example@email.com"
-                                            value={findIdEmail}
-                                            onChange={(e) => setFindIdEmail(e.target.value)}
-                                            className="modal-input"
-                                            disabled={isSearchingId}
-                                            required
-                                            autoFocus
-                                        />
-                                    </div>
-                                </div>
-
-                                {findIdResult && !findIdResult.success && (
-                                    <div className="modal-error-text" role="alert">
-                                        <AlertCircle size={15} />
-                                        <span>{findIdResult.message}</span>
-                                    </div>
-                                )}
-
-                                <button
-                                    type="submit"
-                                    className="btn-modal-action"
-                                    disabled={isSearchingId}
-                                >
-                                    {isSearchingId ? "조회 중..." : "아이디 찾기"}
-                                </button>
-                            </form>
-                        ) : (
-                            <div className="auth-modal-result-box">
-                                <div className="result-icon-check">
-                                    <CheckCircle size={40} color="#10b981" />
-                                </div>
-                                <h3 className="result-headline">계정 정보를 찾았습니다</h3>
-                                
-                                {findIdResult.isKakao ? (
-                                    <div className="result-account-badge kakao">
-                                        <span className="badge-tag">카카오 간편 로그인 계정</span>
-                                        <div className="account-masked-val">{findIdResult.maskedId}</div>
-                                        <p className="account-note">카카오 계정으로 가입된 회원입니다. '카카오로 로그인'을 이용해 주세요.</p>
-                                    </div>
-                                ) : (
-                                    <div className="result-account-badge standard">
-                                        <span className="badge-tag">일반 회원 아이디</span>
-                                        <div className="account-masked-val">{findIdResult.maskedId}</div>
-                                        {findIdResult.createdAt && (
-                                            <p className="account-date">가입일: {findIdResult.createdAt}</p>
-                                        )}
-                                    </div>
-                                )}
-
-                                <div className="modal-result-actions">
-                                    <button
-                                        type="button"
-                                        className="btn-modal-action"
-                                        onClick={() => {
-                                            if (!findIdResult.isKakao && !findIdResult.maskedId.includes("*")) {
-                                                setUserId(findIdResult.maskedId);
-                                            }
-                                            closeModal();
-                                        }}
-                                    >
-                                        로그인하기
-                                    </button>
-                                </div>
-                            </div>
-                        )}
+                        <button type="button" className="btn-modal-action" onClick={closeModal}>로그인으로 돌아가기</button>
                     </div>
                 </div>
             )}

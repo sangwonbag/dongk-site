@@ -2,12 +2,16 @@ import React, { useState, useRef, useEffect } from "react";
 import { X, Eye, EyeOff, Mail, ArrowLeft, CheckCircle } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabaseClient";
-import { findUsernameByEmail, requestPasswordReset } from "../../lib/auth";
+import { requestPasswordReset } from "../../lib/auth";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getSafeRedirectUrl } from "../../utils/urlUtils";
 import "./AuthModal.css";
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
-  const { login: authLogin, signup: authSignup } = useAuth();
-  const [activeTab, setActiveTab] = useState("login"); // "login" | "signup" | "find-id" | "find-password"
+  const { login: authLogin } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState("login"); // "login" | "find-id" | "find-password"
 
   // 로그인 상태
   const [loginId, setLoginId] = useState("");
@@ -17,29 +21,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [loginButtonStatus, setLoginButtonStatus] = useState("idle"); // "idle" | "submitting" | "auth_failed" | "network_error" | "timeout"
   const isSubmittingRef = useRef(false);
 
-  // 아이디 찾기 상태
-  const [findIdEmail, setFindIdEmail] = useState("");
-  const [isSearchingId, setIsSearchingId] = useState(false);
-  const [findIdResult, setFindIdResult] = useState(null);
-
   // 비밀번호 찾기 상태
   const [resetEmail, setResetEmail] = useState("");
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [resetResult, setResetResult] = useState(null);
 
-  // 회원가입 상태
-  const [signUpData, setSignUpData] = useState({
-    username: "",
-    password: "",
-    confirmPassword: "",
-    name: "",
-    phone: "",
-  });
-  const [agreeAge, setAgreeAge] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [agreePrivacy, setAgreePrivacy] = useState(false);
-  const [agreeMarketing, setAgreeMarketing] = useState(false);
-  const [signUpError, setSignUpError] = useState("");
   const [loading, setLoading] = useState(false);
 
     // Keyboard accessibility: Escape key to close modal
@@ -55,6 +41,15 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const openSignup = () => {
+    const requested = new URLSearchParams(location.search).get("redirect");
+    const here = /^\/(?:signup|reset-password|account\/update-password|operator\/password)(?:\/|$)/i.test(location.pathname)
+      ? "" : location.pathname + location.search;
+    const redirect = getSafeRedirectUrl(requested ?? here, "");
+    onClose();
+    navigate(redirect ? `/signup?redirect=${encodeURIComponent(redirect)}` : "/signup");
+  };
 
   const handleKakaoLogin = async () => {
     try {
@@ -87,10 +82,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     setLoginError("");
 
     const submittedId = (loginId || e.currentTarget?.elements?.loginId?.value || "").trim();
-    const submittedPw = (loginPw || e.currentTarget?.elements?.loginPw?.value || "").trim();
+    const submittedPw = (loginPw || e.currentTarget?.elements?.loginPw?.value || "");
 
     if (!submittedId || !submittedPw) {
-      setLoginError("아이디와 비밀번호를 모두 입력해주세요.");
+      setLoginError("아이디 또는 이메일과 비밀번호를 입력해 주세요.");
       return;
     }
 
@@ -131,28 +126,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     }
   };
 
-  const handleFindIdSubmit = async (e) => {
-    e.preventDefault();
-    const email = findIdEmail.trim();
-    if (!email) {
-      setFindIdResult({ success: false, message: "이메일 주소를 입력해 주세요." });
-      return;
-    }
-
-    setIsSearchingId(true);
-    setFindIdResult(null);
-
-    try {
-      const res = await findUsernameByEmail(email);
-      setFindIdResult(res);
-    } catch (err) {
-      console.error(err);
-      setFindIdResult({ success: false, message: "아이디 조회 중 오류가 발생했습니다." });
-    } finally {
-      setIsSearchingId(false);
-    }
-  };
-
   const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
     const email = resetEmail.trim();
@@ -190,73 +163,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     }
   };
 
-  const handleSignUpSubmit = async (e) => {
-    e.preventDefault();
-    setSignUpError("");
-
-    const { username, password, confirmPassword, name, phone } = signUpData;
-
-    if (!username.trim() || !password || !confirmPassword || !name.trim() || !phone.trim()) {
-      setSignUpError("필수 항목(*)을 모두 입력해주세요.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setSignUpError("비밀번호가 일치하지 않습니다.");
-      return;
-    }
-
-    if (!agreeAge) {
-      setSignUpError("만 14세 이상 이용자 확인에 동의해주세요.");
-      return;
-    }
-    if (!agreeTerms) {
-      setSignUpError("서비스 이용약관에 동의해주세요.");
-      return;
-    }
-    if (!agreePrivacy) {
-      setSignUpError("개인정보 수집 및 이용 동의에 동의해주세요.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const nowStr = new Date().toISOString();
-      const res = await authSignup({
-        username: username.trim(),
-        password: password,
-        name: name.trim(),
-        phone: phone.trim(),
-        company_name: null,
-        user_type: "일반",
-        marketing_agree: agreeMarketing,
-        terms_agreed_at: nowStr,
-        privacy_agreed_at: nowStr,
-        age_confirmed_at: nowStr,
-      });
-
-      if (res.success) {
-        // 가입 성공 시 자동 로그인 시도
-        const loginRes = await authLogin(username.trim(), password);
-        if (loginRes.success) {
-          if (onSuccess) onSuccess(loginRes.user);
-          onClose();
-        } else {
-          setActiveTab("login");
-          setLoginId(username);
-          setLoginError("회원가입이 완료되었습니다. 로그인을 진행해주세요.");
-        }
-      } else {
-        setSignUpError(res.message || "회원가입 중 오류가 발생했습니다.");
-      }
-    } catch (err) {
-      console.error(err);
-      setSignUpError("서버 오류가 발생했습니다.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="auth-modal-overlay" onClick={onClose}>
       <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
@@ -267,7 +173,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
 
-        {(activeTab === "login" || activeTab === "signup") && (
+        {activeTab === "login" && (
           <div className="auth-modal-tabs">
             <button
               className={`auth-tab-btn ${activeTab === "login" ? "active" : ""}`}
@@ -278,13 +184,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             >
               로그인
             </button>
-            <button
-              className={`auth-tab-btn ${activeTab === "signup" ? "active" : ""}`}
-              onClick={() => {
-                setActiveTab("signup");
-                setSignUpError("");
-              }}
-            >
+            <button type="button" className="auth-tab-btn" onClick={openSignup}>
               회원가입
             </button>
           </div>
@@ -293,9 +193,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
         <div className="auth-modal-body">
           {activeTab === "login" && (
             <form onSubmit={handleLoginSubmit} className="auth-form">
+              <p style={{ fontSize: "14px", lineHeight: 1.55 }}>기존 회원은 아이디와 비밀번호로, 새 회원은 이메일과 비밀번호로 로그인해 주세요.<br />관리자는 인증된 관리자 이메일을 사용해 주세요.</p>
               {/* 1. 아이디 입력 */}
               <div className="auth-form-group">
-                <label>아이디</label>
+                <label htmlFor="loginId">아이디 또는 이메일</label>
                 <input
                   id="loginId"
                   name="loginId"
@@ -360,8 +261,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                   className="auth-recovery-link-btn"
                   onClick={() => {
                     setActiveTab("find-id");
-                    setFindIdResult(null);
-                    setFindIdEmail("");
                   }}
                 >
                   아이디 찾기
@@ -408,99 +307,13 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 className="auth-btn-back"
                 onClick={() => {
                   setActiveTab("login");
-                  setFindIdResult(null);
                 }}
               >
                 <ArrowLeft size={16} />
                 <span>로그인으로 돌아가기</span>
               </button>
               <h3 className="auth-subview-title">아이디 찾기</h3>
-              <p className="auth-subview-desc">
-                가입 시 등록하신 이메일 주소를 입력하시면<br />
-                해당 계정의 아이디를 안내해 드립니다.
-              </p>
-
-              {!findIdResult?.success ? (
-                <form onSubmit={handleFindIdSubmit} className="auth-form">
-                  <div className="auth-form-group">
-                    <label>등록된 이메일</label>
-                    <div className="auth-input-with-icon">
-                      <Mail size={16} className="auth-field-icon" />
-                      <input
-                        type="email"
-                        placeholder="example@email.com"
-                        value={findIdEmail}
-                        onChange={(e) => setFindIdEmail(e.target.value)}
-                        disabled={isSearchingId}
-                        required
-                        autoFocus
-                      />
-                    </div>
-                  </div>
-
-                  {findIdResult && !findIdResult.success && (
-                    <div className="auth-error-msg" role="alert">
-                      {findIdResult.message}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="btn-auth-submit"
-                    disabled={isSearchingId}
-                  >
-                    {isSearchingId ? "조회 중..." : "아이디 찾기"}
-                  </button>
-                </form>
-              ) : (
-                <div className="auth-result-box">
-                  <div className="auth-result-icon">
-                    <CheckCircle size={36} color="#10b981" />
-                  </div>
-                  {findIdResult.isKakao ? (
-                    <>
-                      <h4 className="auth-result-title">카카오 간편가입 계정</h4>
-                      <p className="auth-result-desc">
-                        해당 이메일은 카카오 간편 로그인으로 가입된 계정입니다.<br />
-                        아래 버튼을 눌러 카카오로 로그인해 주세요.
-                      </p>
-                      <button
-                        type="button"
-                        className="btn-kakao-auth"
-                        onClick={handleKakaoLogin}
-                      >
-                        <svg className="kakao-icon" viewBox="0 0 24 24" width="18" height="18" style={{ marginRight: '8px' }}>
-                          <path fill="currentColor" d="M12 3c-4.97 0-9 3.185-9 7.115 0 2.558 1.707 4.8 4.27 6.054-.189.656-.68 2.361-.778 2.756-.122.499.182.493.385.357.16-.107 2.508-1.56 3.53-2.254.512.071 1.04.11 1.58.11 4.97 0 9-3.186 9-7.115C21 6.185 16.97 3 12 3z"/>
-                        </svg>
-                        카카오로 시작하기
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <h4 className="auth-result-title">가입된 아이디 안내</h4>
-                      <div className="auth-masked-badge">
-                        {findIdResult.maskedId}
-                      </div>
-                      {findIdResult.createdAt && (
-                        <p className="auth-result-sub">가입일: {findIdResult.createdAt}</p>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-auth-submit"
-                        onClick={() => {
-                          setActiveTab("login");
-                          if (findIdResult?.maskedId) {
-                            setLoginId(findIdResult.maskedId.replace(/\*/g, ""));
-                          }
-                          setFindIdResult(null);
-                        }}
-                      >
-                        로그인하러 가기
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              <p className="auth-subview-desc">기존 아이디 회원은 가입 아이디로, 새 회원은 이메일로 로그인해 주세요. 아이디를 잊으셨다면 고객센터로 문의해 주세요.</p>
             </div>
           )}
 
@@ -580,114 +393,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             </div>
           )}
 
-          {/* 회원가입 탭 */}
-          {activeTab === "signup" && (
-            <form onSubmit={handleSignUpSubmit} className="auth-form scrollable-form">
-              <div className="auth-form-group">
-                <label>아이디 <span className="req">*</span></label>
-                <input
-                  type="text"
-                  placeholder="아이디 입력 (최소 4자)"
-                  value={signUpData.username}
-                  onChange={(e) => setSignUpData({ ...signUpData, username: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="auth-form-group">
-                <label>비밀번호 <span className="req">*</span></label>
-                <input
-                  type="password"
-                  placeholder="비밀번호 입력"
-                  value={signUpData.password}
-                  onChange={(e) => setSignUpData({ ...signUpData, password: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="auth-form-group">
-                <label>비밀번호 확인 <span className="req">*</span></label>
-                <input
-                  type="password"
-                  placeholder="비밀번호 확인"
-                  value={signUpData.confirmPassword}
-                  onChange={(e) => setSignUpData({ ...signUpData, confirmPassword: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="auth-form-group">
-                <label>이름 / 상호명 <span className="req">*</span></label>
-                <input
-                  type="text"
-                  placeholder="이름 또는 상호명 입력"
-                  value={signUpData.name}
-                  onChange={(e) => setSignUpData({ ...signUpData, name: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="auth-form-group">
-                <label>연락처 <span className="req">*</span></label>
-                <input
-                  type="tel"
-                  placeholder="010-0000-0000"
-                  value={signUpData.phone}
-                  onChange={(e) => setSignUpData({ ...signUpData, phone: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="auth-agreements-block" style={{ margin: '14px 0', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px', color: '#4b5563' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={agreeAge}
-                    onChange={(e) => setAgreeAge(e.target.checked)}
-                    disabled={loading}
-                  />
-                  <span><strong style={{ color: '#b91c1c' }}>[필수]</strong> 만 14세 이상입니다.</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={agreeTerms}
-                    onChange={(e) => setAgreeTerms(e.target.checked)}
-                    disabled={loading}
-                  />
-                  <span>
-                    <strong style={{ color: '#b91c1c' }}>[필수]</strong> <a href="/terms-of-service" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', color: '#1e293b' }}>서비스 이용약관</a> 동의
-                  </span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={agreePrivacy}
-                    onChange={(e) => setAgreePrivacy(e.target.checked)}
-                    disabled={loading}
-                  />
-                  <span>
-                    <strong style={{ color: '#b91c1c' }}>[필수]</strong> <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', color: '#1e293b' }}>개인정보 수집 및 이용</a> 동의
-                  </span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={agreeMarketing}
-                    onChange={(e) => setAgreeMarketing(e.target.checked)}
-                    disabled={loading}
-                  />
-                  <span><strong>[선택]</strong> 할인 및 신상품 마케팅 정보 수신 동의</span>
-                </label>
-              </div>
-
-              {signUpError && <div className="auth-error-msg">{signUpError}</div>}
-
-              <button type="submit" className="btn-auth-submit" disabled={loading}>
-                {loading ? "가입 처리 중..." : "회원가입 완료"}
-              </button>
-            </form>
-          )}
         </div>
       </div>
     </div>
