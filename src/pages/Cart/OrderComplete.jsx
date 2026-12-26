@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 import MainLayout from "../../components/layout/MainLayout";
 import { KAKAO_CHAT_URL } from "../../constants/contact";
 import { CheckCircle2 } from "lucide-react";
@@ -13,6 +14,7 @@ import "./OrderComplete.css";
 export default function OrderComplete() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [order, setOrder] = useState(null);
   const [isItemsExpanded, setIsItemsExpanded] = useState(true);
   const [copyFeedback, setCopyFeedback] = useState("");
@@ -25,21 +27,17 @@ export default function OrderComplete() {
     }
   }
 
-  // Retrieve order state (first from location.state, fallback to localStorage)
+  // Only the logged-in buyer may view a receipt, even on a shared device.
+  // Session storage keeps refresh working without leaking receipts across tabs.
   useEffect(() => {
-    if (location.state?.order) {
-      setOrder(location.state.order);
-    } else {
-      const saved = localStorage.getItem("last_completed_order") || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("last_completed_order") : null);
-      if (saved) {
-        try {
-          setOrder(JSON.parse(saved));
-        } catch (e) {
-          console.error("Failed to parse saved order:", e);
-        }
-      }
-    }
-  }, [location]);
+    if (authLoading || !user?.isLoggedIn) { setOrder(null); return; }
+    try {
+      const candidate = location.state?.order || JSON.parse(sessionStorage.getItem("last_completed_order") || "null");
+      const ownerMatches = candidate?.user_id && String(candidate.user_id) === String(user.id);
+      const freshReceipt = location.state?.order && !candidate?.user_id;
+      setOrder(ownerMatches || freshReceipt ? candidate : null);
+    } catch { setOrder(null); }
+  }, [location, user?.id, user?.isLoggedIn, authLoading]);
 
   const handleGoHome = () => navigate("/");
   const handleGoOrders = () => navigate("/orders");
@@ -85,16 +83,17 @@ export default function OrderComplete() {
   };
 
   // Fallback / Empty state
-  if (!order) {
+  if (authLoading) return <MainLayout hideFloatingContact><div className="order-complete-error-container"><p role="status">주문 정보를 확인하고 있습니다…</p></div></MainLayout>;
+  if (!order || !user?.isLoggedIn || (order.user_id && String(order.user_id) !== String(user.id))) {
     return (
       <MainLayout hideFloatingContact>
         <div className="order-complete-error-container">
           <div className="order-complete-error-box">
             <h3 className="error-title">주문 정보를 찾을 수 없습니다.</h3>
-            <p className="error-desc">주문이 만료되었거나 올바르지 않은 접근 방식입니다. 장바구니 혹은 홈 화면으로 이동하여 다시 시도해 주세요.</p>
+            <p className="error-desc">주문내역에서 접수 여부를 확인해 주세요. 확인 전 같은 주문을 다시 접수하지 마세요.</p>
             <div className="error-actions">
-              <button className="btn-error-primary" onClick={handleGoCart}>
-                장바구니로 이동
+              <button className="btn-error-primary" onClick={handleGoOrders}>
+                주문내역 확인
               </button>
               <button className="btn-error-outline" onClick={handleGoHome}>
                 홈으로 돌아가기

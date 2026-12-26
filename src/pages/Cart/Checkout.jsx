@@ -605,7 +605,7 @@ export default function Checkout() {
     // 15초 안전 워치독 타이머 (네트워크 지연이나 예외 시 로딩 상태 자동 해제)
     const watchdogTimer = setTimeout(() => {
       if (isSubmittingRef.current) {
-        console.warn("[Checkout] 주문 응답 15초 워치독 동작 - 로딩 해제");
+        console.warn("[Checkout] 주문 응답 확인 중 - 중복 요청 방지 유지");
         // The underlying RPC may still commit. Never enable a second submit
         // just because the client has waited too long.
         setErrorMsg("주문 접수 결과를 확인하고 있습니다. 중복 접수를 방지하려면 새로고침하지 말아 주세요.");
@@ -683,9 +683,9 @@ export default function Checkout() {
         for (const key of [DELIVERY_PREFERENCE_STORAGE_KEY, "checkout_delivery_method", "checkout_freight_branch", "checkout_kyungdong_branch", "checkout_custom_accessories"]) sessionStorage.removeItem(key);
       } catch { /* completed order still remains stored on server */ }
 
-      // 주문 완료 정보 localStorage 및 sessionStorage 백업 (새로고침/직접접근 대비)
+      // 주문 접수 정보는 같은 탭에서만 백업 (새로고침 대비)
       try {
-        localStorage.setItem("last_completed_order", JSON.stringify(orderData));
+        localStorage.removeItem("last_completed_order");
         sessionStorage.setItem("last_completed_order", JSON.stringify(orderData));
       } catch (storageErr) {
         console.warn("[Checkout Warning] storage 저장 실패:", storageErr);

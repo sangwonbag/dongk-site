@@ -53,7 +53,7 @@ export default function EstimateRequest() {
   const [quoteItems, setQuoteItems] = useState(() => seedQuoteItems(location.state, cartItems));
   const [materialLoading, setMaterialLoading] = useState(false);
   const [materialError, setMaterialError] = useState("");
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(location.state?.workType || location.state?.requestMemo || location.state?.fromCart));
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(location.state?.requestMemo || ["시공", "철거만", "철거 후 시공"].includes(location.state?.workType)));
   
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
