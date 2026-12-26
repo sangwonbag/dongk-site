@@ -275,6 +275,9 @@ export async function fetchAllProducts(forceRefresh = false) {
       if (m.productName) mapped.productName = m.productName;
       if (m.shape) mapped.shape = m.shape;
       if (m.pattern) mapped.pattern = m.pattern;
+    for (const field of ["color", "colour", "color_name", "pattern_type"]) {
+      if (typeof m[field] === "string") mapped[field] = m[field];
+    }
       if (m.specs && m.specs.area) {
         if (!mapped.specs) mapped.specs = {};
         mapped.specs.area = m.specs.area;
@@ -448,6 +451,9 @@ export function mapProductRow(p) {
     }
     if (localMatch.pattern) {
       mapped.pattern = localMatch.pattern;
+    }
+    for (const field of ["color", "colour", "color_name", "pattern_type", "shape_kr"]) {
+      if (typeof localMatch[field] === "string") mapped[field] = localMatch[field];
     }
     if (localMatch.specs) {
       mapped.specs = {
@@ -1397,4 +1403,61 @@ export async function searchMaterials(queryText, optionsOrSignal = null) {
   const results = await pending;
   signal?.throwIfAborted();
   return limit ? results.slice(0, limit) : results;
+}
+
+
+// Appearance filtering must see all pages, not just the first PostgREST page.
+// The same catalog scope is reused as the user changes colour/pattern.
+const appearanceScopeCache = new Map();
+export function getCachedAppearanceProducts(options = {}) {
+  const entry = appearanceScopeCache.get(JSON.stringify(searchScope(options)));
+  return entry && Date.now() - entry.timestamp < 120000 ? entry.result : null;
+}
+export async function fetchAppearanceProducts(options = {}) {
+  const { signal } = options;
+  signal?.throwIfAborted();
+  const scope = searchScope(options);
+  const key = JSON.stringify(scope);
+  const cached = getCachedAppearanceProducts(options);
+  if (cached) return cached;
+  const localPromise = getMappedLocalMaterials();
+  let remoteRows = null;
+  if (supabase) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) controller.abort();
+    const timer = setTimeout(abort, 12000);
+    try {
+      const rows = [];
+      const size = 500;
+      for (let from = 0; ; from += size) {
+        const { data, error } = await liveSearchQuery(scope.category, scope.brand, controller.signal)
+          .order("id").range(from, from + size - 1);
+        if (error || !Array.isArray(data)) throw error || new Error("Invalid product response");
+        rows.push(...data);
+        if (data.length < size) break;
+      }
+      remoteRows = rows;
+    } catch (error) {
+      signal?.throwIfAborted();
+      console.warn("[fetchAppearanceProducts] Local catalogue fallback:", error.message);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    }
+  }
+  const local = await withTimeout(localPromise, 4000);
+  signal?.throwIfAborted();
+  const live = (remoteRows || []).map(mapProductRow);
+  const identity = item => String(item.brand || "").trim().toLowerCase() + "|" + item.category + "|" + String(item.code || item.product_code || item.id).replace(/\s+/g, "").toUpperCase();
+  const remoteKeys = new Set(live.map(identity));
+  const items = deduplicateProducts([...live, ...local.filter(item => !remoteKeys.has(identity(item)))].filter(item => visibleSearchProduct(item, scope)));
+  items.forEach(setCachedProduct);
+  const result = { items, totalCount: items.length, catalogueOnly: remoteRows === null };
+  if (remoteRows) {
+    if (appearanceScopeCache.size >= 16) appearanceScopeCache.delete(appearanceScopeCache.keys().next().value);
+    appearanceScopeCache.set(key, { result, timestamp: Date.now() });
+  }
+  return result;
 }
