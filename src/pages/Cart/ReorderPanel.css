@@ -9,7 +9,7 @@
 .reorder-all span{margin-left:auto;color:#58665e}
 .reorder-panel input[type=checkbox]{appearance:auto;accent-color:#24483e;width:20px;height:20px;flex:0 0 20px;margin:0;cursor:pointer}
 .reorder-list{display:grid;gap:8px}
-.reorder-row{display:grid;grid-template-columns:24px 64px minmax(0,1fr) 146px;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e1e6e1;border-radius:10px;min-width:0}
+.reorder-row{display:grid;grid-template-columns:24px 64px minmax(0,1fr) 192px;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e1e6e1;border-radius:10px;min-width:0}
 .reorder-image{width:64px;height:64px;overflow:hidden;background:#ecefea;border-radius:7px}
 .reorder-image img{width:100%;height:100%;object-fit:cover}
 .reorder-product{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
@@ -21,24 +21,54 @@
 .reorder-qty>div{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border:1px solid #d4dcd5;border-radius:8px;overflow:hidden}
 .reorder-qty button,.reorder-qty input{min-height:44px;background:white;border:0;color:#24372c;min-width:0;padding:0}
 .reorder-qty button{display:grid;place-items:center;cursor:pointer}
-.reorder-qty input{text-align:center;font-size:15px;font-weight:650;appearance:textfield;-moz-appearance:textfield;width:100%;border-inline:1px solid #edf0ed}
+.reorder-qty input{text-align:center;font-size:16px;font-weight:650;appearance:textfield;-moz-appearance:textfield;width:100%;border-inline:1px solid #edf0ed}
 .reorder-qty input::-webkit-inner-spin-button,.reorder-qty input::-webkit-outer-spin-button{appearance:none;margin:0}
-.reorder-summary{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px}
-.reorder-summary>div:first-child{display:grid;gap:3px;min-width:0}
-.reorder-summary span,.reorder-summary small{font-size:12px;color:#58665e}
+.reorder-summary{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid #d9e2db}
+.reorder-summary-info{display:grid;gap:3px;min-width:0}
+.reorder-summary span,.reorder-summary small{font-size:13px;color:#526057;line-height:1.5}
 .reorder-summary strong{font-size:24px;line-height:1.3;color:#1c3026;overflow-wrap:anywhere}
-.reorder-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.reorder-actions button,.reorder-status button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:8px;padding:0 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.reorder-summary .reorder-notice{font-size:17px;line-height:1.5;word-break:keep-all}
+.reorder-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.reorder-actions button,.reorder-status button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:8px;padding:0 16px;font-size:14px;line-height:1.4;font-weight:700;cursor:pointer;word-break:keep-all}
+.reorder-actions button:only-child,.reorder-actions .reorder-quote-all{grid-column:1/-1}
+.reorder-actions .reorder-quote-all{min-height:44px;background:transparent;border:0;color:#24483e;text-decoration:underline;text-underline-offset:3px}
 .reorder-quote,.reorder-status button{background:#fff;border:1px solid #a5b3a9;color:#24483e}
 .reorder-next{background:#24483e;border:1px solid #24483e;color:#fff}
-.reorder-panel button:disabled{opacity:.45;cursor:not-allowed}
+.reorder-panel button:disabled{opacity:.48;cursor:not-allowed}
+.reorder-panel button:focus-visible,.reorder-panel input:focus-visible{outline:2px solid #365f4e;outline-offset:-3px}
+.reorder-panel input[aria-invalid="true"]{background:#fff5ee;color:#943509;outline:2px solid #b96437;outline-offset:-2px}
 .reorder-status{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px 0;font-size:14px}
-.reorder-tip{margin-top:12px}
-@media(max-width:640px){
- .order-reorder-action{padding:0 14px 12px}.order-reorder-button{width:100%}
- .reorder-panel{margin:0 10px 12px;padding:14px}
- .reorder-row{grid-template-columns:22px 54px minmax(0,1fr);gap:9px;padding:10px}
- .reorder-image{width:54px;height:54px}.reorder-qty{grid-column:2/-1;grid-template-columns:minmax(0,146px) 1fr;align-items:center;text-align:left}.reorder-warning{grid-column:1/-1}
- .reorder-summary{display:grid;gap:12px}.reorder-actions{display:grid;grid-template-columns:1fr 1fr}.reorder-actions button{padding:0 6px;font-size:13px;white-space:normal;line-height:1.3}
+.reorder-warning{margin:10px 0 0;font-size:13px;line-height:1.5}
+@media(max-width:760px){
+ .reorder-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 }
-@media(max-width:340px){.reorder-panel{padding:10px}.reorder-row{grid-template-columns:20px 42px minmax(0,1fr)}.reorder-image{width:42px;height:42px}.reorder-actions{grid-template-columns:1fr}}
+@media(max-width:640px){
+
+ .order-reorder-action{padding:0 14px 12px}.order-reorder-button{width:100%}
+ .reorder-panel{margin:0 8px 12px;padding:12px}
+ .reorder-row{grid-template-columns:22px 52px minmax(0,1fr);gap:9px;padding:10px}
+ .reorder-image{width:52px;height:52px}
+ .reorder-qty{grid-column:2/-1;grid-template-columns:minmax(180px,204px) 1fr;gap:8px;align-items:center;text-align:left}
+ .reorder-actions button{padding:0 6px;font-size:13px}
+}
+@media(max-width:480px){
+ .reorder-qty{grid-template-columns:minmax(0,1fr);justify-items:start;gap:4px}
+ .reorder-qty>div{width:100%;max-width:228px}
+ .reorder-qty small{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ .reorder-panel{padding:10px}.reorder-row{grid-template-columns:20px 42px minmax(0,1fr)}
+ .reorder-image{width:42px;height:42px}.reorder-actions{grid-template-columns:1fr}
+ .reorder-qty{grid-column:1/-1;justify-items:end}.reorder-qty>div{max-width:none}
+}
+.orders-page-container .order-header-primary,
+.orders-page-container .order-meta-info,
+.orders-page-container .badges-wrapper{flex-wrap:wrap;row-gap:5px}
+.orders-page-container .order-no-text,.orders-page-container .order-title-summary{overflow-wrap:anywhere;min-width:0}
+.orders-page-container .order-title-summary svg{flex-shrink:0}
+@media(max-width:640px){
+ div.orders-page-container{padding:24px 12px 90px}
+ .orders-page-container .orders-header{margin-bottom:20px}
+ .orders-page-container .order-header-primary{gap:5px 12px;padding-right:22px}
+ .orders-page-container .order-meta-info{gap:5px 8px}
+}

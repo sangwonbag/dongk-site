@@ -1,0 +1,60 @@
+name: DK quote flow QA
+on:
+  push:
+    branches: ["qa/quote-pipeline-20261226"]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_fixture_only
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            db
+            tests/quote-db-qa
+          persist-credentials: false
+      - name: Verify customer isolation and quote to order in disposable database
+        env:
+          PGPASSWORD: local_fixture_only
+        run: psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/quote-db-qa/test.sql
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /src/
+            /tests/
+            /package.json
+            /package-lock.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/quick-order.test.mjs tests/reorder.test.mjs tests/reorderFlow.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: form mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/form-qa/playwright.config.mjs
+      - name: admin mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/admin-qa/playwright.config.mjs
+      - name: customer mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/customer-qa/playwright.config.mjs
+      - name: reorder mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/reorder-qa/playwright.config.mjs

@@ -106,6 +106,8 @@ export default function OrderComplete() {
   }
 
   const shippingSummary = getStoredShippingSummary(order);
+  const remaining = location.state?.remainingOwnerId === user?.id && Array.isArray(location.state?.remainingQuoteItems) ? location.state.remainingQuoteItems : [];
+  const quoted = order.confirmed_quote === true;
   const storePayment = ["동경바닥재 방문결제", "store_payment"].includes(order.payment_method);
   const status = paymentState(order.payment_status, storePayment);
   const amount = Number(order.total_amount);
@@ -120,7 +122,7 @@ export default function OrderComplete() {
         <div className="order-complete-progress-bar container">
           <div className="progress-step-item done">
             <span className="step-circle">01</span>
-            <span className="step-label">장바구니</span>
+            <span className="step-label">{quoted ? "견적 확인" : "자재 선택"}</span>
           </div>
           <div className="progress-step-line done"></div>
           <div className="progress-step-item done">
@@ -158,12 +160,17 @@ export default function OrderComplete() {
             </div>
           </div>
 
+          {remaining.length > 0 && <section className="order-complete-card-v3 pay-next-card">
+            <h3>주문에 포함되지 않은 자재 {remaining.length}종</h3>
+            <p>{remaining.map(item => item.code || item.name).join(" · ")}</p>
+            <button type="button" className="pay-next-orders" onClick={() => navigate("/estimate/request", {state:{quoteItems:remaining,workType:"자재만 구매"}})}>남은 {remaining.length}종 견적문의</button>
+          </section>}
           <section className="order-complete-card-v3 pay-next-card" aria-label="다음 결제 단계">
             <div className="pay-next-heading"><h3>{status.paid ? "입금 확인 완료" : canTransfer ? "계좌이체 안내" : storePayment && status.pending ? "방문결제 안내" : "결제 상태"}</h3><span className={`payment-status-badge ${status.paid ? "paid" : "unpaid"}`}>{status.label}</span></div>
             {canTransfer ? <>
               <div className="pay-next-amount"><div><small>입금할 금액 (부가세 포함)</small><strong>{amount.toLocaleString("ko-KR")}원</strong></div><button type="button" onClick={() => copyPayment(String(amount), "입금금액")}>금액 복사</button></div>
               <div className="pay-next-account"><div><small>NH농협은행 · (주)동경바닥재</small><strong>301-0298-9197-81</strong></div><button type="button" onClick={() => copyPayment("3010298919781", "계좌번호")}>계좌번호 복사</button></div>
-              <p>입금 확인 후 상품을 준비합니다. 이미 입금했다면 재입금하지 말고 주문내역을 확인하세요. 착불 운임은 수령 시 별도로 결제합니다.</p>
+              <p>입금 확인 후 상품을 준비합니다. 이미 입금했다면 재입금하지 말고 주문내역을 확인하세요. {quoted ? "배송 조건은 확정 견적을 확인해 주세요." : "착불 운임은 수령 시 별도로 결제합니다."}</p>
             </> : storePayment && status.pending ? <>
               <strong>경기 하남시 서하남로 37 (동경바닥재)</strong>
               <p>평일 07:00 ~ 18:00 / 주말 07:00 ~ 12:00. 방문 전에 상품 준비 여부를 확인해 주세요.</p>
@@ -262,20 +269,20 @@ export default function OrderComplete() {
 
               <div className="card-details-table">
                 <div className="details-row">
-                  <span className="details-lbl">상품 금액</span>
+                  <span className="details-lbl">{quoted ? "할인 반영 견적 소계" : "상품 금액"}</span>
                   <span className="details-val">{(order.subtotal || order.total_amount)?.toLocaleString()}원</span>
                 </div>
                 <div className="details-row">
                   <span className="details-lbl">배송비 / 추가요금</span>
-                  <span className="details-val text-gray">{shippingSummary.feeLabel}</span>
+                  <span className="details-val text-gray">{quoted ? (Number(order.shipping_fee) > 0 ? Number(order.shipping_fee).toLocaleString() + "원 (견적 반영)" : "확정 견적 조건 적용") : shippingSummary.feeLabel}</span>
                 </div>
-                {shippingSummary.groups.map(group => (
+                {!quoted && shippingSummary.groups.map(group => (
                   <div key={group.id} className="details-row">
                     <span className="details-lbl">{group.brandLabel}<br /><small>{group.methodLabel}{group.decotileBoxes > 0 ? ` · 데코타일 ${group.decotileBoxes}평` : ""}</small></span>
                     <span className="details-val">{group.feeLabel}</span>
                   </div>
                 ))}
-                {shippingSummary.groups.length > 1 && shippingSummary.groups.some(group => group.method !== "pickup") && (
+                {!quoted && shippingSummary.groups.length > 1 && shippingSummary.groups.some(group => group.method !== "pickup") && (
                   <p className="text-gray">서로 다른 브랜드는 각각 배송되며, 착불 운임도 배송별로 적용됩니다.</p>
                 )}
                 <div className="details-row total-amount-row">

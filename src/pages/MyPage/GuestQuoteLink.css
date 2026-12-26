@@ -1,0 +1,4 @@
+.dk-guest-link{padding:18px;border:1px solid #cedbd4;border-radius:12px;text-align:left;background:#f7faf7;margin:14px 0;overflow-wrap:anywhere}
+.dk-guest-link p{font-size:14px;line-height:1.55;margin:7px 0;color:#40564c}
+.dk-guest-link button{min-height:46px;cursor:pointer;border:1px solid #1c493e;background:white;color:#1c493e;border-radius:8px;font-size:14px;font-weight:650;padding:8px 13px;margin:6px 6px 0 0}
+.dk-guest-link button:first-of-type{background:#1c493e;color:white}

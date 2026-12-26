@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Estimate request QA</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#24352a}
+    button,input,select,textarea{font:inherit}
+    .container{max-width:1180px;width:100%;margin:0 auto;padding:0 16px}
+    :root{--primary:#24483e;--point-gold:#7a6129;--border:#d5d9d7;--text-muted:#4a665c;--bg-alt:#fafafa}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <output id="submits" data-testid="submissions" hidden>[]</output>
+  <script type="module" src="./fixture.jsx"></script>
+</body>
+</html>

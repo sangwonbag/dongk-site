@@ -36,6 +36,7 @@ import BusinessOrderVerification from "../../components/checkout/BusinessOrderVe
 import { mayOrder, readBusinessOrderStatus } from "../../components/checkout/businessVerification";
 import { getProductImageUrl } from "../../utils/productImageResolver";
 import { receiverForDelivery, checkoutFieldError, isUncertainOrderError, getPendingAttempt, setPendingAttempt, clearPendingAttempt } from "../../utils/quickOrder.mjs";
+import ConfirmedQuoteCheckout from "./ConfirmedQuoteCheckout";
 import "./Checkout.css";
 
 const DELIVERY_TIME_OPTIONS = [
@@ -45,6 +46,14 @@ const DELIVERY_TIME_OPTIONS = [
 ];
 
 export default function Checkout() {
+  const location = useLocation();
+  if (location.state?.purchaseMode === "confirmedQuote") {
+    return <ConfirmedQuoteCheckout key={location.key} />;
+  }
+  return <CartCheckout key={location.key} />;
+}
+
+function CartCheckout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { 
@@ -65,6 +74,9 @@ export default function Checkout() {
   const [checkoutItems, setCheckoutItems] = useState([]);
   const [isDirectOrder, setIsDirectOrder] = useState(false);
 
+  const draft = isReorder && location.state?.reorderDraft?.ownerId === user?.id ? location.state.reorderDraft : null;
+  const remaining = draft && Array.isArray(location.state?.remainingQuoteItems) ? location.state.remainingQuoteItems : [];
+  const reselect = () => isReorder ? navigate("/orders", {state:{reorderDraft:draft}}) : navigate("/cart");
   // 주문자 입력 정보
   const [customer, setCustomer] = useState({
     name: "",
@@ -724,7 +736,7 @@ export default function Checkout() {
       }
 
       // 지체 없이 즉시 주문 완료 화면으로 전환
-      navigate("/order-complete", { state: { order: orderData }, replace: true });
+      navigate("/order-complete", { state: { order: orderData, remainingQuoteItems:remaining, remainingOwnerId:user.id }, replace: true });
     } catch (err) {
       clearTimeout(watchdogTimer);
       console.error("[Checkout Error]", err);
@@ -805,7 +817,7 @@ export default function Checkout() {
             <section className="checkout-card checkout-order-items" aria-labelledby="checkout-items-title">
               <div className="checkout-section-heading">
                 <h3 id="checkout-items-title">주문 자재 · {checkoutItems.length}종</h3>
-                {(!isDirectOrder || isReorder) && <button type="button" className="checkout-text-action" onClick={() => navigate(isReorder ? "/orders" : "/cart")} disabled={loading}>{isReorder ? "다시 선택" : "수정"}</button>}
+                {(!isDirectOrder || isReorder) && <button type="button" className="checkout-text-action" onClick={reselect} disabled={loading}>{isReorder ? "다시 선택" : "수정"}</button>}
               </div>
               <ul className="checkout-item-list">
                 {checkoutItems.map((item, index) => {
@@ -1254,14 +1266,15 @@ export default function Checkout() {
                 {loading ? "주문 접수 중…" : `${calculateTotal().toLocaleString()}원 주문 접수`}
               </button>
               
-              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems, workType: "자재만 구매" } })}>지금 결제가 어렵다면 무료 견적문의</button>
+              {remaining.length > 0 && <p className="dk-remaining-note">견적이 필요한 {remaining.length}종은 이 주문에 포함되지 않아요. 주문 접수 후 이어서 문의할 수 있어요.</p>}
+              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={() => navigate("/estimate/request", { state: { quoteItems: [...checkoutItems, ...remaining], workType: "자재만 구매", reorderDraft:draft } })}>{remaining.length ? "전체 자재로 무료 견적문의" : "지금 결제가 어렵다면 무료 견적문의"}</button>
               <button 
                 type="button" 
                 className="btn-back-to-cart"
-                onClick={() => navigate("/cart")}
+                onClick={reselect}
                 disabled={loading}
               >
-                장바구니로 돌아가기
+                {isReorder ? "재주문 자재 다시 선택" : "장바구니로 돌아가기"}
               </button>
             </div>
           </div>

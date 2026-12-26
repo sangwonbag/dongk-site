@@ -26,7 +26,8 @@ import { getProductImageCandidates } from '../../utils/productImageResolver';
 import SEO from '../../components/seo/SEO';
 import { HIDE_SUB_MATERIALS, ACCESSORIES_ENABLED } from '../../config/categoryConfig';
 import { fetchProductDetailBySlugOrId } from '../../utils/supabaseFetcher';
-import { quoteItem, seedQuoteItems, mergeQuoteItems, quotePayloadItems } from '../../utils/quickOrder.mjs';
+import GuestQuoteLink from '../MyPage/GuestQuoteLink';
+import { QUOTE_QUANTITY_ERROR, validQuoteQuantity, stepQuoteQuantity, quoteItem, seedQuoteItems, mergeQuoteItems, quotePayloadItems } from '../../utils/quickOrder.mjs';
 import './EstimateRequest.css';
 
 const ACCESSORY_OPTIONS = ['걸레받이', '본드', '실리콘', '논슬립', '마감재', '문턱/재료분리대'];
@@ -49,6 +50,7 @@ export default function EstimateRequest() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submittedNo, setSubmittedNo] = useState("");
+  const [receipt, setReceipt] = useState(null);
 
   const [quoteItems, setQuoteItems] = useState(() => seedQuoteItems(location.state, cartItems));
   const [materialLoading, setMaterialLoading] = useState(false);
@@ -232,8 +234,8 @@ export default function EstimateRequest() {
   };
 
   const handleQtyChange = (id, value) => {
-    // Allow empty/decimal input while editing. Clamp on blur and submission.
-    setQuoteItems(prev => prev.map(item => item.id === id ? { ...item, quantity: value === "" ? "" : Number(value), isManualQty: true } : item));
+    // Keep the exact input visible until it passes validation.
+    setQuoteItems(prev => prev.map(item => item.id === id ? { ...item, quantity: value, isManualQty: true } : item));
   };
   const handleAreaChange = (value) => {
     setSite(prev => ({ ...prev, areaPyeong: value }));
@@ -247,6 +249,7 @@ export default function EstimateRequest() {
     if (isSubmittingRef.current || isSubmitting || materialLoading) return;
 
     const errs = [];
+    if (quoteItems.some(item => !validQuoteQuantity(item.quantity))) errs.push(QUOTE_QUANTITY_ERROR);
     if (!customer.name.trim()) errs.push('이름 또는 업체명을 입력해 주세요.');
     if (!customer.phone.trim()) errs.push('연락처를 입력해 주세요.');
     else if (!/^[+\d()\s-]{7,30}$/.test(customer.phone.trim()) || customer.phone.replace(/\D/g, '').length < 7) errs.push('연락처를 확인해 주세요.');
@@ -318,6 +321,7 @@ export default function EstimateRequest() {
       const estNo = inquiryData.estimate_no || (inquiryData.id ? inquiryData.id.substring(0, 8).toUpperCase() : 'EST-' + Date.now());
       // 관리자 알림은 문의 저장 시 생성되는 서버 발송 대기열에서 처리합니다.
 
+      setReceipt(inquiryData);
       setSubmittedNo(estNo);
       setSubmitSuccess(true);
       window.scrollTo(0, 0);
@@ -348,6 +352,12 @@ export default function EstimateRequest() {
               접수번호: {submittedNo}
             </div>
 
+            {receipt?.linked ? (
+              <div className="quote-receipt-next">
+                <p>담당자가 견적을 확정하면 마이페이지에서 금액을 확인하고 바로 주문할 수 있어요.</p>
+                <button type="button" onClick={() => navigate('/mypage/estimates?quote=' + encodeURIComponent(receipt.id))}>내 견적 확인하기</button>
+              </div>
+            ) : <GuestQuoteLink receipt={receipt} />}
             <div className="consult-section-title">상담 방법 선택 및 안내</div>
 
             <div className="consult-cards-grid">
@@ -455,24 +465,7 @@ export default function EstimateRequest() {
               >
                 🏠 홈으로 가기
               </button>
-              {currentUser && (
-              <button 
-                className="btn-primary" 
-                onClick={() => navigate('/mypage')}
-                style={{
-                  padding: '12px 24px',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  backgroundColor: '#0f172a',
-                  color: '#ffffff',
-                  border: 'none'
-                }}
-              >
-                📋 내 문의내역 확인하기
-              </button>
-              )}
+
               <button 
                 className="btn-primary" 
                 onClick={() => navigate('/materials')}
@@ -554,6 +547,7 @@ export default function EstimateRequest() {
                 </button>
               </div>
 
+              {quoteItems.some(item => !validQuoteQuantity(item.quantity)) && <p role="alert" className="quote-help">{QUOTE_QUANTITY_ERROR}</p>}
               {materialLoading && <p role="status">선택한 자재를 불러오는 중…</p>}
               {allDisplayItems.length > 0 && <p className="quote-help">자재 수량을 확인해 주세요. 정확한 물량을 모르면 평수나 요청사항을 남겨 주세요.</p>}
               {materialError && <p role="alert" className="quote-help">{materialError}</p>}
@@ -582,7 +576,7 @@ export default function EstimateRequest() {
                           <div className="qty-control-box">
                             <button 
                               type="button" 
-                              onClick={() => handleQtyChange(item.id, Math.max(1, (Number(item.quantity) || 1) - 1))}
+                              onClick={() => handleQtyChange(item.id, stepQuoteQuantity(item.quantity, -1))}
                               aria-label="수량 감소"
                             >
                               <Minus size={14}/>
@@ -590,26 +584,21 @@ export default function EstimateRequest() {
                             <input 
                               type="number" 
                               step="any" 
-                              value={item.quantity === 0 || item.quantity === "" ? "" : item.quantity} 
+                              value={item.quantity ?? ""} 
                               onChange={(e) => handleQtyChange(item.id, e.target.value)}
-                              onBlur={(e) => {
-                                let val = parseFloat(e.target.value);
-                                if (isNaN(val) || val <= 0) val = 1;
-                                else if (val > 1000) val = 1000;
-                                else val = Math.round(val * 100) / 100;
-                                handleQtyChange(item.id, val);
-                              }}
+                              inputMode="decimal"
+                              aria-invalid={!validQuoteQuantity(item.quantity)}
                               aria-label="수량 입력"
                             />
                             <button 
                               type="button" 
-                              onClick={() => handleQtyChange(item.id, Math.min(1000, (Number(item.quantity) || 1) + 1))}
+                              onClick={() => handleQtyChange(item.id, stepQuoteQuantity(item.quantity, 1))}
                               aria-label="수량 증가"
                             >
                               <Plus size={14}/>
                             </button>
                           </div>
-                          <span className="qty-unit-txt">{item.unit || '평'}</span>
+                          <span className="qty-unit-txt">{item.unit === 'BOX' ? '박스' : item.unit || '평'}</span>
                         </div>
 
                         <button 

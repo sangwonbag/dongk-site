@@ -11,7 +11,7 @@ function requestItem(item) {
   const quantity = Number(item?.quantity);
   return {
     name: str(item?.name || item?.product_name), code: str(item?.code || item?.product_code),
-    brand: str(item?.brand), spec: str(item?.spec || item?.size),
+    brand: str(item?.brand), category: str(item?.category), spec: str(item?.spec || item?.size),
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 0, unit: str(item?.unit)
   };
 }
