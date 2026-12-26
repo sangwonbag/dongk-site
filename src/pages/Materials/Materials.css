@@ -1045,3 +1045,71 @@
   .materials-showcase-layout .material-card-compact .catalog-action-row > button {font-size:11px;gap:2px}
   .materials-showcase-layout .material-card-compact .catalog-action-row svg {width:12px}
 }
+
+
+/* Compact catalogue appearance filters, usable with touch or keyboard. */
+.materials-appearance {
+  min-width: 0;
+  width: 100%;
+  margin: 3px 0 2px;
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--border);
+}
+.materials-appearance-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.materials-appearance-fields label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 750;
+}
+.materials-appearance-fields select {
+  min-width: 0;
+  width: 162px;
+  min-height: 44px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.materials-appearance-fields select:focus-visible,
+.materials-appearance-clear:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.materials-appearance-clear {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.materials-appearance-note {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .materials-appearance-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; }
+  .materials-appearance-fields label { display: grid; gap: 4px; }
+  .materials-appearance-fields select { width: 100%; font-size: 16px; }
+  .materials-appearance-clear { grid-column: 1 / -1; justify-self: end; min-height: 40px; }
+}

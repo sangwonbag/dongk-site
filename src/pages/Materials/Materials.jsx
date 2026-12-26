@@ -17,7 +17,9 @@ import { HANSOL_GROUPS, HANSOL_SPECS_BY_GROUP, HANSOL_SPEC_LABEL_MAP, isHansolPr
 import { getLxEconoPlusSpecType } from "../../utils/lxEconoPlusUtils";
 import { LX_PRESTIGE_SPECS, getLxPrestigeSpecType } from "../../utils/lxPrestigeUtils";
 import MaterialCard from "../../components/material/MaterialCard";
-import { fetchFilteredProducts, searchMaterials, getCachedFilteredProducts, getCachedSearchMaterials } from "../../utils/supabaseFetcher";
+import { fetchFilteredProducts, searchMaterials, getCachedFilteredProducts, getCachedSearchMaterials, fetchAppearanceProducts, getCachedAppearanceProducts } from "../../utils/supabaseFetcher";
+import { COLOR_OPTIONS, PATTERN_OPTIONS, normalizeAppearance, buildAppearanceIndex, filterAppearance } from "../../utils/appearanceFilters.mjs";
+import { productSearchMetadata } from "../../data/productSearchMetadata.generated.js";
 import { generateAutocompleteSuggestions, POPULAR_KEYWORDS } from "../../utils/searchUtils";
 import { sortProducts, SORT_OPTIONS } from "../../utils/sortUtils";
 import { sortBrandsByPriority, getDisplayBrandName } from "../../constants/brandPriority";
@@ -34,6 +36,7 @@ import { HIDE_SUB_MATERIALS, getVisibleCategories } from "../../config/categoryC
 
 // 임시 UI 간소화 플래그: true로 변경 시 기존 세부 필터(인기검색어, 필터칩, 라인업, 형태, 두께, 세부분류 등) 즉시 복구
 const SHOW_ADVANCED_FILTERS = false;
+const appearanceIndex = buildAppearanceIndex(productSearchMetadata);
 const MATERIALS_VIEW_KEY = "dkfloor:materials-view:v1";
 function readMaterialsView() {
   try { return sessionStorage.getItem(MATERIALS_VIEW_KEY) === "photos" ? "photos" : "details"; }
@@ -151,17 +154,20 @@ export default function Materials() {
   // Initial cache lookup for 0ms render on back-navigation or cached filter revisit
   const initialSearch = (searchParams.get("q") || searchParams.get("search") || "").trim();
   const initialCategory = searchParams.get("category") || (initialSearch ? "all" : "데코타일");
-  const initialBrand = searchParams.get("brand") || (initialSearch || searchParams.has("category") ? "all" : "KCC");
+  const initialAppearance = normalizeAppearance(searchParams.get("color"), COLOR_OPTIONS) !== "all" || normalizeAppearance(searchParams.get("pattern"), PATTERN_OPTIONS) !== "all";
+  const initialBrand = searchParams.get("brand") || (initialSearch || searchParams.has("category") || initialAppearance ? "all" : "KCC");
   const initialThickness = (SHOW_ADVANCED_FILTERS || initialSearch) ? (normalizeUrlThickness(searchParams.get("thickness")) || "all") : "all";
   const initialCachedResult = initialSearch
     ? getCachedSearchMaterials(initialSearch, { category: initialCategory, brand: initialBrand, thickness: initialThickness })
-    : getCachedFilteredProducts({ category: initialCategory, brand: initialBrand, thickness: initialThickness, page: 0, pageSize: 2000 });
+    : initialAppearance ? getCachedAppearanceProducts({ category: initialCategory, brand: initialBrand, thickness: initialThickness })
+      : getCachedFilteredProducts({ category: initialCategory, brand: initialBrand, thickness: initialThickness, page: 0, pageSize: 2000 });
   const initialItems = initialCachedResult ? (Array.isArray(initialCachedResult) ? initialCachedResult : (initialCachedResult.items || [])) : [];
 
   // State management
   const [materialsList, setMaterialsList] = useState(() => initialItems);
   const [loading, setLoading] = useState(() => !initialCachedResult);
   const [error, setError] = useState(null);
+  const [catalogueOnly, setCatalogueOnly] = useState(Boolean(initialCachedResult?.catalogueOnly));
   const [totalCount, setTotalCount] = useState(() => (initialCachedResult && typeof initialCachedResult.totalCount === 'number') ? initialCachedResult.totalCount : initialItems.length);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -206,7 +212,10 @@ export default function Materials() {
   const urlBrand = searchParams.get("brand");
 
   const activeTab = urlCategory || (searching ? "all" : "데코타일");
-  const defaultBrand = (urlCategory || searching) ? "all" : "KCC";
+  const activeColor = normalizeAppearance(searchParams.get("color"), COLOR_OPTIONS);
+  const activePattern = normalizeAppearance(searchParams.get("pattern"), PATTERN_OPTIONS);
+  const appearanceActive = activeColor !== "all" || activePattern !== "all";
+  const defaultBrand = (urlCategory || searching || appearanceActive) ? "all" : "KCC";
   const activeBrand = urlBrand || defaultBrand;
   
   const isKccDecotile = (activeTab === "데코타일" && (activeBrand === "KCC" || activeBrand.includes("KCC")));
@@ -293,8 +302,16 @@ export default function Materials() {
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery("");
-    updateParams({ search: null, q: null, brand: "all", type: null, line: null, detail: null, shape: null, thickness: null, spec: null, sort: null });
+    updateParams({ color: null, pattern: null, search: null, q: null, brand: "all", type: null, line: null, detail: null, shape: null, thickness: null, spec: null, sort: null });
   }, [updateParams]);
+
+  const clearAppearance = () => updateParams({ category: activeTab, brand: activeBrand, color: null, pattern: null });
+  const changeAppearance = (key, value) => {
+    // The initial KCC landing page is not an explicit brand choice. Browse
+    // all brands in that category on first appearance selection.
+    const brand = urlBrand || "all";
+    updateParams({ category: activeTab, brand, [key]: value });
+  };
 
   const searchAllMaterials = useCallback(() => {
     updateParams({ category: "all", brand: null, type: null, line: null, detail: null, shape: null, thickness: null, spec: null });
@@ -305,7 +322,7 @@ export default function Materials() {
     if (query === debouncedQuery) return;
     submittedQueryRef.current = query;
     updateParams({
-      q: query || null, search: null,
+      q: query || null, search: null, color: null, pattern: null,
       category: query || activeTab === "all" ? null : activeTab,
       brand: query ? null : activeBrand,
       line: null, detail: null, shape: null, thickness: null, type: null, spec: null
@@ -404,12 +421,14 @@ export default function Materials() {
 
     const syncCached = searching
       ? getCachedSearchMaterials(debouncedQuery, scope)
-      : getCachedFilteredProducts({ ...scope, page: 0, pageSize: 2000 });
+      : appearanceActive ? getCachedAppearanceProducts(scope)
+        : getCachedFilteredProducts({ ...scope, page: 0, pageSize: 2000 });
 
     if (syncCached) {
       const items = Array.isArray(syncCached) ? syncCached : (syncCached.items || []);
       setMaterialsList(items);
       setTotalCount(syncCached.totalCount ?? items.length);
+      setCatalogueOnly(Boolean(syncCached.catalogueOnly));
       setError(null);
       setLoading(false);
       return () => controller.abort();
@@ -418,13 +437,16 @@ export default function Materials() {
     async function load() {
       setLoading(true);
       setError(null);
-      
+      setCatalogueOnly(false);
+      setMaterialsList([]);
       try {
         const res = searching
           ? await searchMaterials(debouncedQuery, { ...scope, signal: controller.signal })
-          : await fetchFilteredProducts({ ...scope, page: 0, pageSize: 2000, signal: controller.signal });
+          : appearanceActive ? await fetchAppearanceProducts({ ...scope, signal: controller.signal })
+            : await fetchFilteredProducts({ ...scope, page: 0, pageSize: 2000, signal: controller.signal });
 
-        if (requestId === fetchRequestIdRef.current) {
+        if (requestId === fetchRequestIdRef.current && !controller.signal.aborted) {
+          setCatalogueOnly(Boolean(res?.catalogueOnly));
           const items = Array.isArray(res) ? res : (res.items || []);
           setMaterialsList(items);
           if (res && typeof res.totalCount === 'number') {
@@ -451,7 +473,7 @@ export default function Materials() {
     load();
 
     return () => controller.abort();
-  }, [activeTab, activeBrand, activeThickness, debouncedQuery, searching, retryCount]);
+  }, [activeTab, activeBrand, activeThickness, debouncedQuery, searching, appearanceActive, retryCount]);
 
   // Load more handler
   const handleLoadMore = useCallback(() => {
@@ -461,7 +483,7 @@ export default function Materials() {
   // Reset visibleCount to 30 whenever any filter, search input, or sort option changes
   useEffect(() => {
     setVisibleCount(PRODUCTS_PER_LOAD);
-  }, [activeTab, activeBrand, activeMaterialType, activeLine, activeDongshinMajor, activeDongshinDetail, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, activeShape, activeThickness, debouncedQuery, sortOption]);
+  }, [activeTab, activeBrand, activeMaterialType, activeLine, activeDongshinMajor, activeDongshinDetail, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, activeShape, activeThickness, debouncedQuery, sortOption, activeColor, activePattern]);
 
   // Normalize legacy line parameters (e.g., line=강마루_듀오텍스쳐_DUO TEXTURE)
   useEffect(() => {
@@ -484,7 +506,7 @@ export default function Materials() {
   }, [searching, isKccDecotile, searchParams, updateParams]);
 
   const handleCategoryChange = (category) => {
-    if (searching) {
+    if (searching || appearanceActive) {
       updateParams({ category, brand: "all", type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
       return;
     }
@@ -500,13 +522,13 @@ export default function Materials() {
   const setActiveBrand = (brand) => {
     const targetBrand = brand === "LX하우시스" ? "LX" : brand;
     if (searching) {
-      updateParams({ brand: targetBrand, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
+      updateParams({ category: activeTab, brand: targetBrand, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
       return;
     }
     if (SHOW_ADVANCED_FILTERS && (targetBrand === "KCC" || targetBrand.includes("KCC")) && activeTab === "데코타일") {
       updateParams({ brand: "KCC", line: "trendy-450", type: null, shape: null, thickness: null, spec: null, detail: null });
     } else {
-      updateParams({ brand: targetBrand, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
+      updateParams({ category: activeTab, brand: targetBrand, type: null, line: null, shape: null, thickness: null, spec: null, detail: null });
     }
   };
 
@@ -1009,9 +1031,10 @@ export default function Materials() {
     return result;
   }, [materialsList, activeTab, activeBrand, isLxDecotile, activeLxEconoSpec, activeLxPrestigeSpec, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, activeMaterialType, activeLine, activeDongshinMajor, activeDongshinDetail, activeShape, activeThickness, searching]);
 
+  const appearanceFiltered = useMemo(() => filterAppearance(filtered, activeColor, activePattern, appearanceIndex), [filtered, activeColor, activePattern]);
   const sortedProducts = useMemo(() => (
-    searching && sortOption === "default" ? filtered : sortProducts(filtered, sortOption, activeTab)
-  ), [filtered, sortOption, searching, activeTab]);
+    searching && sortOption === "default" ? appearanceFiltered : sortProducts(appearanceFiltered, sortOption, activeTab)
+  ), [appearanceFiltered, sortOption, searching, activeTab]);
 
   const isFilteredSearch = useMemo(() => {
     if (!SHOW_ADVANCED_FILTERS) return searching;
@@ -1019,9 +1042,9 @@ export default function Materials() {
   }, [activeLine, isLxDecotile, activeLxEconoSpec, activeDongshinMajor, activeDongshinDetail, activeShape, activeThickness, activeMaterialType, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, searching]);
 
   const displayTotalCount = useMemo(() => {
-    if (searching || isFilteredSearch) return sortedProducts.length;
+    if (searching || isFilteredSearch || appearanceActive) return sortedProducts.length;
     return totalCount || sortedProducts.length;
-  }, [searching, isFilteredSearch, sortedProducts.length, totalCount]);
+  }, [searching, isFilteredSearch, appearanceActive, sortedProducts.length, totalCount]);
 
   const visibleProducts = useMemo(() => {
     return sortedProducts.slice(0, visibleCount);
@@ -1032,7 +1055,7 @@ export default function Materials() {
   }, [visibleCount, sortedProducts.length]);
 
   const handleRetry = useCallback(() => setRetryCount(count => count + 1), []);
-  const visibleCategories = searching ? ["all", ...CATEGORIES] : CATEGORIES;
+  const visibleCategories = searching || appearanceActive || activeTab === "all" ? ["all", ...CATEGORIES] : CATEGORIES;
   const scopedSearch = searching && (activeTab !== "all" || activeBrand !== "all" || activeThickness !== "all");
 
   const seoTitle = searching ? `“${debouncedQuery}” 자재 검색 | 동경바닥재` : activeTab
@@ -1328,6 +1351,25 @@ export default function Materials() {
                   </div>
                 </div>
               )}
+
+              <div className="materials-appearance" role="group" aria-label="색상 및 패턴 필터">
+                <div className="materials-appearance-fields">
+                  <label htmlFor="materials-color">색상
+                    <select id="materials-color" value={activeColor} onChange={e => changeAppearance("color", e.target.value)}>
+                      <option value="all">모든 색상</option>
+                      {COLOR_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label htmlFor="materials-pattern">패턴
+                    <select id="materials-pattern" value={activePattern} onChange={e => changeAppearance("pattern", e.target.value)}>
+                      <option value="all">모든 패턴</option>
+                      {PATTERN_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  {appearanceActive && <button type="button" className="materials-appearance-clear" onClick={clearAppearance}><X size={15} aria-hidden="true" /> 조건 해제</button>}
+                </div>
+                {appearanceActive && <p className="materials-appearance-note">상품명·카탈로그에서 확인된 분류만 표시합니다. 실제 색상은 샘플을 확인하세요.{catalogueOnly && !loading && " (실시간 조회 실패 · 카탈로그 기준)"}</p>}
+              </div>
 
               {/* Thickness tabs (only for 장판) (임시 숨김: SHOW_ADVANCED_FILTERS로 복구 가능) */}
               {SHOW_ADVANCED_FILTERS && activeTab === "장판" && visibleThicknesses.length > 1 && (
@@ -1714,7 +1756,7 @@ export default function Materials() {
                 <EmptyState
                   title="검색 결과가 없습니다"
                   description={
-                    debouncedQuery
+                    appearanceActive ? "선택한 색상·패턴으로 확인된 자재가 없습니다. 조건을 해제하면 분류 미확인 자재도 볼 수 있습니다." : debouncedQuery
                       ? (SHOW_ADVANCED_FILTERS && activeFilterCount > (debouncedQuery ? 1 : 0)
                           ? `적용된 필터(${[activeBrand !== 'all' && `브랜드: ${activeBrand}`, activeThickness !== 'all' && `두께: ${activeThickness}`, activeLine !== 'all' && `라인업: ${activeLine}`].filter(Boolean).join(', ')})로 인해 결과가 제한되었을 수 있습니다.` 
                           : "검색 조건에 부합하는 자재가 없거나 현재 준비 중입니다.")
@@ -1722,8 +1764,8 @@ export default function Materials() {
                         ? "선택한 브랜드와 두께에 해당하는 상품이 없습니다."
                         : "선택하신 분류 및 브랜드의 자재가 준비 중입니다."
                   }
-                  actionLabel={scopedSearch ? "전체 자재에서 검색" : debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
-                  onAction={scopedSearch ? searchAllMaterials : debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
+                  actionLabel={appearanceActive ? "색상·패턴 해제" : scopedSearch ? "전체 자재에서 검색" : debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
+                  onAction={appearanceActive ? clearAppearance : scopedSearch ? searchAllMaterials : debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
                 />
               )}
             </div>
@@ -1765,5 +1807,6 @@ export default function Materials() {
     </MainLayout>
   );
 }
+
 
 
