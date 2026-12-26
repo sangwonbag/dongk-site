@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget } from '../../utils/samplebookResolver';
 import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
@@ -16,7 +17,7 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
 
     return (
         <div 
-            className={`sb-card ${target.isVerified ? 'is-verified' : 'is-unverified'}`} 
+            className={`sb-card ${target.isVerified ? 'is-verified' : 'is-unverified'}${shareSelected ? ' is-chosen' : ''}`} 
             onClick={() => onClick(book)}
         >
             <div className="sb-card-cover">
@@ -62,13 +63,13 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
                     <a className="sb-catalog-detail-link" href={catalogDetails}
                        onClick={e => e.stopPropagation()}>{book.title} 카탈로그 정보</a>
                 )}
-                <div className="sb-card-footer">
-                    <button type="button" className={`sb-open-btn ${target.status}`}
+                <div className="sb-card-footer catalog-action-row">
+                    <button type="button" className={`sb-open-btn catalog-view-btn ${target.status}`}
                             onClick={e => { e.stopPropagation(); onClick(book); }}>
-                        {target.buttonText}
+                        {target.buttonText} <ArrowUpRight size={14} aria-hidden="true" />
                     </button>
+                    <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
                 </div>
-                <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
             </div>
         </div>
     );

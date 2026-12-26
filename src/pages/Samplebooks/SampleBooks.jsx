@@ -206,7 +206,7 @@ export default function SampleBooks() {
   };
 
   return (
-    <MainLayout className="samplebooks-page">
+    <MainLayout className="samplebooks-page" hideFloatingContact>
       <SEO 
         title={SAMPLEBOOK_SEO_TITLE}
         description={SAMPLEBOOK_SEO_DESCRIPTION}

@@ -307,7 +307,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
 
     return (
         <div 
-            className="material-card" 
+            className={`material-card${onShareToggle ? " has-share-actions" : ""}${shareSelected ? " is-chosen" : ""}`} 
             onClick={(e) => handleGoDetail(e)}
             onMouseEnter={() => { handlePrefetch(); setPreviewHovered(true); void loadConstructionPreview(); }}
             onMouseLeave={() => { handleCancelPrefetch(); setPreviewHovered(false); }}
@@ -603,7 +603,10 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     </div>
                 )}
 
-                <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
+                {onShareToggle && <div className="catalog-action-row material-share-row">
+                    <button type="button" className="catalog-view-btn" onClick={handleGoDetail}>상품 상세 보기 <span aria-hidden="true">↗</span></button>
+                    <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
+                </div>}
                 <div className="card-actions">
                     {isSoldOut ? (
                         <>
