@@ -1797,3 +1797,25 @@
     font-size: 16px;
   }
 }
+
+
+.quote-selection .quote-optional-body { padding: 0; }
+.quote-selection .section-header-row { margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+.quote-selection .section-title-wrap h3 { margin: 0; font-size: 1rem; }
+.quote-selection .btn-add-material-primary, .quote-import-cart { min-height: 44px; }
+.quote-import-cart { padding: 8px 12px; border: 1px solid var(--border, #d5d9d7); background: #fff; border-radius: 8px; color: var(--primary, #176448); font-weight: 700; cursor: pointer; }
+.quote-empty-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.quote-quick-form .privacy-consent input { flex-shrink: 0; width: 20px; height: 20px; }
+.quote-quick-form .privacy-consent a { color: var(--primary); text-decoration: underline; }
+.quote-quick-form .est-errors { scroll-margin-top: 90px; }
+.quote-quick-form :is(input,select,textarea) { scroll-margin-top: 95px; }
+@media (max-width: 640px) {
+  .est-page { padding-top: 16px; }
+  .est-header { margin-bottom: 14px; text-align: left; }
+  .est-header h1 { font-size: 24px; margin-bottom: 6px; }
+  .quote-quick-form .form-section { padding: 14px; }
+  .quote-quick-form .quote-optional { padding-block: 0; }
+  .quote-selection .inquiry-item-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .quote-selection .inquiry-item-qty-wrap { margin-left: 0; }
+  .quote-selection .qty-control-box button { min-width: 36px; min-height: 36px; }
+}

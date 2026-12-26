@@ -25,13 +25,13 @@ import { getMaterialImagePath } from '../../utils/materialImageResolver';
 import { getProductImageCandidates } from '../../utils/productImageResolver';
 import SEO from '../../components/seo/SEO';
 import { HIDE_SUB_MATERIALS, ACCESSORIES_ENABLED } from '../../config/categoryConfig';
-import { supabase } from '../../lib/supabaseClient';
 import { fetchProductDetailBySlugOrId } from '../../utils/supabaseFetcher';
+import { quoteItem, seedQuoteItems, mergeQuoteItems, quotePayloadItems } from '../../utils/quickOrder.mjs';
 import './EstimateRequest.css';
 
 const ACCESSORY_OPTIONS = ['걸레받이', '본드', '실리콘', '논슬립', '마감재', '문턱/재료분리대'];
 const SITE_TYPES = ['아파트', '빌라', '상가', '사무실', '병원/학원', '공장', '기타'];
-const WORK_TYPES = ['시공', '철거만', '철거 후 시공', '상담 후 결정'];
+const WORK_TYPES = ['자재만 구매', '시공', '철거만', '철거 후 시공', '상담 후 결정'];
 const CONSULTATION_TYPES = ['전화 상담', '방문 상담'];
 const DEMOLITION_OPTIONS = [
   '상담 후 결정',
@@ -42,16 +42,18 @@ const DEMOLITION_OPTIONS = [
 export default function EstimateRequest() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { cartItems, updateQuantity, syncAutomaticQuantities, removeFromCart, clearCart } = useEstimateCart();
+  const [searchParams] = useSearchParams();
+  const { cartItems } = useEstimateCart();
   const { user: currentUser } = useAuth();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submittedNo, setSubmittedNo] = useState("");
 
-  // Selected Material from product detail or URL parameter
-  const [selectedMaterial, setSelectedMaterial] = useState(null);
+  const [quoteItems, setQuoteItems] = useState(() => seedQuoteItems(location.state, cartItems));
+  const [materialLoading, setMaterialLoading] = useState(false);
+  const [materialError, setMaterialError] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(location.state?.requestMemo || ["시공", "철거만", "철거 후 시공"].includes(location.state?.workType)));
   
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,7 +71,7 @@ export default function EstimateRequest() {
     detailAddress: '',
     preferredDate: '',
     type: '기타',
-    workType: '상담 후 결정',
+    workType: WORK_TYPES.includes(location.state?.workType) ? location.state.workType : location.state?.fromCart ? '자재만 구매' : '상담 후 결정',
     areaPyeong: '',
     hasElevator: false,
     parkingAvailable: false,
@@ -79,7 +81,7 @@ export default function EstimateRequest() {
   
   const [accessories, setAccessories] = useState([]);
   const [extraAccessory, setExtraAccessory] = useState('');
-  const [requestMemo, setRequestMemo] = useState('');
+  const [requestMemo, setRequestMemo] = useState(() => String(location.state?.requestMemo || '').slice(0, 2000));
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [errors, setErrors] = useState([]);
   const errorsRef = useRef(null);
@@ -90,41 +92,9 @@ export default function EstimateRequest() {
 
   const [activeTab, setActiveTab] = useState('전화 상담');
 
-  const ESTIMATE_DRAFT_KEY = 'dk_pending_estimate_inquiry';
   const honeypotRef = useRef(null);
   const lastAttemptRef = useRef(0);
   const isSubmittingRef = useRef(false);
-
-  // Restore draft from sessionStorage after login or page revisit
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(ESTIMATE_DRAFT_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed) {
-          const MAX_DRAFT_AGE_MS = 24 * 60 * 60 * 1000;
-          if (parsed.draftSavedAt && (Date.now() - parsed.draftSavedAt > MAX_DRAFT_AGE_MS)) {
-            sessionStorage.removeItem(ESTIMATE_DRAFT_KEY);
-            return;
-          }
-
-          if (parsed.customer) setCustomer(prev => ({ ...prev, ...parsed.customer }));
-          if (parsed.site) {
-            let wt = parsed.site.workType;
-            if (wt === '자재 + 시공' || wt === '자재만 구매') wt = '시공';
-            if (wt === '철거 포함' || wt === '철거 + 시공') wt = '철거 후 시공';
-            setSite(prev => ({ ...prev, ...parsed.site, workType: wt || prev.workType }));
-          }
-          if (parsed.selectedMaterial) setSelectedMaterial(parsed.selectedMaterial);
-          if (Array.isArray(parsed.accessories)) setAccessories(parsed.accessories);
-          if (parsed.extraAccessory !== undefined) setExtraAccessory(parsed.extraAccessory);
-          if (parsed.requestMemo !== undefined) setRequestMemo(parsed.requestMemo);
-        }
-      }
-    } catch (e) {
-      console.error('[EstimateRequest] Failed to restore draft:', e);
-    }
-  }, []);
 
   // Pre-fill customer fields when logged in
   useEffect(() => {
@@ -138,148 +108,29 @@ export default function EstimateRequest() {
     }
   }, [currentUser]);
 
-  const isUnselectedRef = useRef(false);
-  const lastParamIdRef = useRef(null);
-
-  // Handle selected material from URL param or location.state
+  // Explicit navigation state is authoritative for a chosen variant and quantity.
+  // Only legacy URL-only links need a catalogue lookup.
+  const materialId = searchParams.get("materialId") || location.state?.materialId;
+  const hasStateSelection = Boolean(location.state?.selectedProduct || location.state?.selectedMaterial || Array.isArray(location.state?.quoteItems) || location.state?.fromCart);
+  const materialLookupRef = useRef(null);
   useEffect(() => {
-    const paramId = searchParams.get('materialId') || location.state?.materialId || location.state?.selectedProduct?.id;
-    const stateProduct = location.state?.selectedProduct || location.state?.selectedMaterial;
-
-    if (paramId && paramId !== lastParamIdRef.current) {
-      isUnselectedRef.current = false;
-      lastParamIdRef.current = paramId;
-    }
-
-    if (!paramId && !stateProduct) {
-      return;
-    }
-
-    if (isUnselectedRef.current) {
-      return;
-    }
-
+    if (!materialId || hasStateSelection || materialLookupRef.current === materialId) return;
     let alive = true;
-
-    async function resolveMaterial() {
-      let found = null;
-      let isNetworkError = false;
-
-      // 1. Primary: Server Query (Supabase DB)
-      if (supabase && paramId) {
-        try {
-          let res = await supabase.from('materials').select('*').or(`id.eq.${paramId},code.eq.${paramId},slug.eq.${paramId}`).maybeSingle();
-          if (!res.data && !res.error) {
-            res = await supabase.from('products').select('*').or(`id.eq.${paramId},product_code.eq.${paramId},slug.eq.${paramId}`).maybeSingle();
-          }
-
-          if (res.error) {
-            console.warn('[EstimateRequest] Supabase query network error:', res.error);
-            isNetworkError = true;
-          } else if (res.data) {
-            const p = res.data;
-            if (p.is_active === false || p.is_deleted === true || p.status === 'discontinued' || p.status === 'deleted') {
-              console.warn('[EstimateRequest] Product is deleted/discontinued on server:', paramId);
-              return;
-            }
-
-            const candidates = getProductImageCandidates(p);
-            found = {
-              id: p.id || p.slug,
-              code: p.product_code || p.code || '',
-              name: formatProductTitle(p),
-              brand: getComputedBrand(p),
-              category: p.category || (p.categories?.name) || '자재',
-              line: p.line || p.description || '',
-              spec: p.specs?.size || p.spec || p.size_text || '표준규격',
-              thickness: p.thickness || (p.specs?.thickness) || '',
-              price: p.price || 0,
-              unit: getProductUnit(p),
-              thumbnail: candidates[0] || getMaterialImagePath(p) || '/images/no-image.svg'
-            };
-          }
-        } catch (spErr) {
-          console.warn('[EstimateRequest] Supabase exception during resolution:', spErr);
-          isNetworkError = true;
-        }
-      } else if (!stateProduct) {
-        isNetworkError = true;
-      }
-
-      // 2. If stateProduct was passed in location.state
-      if (!found && stateProduct && (stateProduct.name || stateProduct.code)) {
-        const candidates = getProductImageCandidates(stateProduct);
-        found = {
-          id: stateProduct.id || stateProduct.product_id,
-          code: stateProduct.code || stateProduct.product_code || '',
-          name: stateProduct.name || stateProduct.product_name || '',
-          brand: stateProduct.brand || '기타',
-          category: stateProduct.category || '자재',
-          line: stateProduct.line || '',
-          spec: stateProduct.spec || stateProduct.selectedSize || '표준규격',
-          thickness: stateProduct.thickness || '',
-          price: stateProduct.price || 0,
-          unit: stateProduct.unit || '평',
-          thumbnail: stateProduct.thumbnail || stateProduct.image || candidates[0] || '/images/no-image.svg'
-        };
-      }
-
-      // 3. Fallback to local catalog lookup via fetchProductDetailBySlugOrId
-      if (!found && paramId) {
-        try {
-          const localItem = await fetchProductDetailBySlugOrId(paramId);
-          if (localItem) {
-            const candidates = getProductImageCandidates(localItem);
-            found = {
-              id: localItem.id,
-              code: localItem.code || localItem.product_code || '',
-              name: formatProductTitle(localItem),
-              brand: getComputedBrand(localItem),
-              category: localItem.category || '자재',
-              line: localItem.line || '',
-              spec: localItem.specs?.size || localItem.spec || '표준규격',
-              thickness: localItem.thickness || (localItem.specs?.thickness) || '',
-              price: localItem.price || 0,
-              unit: getProductUnit(localItem),
-              thumbnail: candidates[0] || getMaterialImagePath(localItem) || '/images/no-image.svg'
-            };
-          }
-        } catch (e) {
-          console.warn('[EstimateRequest] Local fallback lookup error:', e);
-        }
-      }
-
-      // Set state if query is still alive and not unselected by user
-      if (found && alive && !isUnselectedRef.current) {
-        setSelectedMaterial(prev => prev && (
-          String(prev.id) === String(found.id) || (prev.code && prev.code === found.code && prev.brand === found.brand)
-        ) ? { ...found, quantity: prev.quantity } : found);
-      }
-    }
-
-    resolveMaterial();
-
-    return () => {
-      alive = false;
-    };
-  }, [searchParams, location.state]);
-
-  const handleUnselectMaterial = () => {
-    isUnselectedRef.current = true;
-    setSelectedMaterial(null);
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      next.delete('materialId');
-      return next;
-    }, { replace: true });
-
-    if (location.state) {
-      location.state.selectedProduct = null;
-      location.state.selectedMaterial = null;
-      location.state.materialId = null;
-    }
-    navigate('.', { replace: true, state: {} });
-  };
+    setMaterialLoading(true);
+    setMaterialError("");
+    fetchProductDetailBySlugOrId(materialId).then(item => {
+      if (!alive) return;
+      if (!item || item.active === false || item.is_active === false) throw new Error("unavailable");
+      const selected = quoteItem({
+        ...item, name: formatProductTitle(item), brand: getComputedBrand(item),
+        unit: getProductUnit(item), thumbnail: getProductImageCandidates(item)[0] || getMaterialImagePath(item)
+      });
+      setQuoteItems(prev => mergeQuoteItems(prev, [selected]));
+      materialLookupRef.current = materialId;
+    }).catch(() => { if (alive) setMaterialError("선택한 자재를 불러오지 못했습니다. 자재 검색에서 추가하거나 자재 없이 문의할 수 있어요."); })
+      .finally(() => { if (alive) setMaterialLoading(false); });
+    return () => { alive = false; };
+  }, [materialId, hasStateSelection]);
 
   // Backward compatibility: Map consultation names
   useEffect(() => {
@@ -325,8 +176,8 @@ export default function EstimateRequest() {
   // Auto-recommend accessories based on cart items (disabled when ACCESSORIES_ENABLED is false)
   useEffect(() => {
     if (!ACCESSORIES_ENABLED) return;
-    if (cartItems.length > 0) {
-      const cats = cartItems.map(item => item.category);
+    if (quoteItems.length > 0) {
+      const cats = quoteItems.map(item => item.category);
       if (cats.includes('데코타일') || cats.includes('장판')) {
         setAccessories(prev => {
           const recommended = new Set(prev);
@@ -338,7 +189,7 @@ export default function EstimateRequest() {
         });
       }
     }
-  }, [cartItems]);
+  }, [quoteItems]);
 
   const handleWorkTypeChange = (newType) => {
     setSite(prev => {
@@ -360,6 +211,7 @@ export default function EstimateRequest() {
 
   const getAreaLabel = () => {
     switch (site.workType) {
+      case '자재만 구매': return '필요 면적 (선택)';
       case '철거만': return '철거 예정 평수 (선택)';
       case '철거 후 시공': return '시공 / 철거 예정 평수 (선택)';
       case '상담 후 결정': return '대략적인 평수 (선택)';
@@ -370,6 +222,7 @@ export default function EstimateRequest() {
 
   const getDateLabel = () => {
     switch (site.workType) {
+      case '자재만 구매': return '희망 수령일 (선택)';
       case '철거만': return '철거 희망일 (선택)';
       case '철거 후 시공': return '공사 희망일 (선택)';
       case '상담 후 결정': return '희망 일정 (선택)';
@@ -378,25 +231,20 @@ export default function EstimateRequest() {
     }
   };
 
-  const handleQtyChange = (itemId, newQty) => {
-    let qty = parseFloat(newQty);
-    if (isNaN(qty)) qty = 0;
-    if (selectedMaterial && String(itemId) === String(selectedMaterial.id)) {
-      setSelectedMaterial(prev => ({ ...prev, quantity: qty }));
-    } else {
-      updateQuantity(itemId, qty, { isManual: true });
-    }
+  const handleQtyChange = (id, value) => {
+    // Allow empty/decimal input while editing. Clamp on blur and submission.
+    setQuoteItems(prev => prev.map(item => item.id === id ? { ...item, quantity: value === "" ? "" : Number(value), isManualQty: true } : item));
   };
-
   const handleAreaChange = (value) => {
     setSite(prev => ({ ...prev, areaPyeong: value }));
-    const area = Number(value);
-    if (area > 0 && area <= 1000) syncAutomaticQuantities(area);
+
   };
+  const addQuoteItem = item => setQuoteItems(prev => mergeQuoteItems(prev, [item]));
+  const removeQuoteItem = id => setQuoteItems(prev => prev.filter(item => item.id !== id));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (isSubmittingRef.current || isSubmitting) return;
+    if (isSubmittingRef.current || isSubmitting || materialLoading) return;
 
     const errs = [];
     if (!customer.name.trim()) errs.push('이름 또는 업체명을 입력해 주세요.');
@@ -430,38 +278,7 @@ export default function EstimateRequest() {
         finalPreferredDate = null;
       }
 
-      let selectedItems = cartItems.map(item => ({
-        product_id: item.productId || item.product_id || item.id,
-        category: item.category || null,
-        brand: item.brand || null,
-        product_code: item.code || null,
-        code: item.code || null,
-        product_name: item.name || "",
-        spec: item.selectedSize || item.spec || null,
-        quantity: item.quantity || 1,
-        unit: item.unit || '평',
-        unit_price: item.price || 0,
-        supply_amount: Math.round((item.price || 0) * (item.quantity || 1))
-      }));
-
-      if (selectedMaterial) {
-        const exists = selectedItems.some(i => String(i.product_id) === String(selectedMaterial.id));
-        if (!exists) {
-          selectedItems.unshift({
-            product_id: selectedMaterial.id,
-            category: selectedMaterial.category || null,
-            brand: selectedMaterial.brand || null,
-            product_code: selectedMaterial.code || null,
-            code: selectedMaterial.code || null,
-            product_name: selectedMaterial.name || "",
-            spec: selectedMaterial.spec || null,
-            quantity: selectedMaterial.quantity || defaultQuantity,
-            unit: selectedMaterial.unit || '평',
-            unit_price: selectedMaterial.price || 0,
-            supply_amount: Math.round((selectedMaterial.price || 0) * (selectedMaterial.quantity || defaultQuantity))
-          });
-        }
-      }
+      const selectedItems = quotePayloadItems(quoteItems);
 
       const mappedConsultation = (customer.consultation === '문자 상담' || customer.consultation === '카카오톡 상담' || customer.consultation === '카카오톡 1:1 상담') ? '전화 상담' : (customer.consultation || '전화 상담');
 
@@ -501,11 +318,8 @@ export default function EstimateRequest() {
       const estNo = inquiryData.estimate_no || (inquiryData.id ? inquiryData.id.substring(0, 8).toUpperCase() : 'EST-' + Date.now());
       // 관리자 알림은 문의 저장 시 생성되는 서버 발송 대기열에서 처리합니다.
 
-      sessionStorage.removeItem(ESTIMATE_DRAFT_KEY);
-
       setSubmittedNo(estNo);
       setSubmitSuccess(true);
-      clearCart();
       window.scrollTo(0, 0);
 
     } catch (err) {
@@ -520,7 +334,7 @@ export default function EstimateRequest() {
 
   if (submitSuccess) {
     return (
-      <MainLayout>
+      <MainLayout hideFloatingContact>
         <div className="container" style={{ paddingBottom: '100px' }}>
           <div className="est-success-card">
             <div className="success-icon-wrapper">
@@ -682,20 +496,12 @@ export default function EstimateRequest() {
     );
   }
 
-  const pyeongVal = parseFloat(site.areaPyeong);
-  const defaultQuantity = (!isNaN(pyeongVal) && pyeongVal > 0) ? (pyeongVal > 1000 ? 1000 : pyeongVal) : 1;
+  const defaultQuantity = 1; // Do not equate floor area with rolls, boxes or individual items.
 
-  // Active items for review / display
-  const allDisplayItems = [...cartItems];
-  if (selectedMaterial && !allDisplayItems.some(i => String(i.id) === String(selectedMaterial.id))) {
-    allDisplayItems.unshift({
-      ...selectedMaterial,
-      quantity: selectedMaterial.quantity || defaultQuantity
-    });
-  }
+  const allDisplayItems = quoteItems;
 
   return (
-    <MainLayout className="estimate-request-content">
+    <MainLayout className="estimate-request-content" hideFloatingContact>
       <SEO 
         title="무료 견적문의 | 동경바닥재"
         description="원하는 자재와 현장 정보를 입력해 주시면 동경바닥재 담당자가 확인 후 무료 맞춤 견적을 안내해 드립니다."
@@ -708,52 +514,6 @@ export default function EstimateRequest() {
           <p>로그인 없이 이름, 연락처, 현장 지역만 입력해 무료 견적을 신청하세요. 자재나 평수를 몰라도 상담받을 수 있어요.</p>
           <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
         </div>
-
-        {/* Selected Material Banner (if navigated from product detail) */}
-        {selectedMaterial && (
-          <div className="selected-material-banner-card">
-            <div className="selected-material-header">
-              <div className="selected-material-title-badge">
-                <CheckCircle size={18} />
-                <span>선택한 상담 자재</span>
-              </div>
-              <button 
-                type="button" 
-                className="btn-unselect-material"
-                onClick={handleUnselectMaterial}
-                title="선택 자재 변경/해제"
-              >
-                <X size={15} />
-                <span>선택 해제</span>
-              </button>
-            </div>
-            
-            <div className="selected-material-body">
-              {selectedMaterial.thumbnail && (
-                <img 
-                  src={selectedMaterial.thumbnail} 
-                  alt={selectedMaterial.name} 
-                  className="selected-material-thumb"
-                />
-              )}
-              <div className="selected-material-details">
-                <div className="selected-material-brand-tag">
-                  {selectedMaterial.brand} {selectedMaterial.category ? `· ${selectedMaterial.category}` : ''} {selectedMaterial.line ? `· ${selectedMaterial.line}` : ''}
-                </div>
-                <h4 className="selected-material-name">{selectedMaterial.name}</h4>
-                
-                <div className="selected-material-meta">
-                  {selectedMaterial.code && <span className="meta-pill">코드: {selectedMaterial.code}</span>}
-                  {selectedMaterial.spec && <span className="meta-pill">규격: {selectedMaterial.spec}</span>}
-                  {selectedMaterial.thickness && <span className="meta-pill">두께: {selectedMaterial.thickness}</span>}
-                </div>
-              </div>
-            </div>
-            <div className="selected-material-notice">
-              💡 선택한 자재는 문의에 자동으로 포함돼요.
-            </div>
-          </div>
-        )}
 
         <form className="est-form quote-quick-form" onSubmit={handleSubmit} noValidate>
           <div hidden aria-hidden="true"><label htmlFor="quote-website">웹사이트 (입력하지 마세요)</label><input id="quote-website" name="website_confirm" ref={honeypotRef} tabIndex={-1} autoComplete="off" /></div>
@@ -770,54 +530,37 @@ export default function EstimateRequest() {
               </div>
               <div className="form-group half">
                 <label htmlFor="quote-phone">연락처 <span className="req">*</span></label>
-                <input id="quote-phone" type="tel" autoComplete="tel" maxLength={30} required value={customer.phone}
+                <input id="quote-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} required value={customer.phone}
                   onChange={e => setCustomer({ ...customer, phone: e.target.value })} placeholder="010-0000-0000" />
               </div>
             </div>
             <div className="form-group">
               <label htmlFor="quote-region">현장 지역 <span className="req">*</span></label>
-              <input id="quote-region" type="text" maxLength={250} required value={site.address}
+              <input id="quote-region" type="text" autoComplete="address-level2" maxLength={250} required value={site.address}
                 onChange={e => setSite({ ...site, address: e.target.value })} placeholder="예: 서울 강동구 길동" />
               <small className="quote-help">정확한 주소를 몰라도 동네까지만 적으면 돼요.</small>
             </div>
-            <div className="form-row">
-              <div className="form-group half">
-                <label htmlFor="quote-work">어떤 작업이 필요하세요?</label>
-                <select id="quote-work" value={site.workType} onChange={e => handleWorkTypeChange(e.target.value)}>
-                  {WORK_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-              <div className="form-group half">
-                <label htmlFor="quote-area">{getAreaLabel()}</label>
-                <div className="input-with-unit">
-                  <input id="quote-area" type="number" step="any" inputMode="decimal" value={site.areaPyeong}
-                    onChange={e => handleAreaChange(e.target.value)} placeholder="예: 25" />
-                  <span>평</span>
-                </div>
-              </div>
-            </div>
-            <div className="form-group">
-              <label htmlFor="quote-memo">요청사항 (선택)</label>
-              <textarea id="quote-memo" className="est-textarea" rows={3} maxLength={2000} value={requestMemo}
-                onChange={e => setRequestMemo(e.target.value)} placeholder="예: 거실 장판 교체, 자재 추천도 받고 싶어요" />
-            </div>
           </section>
 
-          <details className="form-section quote-optional">
-            <summary>자재 고르기 (선택){allDisplayItems.length > 0 && ` · ${allDisplayItems.length}개`}</summary>
+          <section className="form-section quote-selection" aria-label="견적 자재">
             <div className="quote-optional-body">
               <div className="section-header-row">
                 <div className="section-title-wrap">
                   <Layers size={20} className="sec-icon" />
-                  <h3>자재 선택</h3>
+                  <h3>견적 자재{allDisplayItems.length > 0 ? ` · ${allDisplayItems.length}종` : " (선택)"}</h3>
                 </div>
                 <button type="button" className="btn-add-material-primary" onClick={() => setIsModalOpen(true)}>
                   <Plus size={16} /> 자재 검색 및 추가
                 </button>
               </div>
 
+              {materialLoading && <p role="status">선택한 자재를 불러오는 중…</p>}
+              {allDisplayItems.length > 0 && <p className="quote-help">자재 수량을 확인해 주세요. 정확한 물량을 모르면 평수나 요청사항을 남겨 주세요.</p>}
+              {materialError && <p role="alert" className="quote-help">{materialError}</p>}
               {allDisplayItems.length === 0 ? (
-                <p className="quote-help">자재를 아직 고르지 않아도 접수할 수 있어요.</p>
+                <div className="quote-empty-selection"><p className="quote-help">자재를 아직 고르지 않아도 접수할 수 있어요.</p>
+                  {cartItems.length > 0 && !location.state?.fromCart && <button type="button" className="quote-import-cart" onClick={() => setQuoteItems(prev => mergeQuoteItems(prev, cartItems))}>장바구니 자재 가져오기</button>}
+                </div>
               ) : (
                 <div className="est-items-container">
                   {allDisplayItems.map(item => {
@@ -839,7 +582,7 @@ export default function EstimateRequest() {
                           <div className="qty-control-box">
                             <button 
                               type="button" 
-                              onClick={() => handleQtyChange(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                              onClick={() => handleQtyChange(item.id, Math.max(1, (Number(item.quantity) || 1) - 1))}
                               aria-label="수량 감소"
                             >
                               <Minus size={14}/>
@@ -847,7 +590,7 @@ export default function EstimateRequest() {
                             <input 
                               type="number" 
                               step="any" 
-                              value={item.quantity === 0 ? '' : item.quantity} 
+                              value={item.quantity === 0 || item.quantity === "" ? "" : item.quantity} 
                               onChange={(e) => handleQtyChange(item.id, e.target.value)}
                               onBlur={(e) => {
                                 let val = parseFloat(e.target.value);
@@ -860,7 +603,7 @@ export default function EstimateRequest() {
                             />
                             <button 
                               type="button" 
-                              onClick={() => handleQtyChange(item.id, (item.quantity || 1) + 1)}
+                              onClick={() => handleQtyChange(item.id, Math.min(1000, (Number(item.quantity) || 1) + 1))}
                               aria-label="수량 증가"
                             >
                               <Plus size={14}/>
@@ -872,13 +615,8 @@ export default function EstimateRequest() {
                         <button 
                           type="button" 
                           className="btn-delete-inquiry-item" 
-                          onClick={() => {
-                            if (selectedMaterial && String(item.id) === String(selectedMaterial.id)) {
-                              handleUnselectMaterial();
-                            } else {
-                              removeFromCart(item.id);
-                            }
-                          }}
+                          onClick={() => removeQuoteItem(item.id)}
+                          aria-label={`${item.name} 견적 목록에서 삭제`}
                           title="삭제"
                         >
                           <Trash2 size={18} />
@@ -917,6 +655,33 @@ export default function EstimateRequest() {
                   />
                 </div>
               )}
+            </div>
+          </section>
+
+          <details className="form-section quote-optional" open={detailsOpen || undefined} onToggle={e => setDetailsOpen(e.currentTarget.open)}>
+            <summary>작업 유형·평수·요청사항 (선택)</summary>
+            <div className="quote-optional-body">
+            <div className="form-row">
+              <div className="form-group half">
+                <label htmlFor="quote-work">어떤 작업이 필요하세요?</label>
+                <select id="quote-work" value={site.workType} onChange={e => handleWorkTypeChange(e.target.value)}>
+                  {WORK_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div className="form-group half">
+                <label htmlFor="quote-area">{getAreaLabel()}</label>
+                <div className="input-with-unit">
+                  <input id="quote-area" type="number" step="any" inputMode="decimal" value={site.areaPyeong}
+                    onChange={e => handleAreaChange(e.target.value)} placeholder="예: 25" />
+                  <span>평</span>
+                </div>
+              </div>
+            </div>
+            <div className="form-group">
+              <label htmlFor="quote-memo">요청사항 (선택)</label>
+              <textarea id="quote-memo" className="est-textarea" rows={3} maxLength={2000} value={requestMemo}
+                onChange={e => setRequestMemo(e.target.value)} placeholder="예: 거실 장판 교체, 자재 추천도 받고 싶어요" />
+            </div>
             </div>
           </details>
 
@@ -1037,11 +802,11 @@ export default function EstimateRequest() {
               <label className="checkbox-label">
                 <input type="checkbox" checked={agreePrivacy} required
                   onChange={e => setAgreePrivacy(e.target.checked)} />
-                개인정보 수집 및 상담 목적 이용에 동의합니다. (필수)
+                개인정보 수집 및 상담 목적 이용에 동의합니다. (필수) <a href="/privacy" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
               </label>
           </div>
           <div className="est-actions">
-            <button type="submit" className="btn-primary btn-submit" disabled={isSubmitting}>
+            <button type="submit" className="btn-primary btn-submit" disabled={isSubmitting || materialLoading}>
               {isSubmitting ? '접수 중…' : '무료 견적 신청하기'}
             </button>
           </div>
@@ -1052,9 +817,12 @@ export default function EstimateRequest() {
         <MaterialSearchModal 
           onClose={() => setIsModalOpen(false)} 
           defaultQuantity={defaultQuantity}
+          items={quoteItems}
+          onAdd={addQuoteItem}
         />
       )}
 
     </MainLayout>
   );
 }
+

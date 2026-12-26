@@ -7,6 +7,7 @@ import SEO from "../../components/seo/SEO";
 import { sampleBooks } from "../../data/samplebooks.db";
 import { supabase } from "../../lib/supabaseClient";
 import { getAutoMatchedCover, safeEncodeURI } from "../../utils/samplebookResolver";
+import { getProductUnit } from "../../utils/brandUtils";
 import { getProductImageCandidates } from "../../utils/productImageResolver";
 import { fetchConstructionPreview } from "../../utils/constructionPreview";
 import { getLocalMaterials, mapProductRow } from "../../utils/supabaseFetcher";
@@ -59,7 +60,7 @@ async function loadEntry(ref) {
     try { casePhoto = publicCover(await fetchConstructionPreview(supabase, dbId)); } catch { /* optional exact matched photo */ }
   }
   return { ref, type, title: material.name || material.productName || material.code || id, brand: material.brand, category: material.category,
-    ...publicComparisonFacts(material), cover: publicCover(cover), casePhoto, url: "/materials/" + encodeURIComponent(material.id || id) };
+    ...publicComparisonFacts(material), unit: getProductUnit(material), cover: publicCover(cover), casePhoto, url: "/materials/" + encodeURIComponent(material.id || id) };
 }
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
@@ -146,6 +147,14 @@ export default function SharedSamplebook() {
   const forwarding = share.isShared && !share.picked;
   const outgoing = forwarding ? selected : available;
   const url = outgoing.length ? new URL(sharePath(outgoing, forwarding || share.picked), window.location.origin).href : "";
+  const quoteEntries = entries.filter(entry => outgoing.includes(entry.ref) && !entry.error && !entry.missing);
+  const quoteItems = quoteEntries.filter(entry => entry.type === "p").map(entry => ({
+    id: parseRef(entry.ref).id, name: entry.title, brand: entry.brand, category: entry.category,
+    code: entry.code, spec: entry.size, thickness: entry.thickness, unit: entry.unit,
+    thumbnail: entry.cover, quantity: 1
+  }));
+  const catalogueNames = quoteEntries.filter(entry => entry.type === "b").map(entry => [entry.brand, entry.title].filter(Boolean).join(" "));
+  const quoteState = { quoteItems, workType: "상담 후 결정", requestMemo: catalogueNames.length ? "[관심 카탈로그] " + catalogueNames.join(", ") : "" };
   const shareTitle = forwarding || share.picked ? "고객이 선택한 자재 · 동경바닥재" : "맞춤 공유 샘플북 · 동경바닥재";
   async function copy() {
     try { await navigator.clipboard.writeText(url); setNotice("링크를 복사했습니다. 카카오톡이나 문자에 붙여넣어 주세요."); }
@@ -209,12 +218,13 @@ export default function SharedSamplebook() {
         {url && <><label htmlFor="sharebook-link">공유 링크</label><input id="sharebook-link" readOnly value={url} onFocus={e => e.target.select()} /></>}
         {notice && <p className="sharebook-feedback" role="status">{notice}</p>}
       </section>}
-      {share.isShared && <section className="sharebook-contact" aria-label="동경바닥재 문의">
+      {(share.isShared || refs.length > 0) && <section className="sharebook-contact" aria-label="동경바닥재 문의">
         <h2>자재·시공 상담</h2>
-        <div className="sharebook-contact-actions"><Link className="sharebook-secondary" to="/estimate/request">견적 문의 <ArrowUpRight size={15} aria-hidden="true" /></Link><a className="sharebook-secondary" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> 카톡 문의</a><a className="sharebook-secondary" href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={16} aria-hidden="true" /> 전화 문의</a></div>
+        <div className="sharebook-contact-actions"><Link className="sharebook-primary" to="/estimate/request" state={quoteState}>{quoteEntries.length > 0 ? `선택 자재 견적문의 (${quoteEntries.length})` : "무료 견적문의"} <ArrowUpRight size={15} aria-hidden="true" /></Link><a className="sharebook-secondary" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> 카톡 문의</a><a className="sharebook-secondary" href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={16} aria-hidden="true" /> 전화 문의</a></div>
       </section>}
       <p className="sharebook-footnote">공유 목록에는 가격이 표시되지 않습니다. 화면 색상은 실제 자재와 다를 수 있으니 재고 및 시공 가능 여부는 문의해 주세요.</p>
     </section>
   </MainLayout>;
 }
+
 

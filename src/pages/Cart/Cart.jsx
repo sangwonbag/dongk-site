@@ -18,8 +18,8 @@ import "./Cart.css";
 
 export default function Cart() {
   const nav = useNavigate();
-  const { cartItems, updateQuantity, removeFromCart, clearCart } = useEstimateCart();
-  const { user: currentUser, openLoginModal } = useAuth();
+  const { cartItems, updateQuantity, removeFromCart, clearCart, removePendingDirectOrder } = useEstimateCart();
+  const { user: currentUser } = useAuth();
   const showPrice = Boolean(currentUser?.isLoggedIn);
 
   // Utilized common getProductPyeong from shippingUtils
@@ -96,41 +96,17 @@ export default function Cart() {
     return price <= 0;
   });
 
-  // Action handlers
+  const hasSoldOutItems = payableCartItems.some(isProductSoldOut);
+  const canOrder = payableCartItems.length > 0 && !hasUnpricedItems && !hasSoldOutItems;
   const handleProceedOrder = () => {
-    if (!currentUser) {
-      openLoginModal();
-      return;
-    }
-
-    if (payableCartItems.length === 0) {
-      alert("장바구니에 담긴 상품이 현재 판매 중단(부자재)되었거나 구매 가능한 자재가 없습니다.");
-      return;
-    }
-
-    const soldOutItems = cartItems.filter(isProductSoldOut);
-    if (soldOutItems.length > 0) {
-      const names = soldOutItems.map(i => i.name || i.product_name).join(', ');
-      alert(`장바구니에 현재 일시 품절된 자재가 포함되어 있어 주문을 진행할 수 없습니다.\n[품절 자재: ${names}]\n품절 상품을 삭제하신 후 주문을 진행해 주시거나, '견적문의'로 접수해 주세요.`);
-      return;
-    }
-
-    if (hasUnpricedItems) {
-      alert("장바구니에 가격 확인이 필요한 자재가 포함되어 있습니다.\n고객센터로 문의하시거나 견적 요청을 진행해 주세요.");
-      return;
-    }
-
-    nav("/checkout");
+    if (!canOrder) return;
+    // Explicit cart order must never resume an old direct purchase.
+    removePendingDirectOrder();
+    nav("/checkout", { state: { purchaseMode: "cart" } });
   };
-
   const handleProceedEstimate = () => {
-    if (!currentUser) {
-      openLoginModal();
-      return;
-    }
-
-    // Navigates to estimate request, passing the current cart items in history state (for future extensions)
-    nav("/estimate/request", { state: { fromCart: true, cartItems } });
+    // Guest inquiries are already supported by the write-only inquiry service.
+    nav("/estimate/request", { state: { fromCart: true, cartItems: payableCartItems } });
   };
 
   const handleDeleteItem = (id, name) => {
@@ -146,7 +122,7 @@ export default function Cart() {
   };
 
   return (
-    <MainLayout>
+    <MainLayout hideFloatingContact>
       <SEO title="장바구니 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/cart" />
       <div className="cart-page-container">
         {/* 장바구니 헤더 */}
@@ -199,10 +175,11 @@ export default function Cart() {
               <div className="price-warning-banner">
                 <strong>⚠️ 안내:</strong> 장바구니에 단가 미정("가격문의") 자재가 포함되어 있습니다. 
                 해당 자재는 최종 금액 계산에 합산되지 않으며, 즉시 주문 진행이 불가합니다. 
-                가격을 문의하시려면 <strong>견적 요청하기</strong>를 이용해 주시기 바랍니다.
+                가격은 견적문의로 확인해 주세요.
               </div>
             )}
 
+            {hasSoldOutItems && <div className="price-warning-banner" role="status">품절 자재가 포함되어 있습니다. 견적문의로 입고 일정을 확인하거나 해당 자재를 제외해 주문해 주세요.</div>}
             {/* 메인 장바구니 스플릿 레이아웃 */}
             <div className="cart-layout">
               {/* 왼쪽: 상품 리스트 */}
@@ -387,26 +364,22 @@ export default function Cart() {
                     <p className="summary-vat-notice">* 표시 가격은 부가세 10% 포함 금액입니다.<br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</p>
                   </div>
 
-                  <div className="bank-transfer-info-box">
-                    <strong>💳 무통장 입금 계좌</strong>
-                    농협 301-0298-9197-81<br />
-                    예금주: (주)동경바닥재
-                  </div>
+                  <p className="cart-next-hint">견적은 로그인 없이 신청할 수 있어요. 주문은 로그인 후 계좌이체 또는 매장 방문결제로 진행됩니다.</p>
 
-                  <div className="summary-buttons">
+                  <div className={`summary-buttons ${!canOrder ? "quote-first" : ""}`}>
                     <button 
                       className="btn-proceed-order"
                       onClick={handleProceedOrder}
-                      disabled={totalItemsCount === 0}
+                      disabled={!canOrder}
                     >
-                      주문 진행하기
+                      {showPrice ? "주문하기" : "로그인 후 주문"}
                     </button>
                     <button 
                       className="btn-proceed-estimate"
                       onClick={handleProceedEstimate}
-                      disabled={totalItemsCount === 0}
+                      disabled={payableCartItems.length === 0}
                     >
-                      견적문의 접수하기
+                      무료 견적문의
                     </button>
                   </div>
                 </div>
@@ -418,3 +391,4 @@ export default function Cart() {
     </MainLayout>
   );
 }
+
