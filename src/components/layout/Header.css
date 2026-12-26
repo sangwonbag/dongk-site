@@ -1004,8 +1004,8 @@
 }
 
 .mall-header-search-centric .header-search-form-wide:focus-within {
-  border-color: var(--point-gold, #c99c47);
-  box-shadow: 0 0 0 3px rgba(201, 156, 71, 0.18);
+  border-color: var(--dk-design-focus);
+  box-shadow: 0 0 0 3px rgba(138, 107, 56, 0.20);
 }
 
 .mall-header-search-centric .header-search-category-select {
@@ -1093,7 +1093,7 @@
 }
 
 .mall-header-search-centric .header-search-form-wide .header-search-submit-btn:hover {
-  background: var(--point-gold, #c99c47) !important;
+  background: var(--dk-design-gold-strong) !important;
 }
 
 /* Row 2: High-contrast Primary Nav Bar */

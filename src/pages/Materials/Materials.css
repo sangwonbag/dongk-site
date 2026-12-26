@@ -55,9 +55,9 @@
 
 .material-filter-chip.active,
 .material-brand-chip.active {
-  border-color: var(--point-gold);
-  background: var(--point-gold-light);
-  color: var(--point-gold-hover);
+  border-color: var(--dk-design-gold-strong);
+  background: var(--dk-design-gold-tint);
+  color: var(--dk-design-gold-strong);
 }
 
 .material-brand-row {
@@ -457,9 +457,9 @@
 }
 
 .filter-tab.active {
-  background-color: var(--point-gold-light);
-  border-color: var(--point-gold);
-  color: var(--point-gold-hover);
+  background-color: var(--dk-design-gold-tint);
+  border-color: var(--dk-design-gold-strong);
+  color: var(--dk-design-gold-strong);
 }
 
 /* Active Chips Bar */
@@ -635,9 +635,9 @@
 }
 
 .popular-tag-btn:hover {
-  background: var(--point-gold-light, #fbf7ee);
-  border-color: var(--point-gold, #c89b3c);
-  color: var(--point-gold-hover, #9c7320);
+  background: var(--dk-design-gold-tint);
+  border-color: var(--dk-design-gold-strong);
+  color: var(--dk-design-gold-strong);
   transform: translateY(-1px);
 }
 
@@ -859,8 +859,8 @@
   padding: 10px 22px;
   font-size: 14.5px;
   font-weight: 700;
-  color: #ffffff;
-  background: var(--point-gold, #c89b3c);
+  color: var(--text);
+  background: var(--dk-design-gold);
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -869,7 +869,7 @@
 }
 
 .conflict-search-all-btn:hover {
-  background: var(--point-gold-hover, #9c7320);
+  background: var(--dk-design-gold-hover);
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(200, 155, 60, 0.35);
 }

@@ -18,6 +18,9 @@ export default function MobileAppHeader() {
   const isMyPage = location.pathname === "/mypage";
   const isCases = location.pathname.startsWith("/cases");
   const isSamplebooks = location.pathname.startsWith("/samplebooks");
+  // These confirmed page bodies have their own H1. Preserve the app-header
+  // heading on other routes until their own content headings are audited.
+  const contentOwnsHeading = isMaterials || isDetail || isEstimate || location.pathname === "/quote";
 
   // Determine Page Title
   const getPageTitle = () => {
@@ -73,7 +76,11 @@ export default function MobileAppHeader() {
 
         {/* Center Title */}
         <div className="mobile-header-center">
-          <h1 className="mobile-header-title">{getPageTitle()}</h1>
+          {contentOwnsHeading ? (
+            <div className="mobile-header-title">{getPageTitle()}</div>
+          ) : (
+            <h1 className="mobile-header-title">{getPageTitle()}</h1>
+          )}
         </div>
 
         {/* Right Action Icons */}

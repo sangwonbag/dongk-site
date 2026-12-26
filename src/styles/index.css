@@ -25,10 +25,22 @@
   --text-light: #999999; /* 비활성/플레이스홀더 */
   --border: #E5E5E5; /* 얇은 경계선 */
   --border-hover: #171717;
+  /* Compatibility roles verified in shared styles and estimate/header call sites. */
+  --border-light: #EDEDEA;
+  --gray: var(--bg-alt); /* legacy background, NOT a text token */
+  --intro-bg: var(--bg-alt);
+  --text-main: var(--text);
   
   --point-accent: #171717; /* 최소한의 단정한 억센트 */
   --point-orange: #B57A50;
   --point-gold: #B3925F;
+  /* Namespaced: the existing Home stylesheet declares legacy global golds. */
+  --dk-design-gold: #B3925F;
+  --dk-design-gold-hover: #A3834F;
+  --dk-design-gold-strong: #8A6B38;
+  --dk-design-focus: #8A6B38;
+  --dk-design-gold-tint: #FBF7EE;
+  --point-gold-hover: var(--dk-design-gold-strong); /* compatibility fallback */
   
   /* Status Colors */
   --success: #2E7D32;
@@ -49,6 +61,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05);
   --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.10);
   
   --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -150,8 +163,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .form-input:focus, input[type="text"]:focus, input[type="password"]:focus, input[type="email"]:focus, input[type="tel"]:focus, select:focus, textarea:focus {
-  border-color: var(--point-gold);
-  box-shadow: 0 0 0 3px rgba(179, 146, 95, 0.12);
+  border-color: var(--dk-design-focus);
+  box-shadow: 0 0 0 3px rgba(138, 107, 56, 0.20);
 }
 
 /* Button Standards */
@@ -179,12 +192,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .btn-accent {
-  background-color: var(--point-gold);
-  color: #ffffff;
+  background-color: var(--dk-design-gold);
+  color: var(--text);
 }
 
 .btn-accent:hover {
-  background-color: var(--point-gold-hover);
+  background-color: var(--dk-design-gold-hover);
 }
 
 .btn-secondary {
@@ -255,12 +268,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .estimate-toast-actions .btn-primary {
-  background-color: var(--point-gold);
-  color: #ffffff;
+  background-color: var(--dk-design-gold);
+  color: var(--text);
 }
 
 .estimate-toast-actions .btn-primary:hover {
-  background-color: var(--point-gold-hover);
+  background-color: var(--dk-design-gold-hover);
 }
 
 /* Badge styling */
@@ -268,8 +281,8 @@ h1, h2, h3, h4, h5, h6 {
   position: absolute;
   top: -4px;
   right: -6px;
-  background-color: var(--point-gold);
-  color: white;
+  background-color: var(--dk-design-gold);
+  color: var(--text);
   font-size: 10px;
   font-weight: 700;
   height: 18px;
@@ -308,7 +321,7 @@ h1, h2, h3, h4, h5, h6 {
    Accessible Focus Visible Indicators (WCAG 2.2 AA)
    ========================================================================== */
 :focus-visible {
-  outline: 2px solid #B3925F !important;
+  outline: 2px solid var(--dk-design-focus) !important;
   outline-offset: 2px !important;
 }
 
@@ -317,6 +330,16 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #B3925F !important;
+  outline: 2px solid var(--dk-design-focus) !important;
   outline-offset: 2px !important;
+}
+
+/* Keep the final toast visible; reduce nonessential motion for opted-in users. */
+@media (prefers-reduced-motion: reduce) {
+  .estimate-toast {
+    animation: none;
+  }
+  .btn, .estimate-toast-actions button {
+    transition: none;
+  }
 }
