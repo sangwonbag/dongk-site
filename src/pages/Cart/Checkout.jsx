@@ -32,6 +32,8 @@ import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/category
 import { isProductSoldOut } from "../../utils/soldOutUtils";
 import BusinessOrderVerification from "../../components/checkout/BusinessOrderVerification";
 import { mayOrder, readBusinessOrderStatus } from "../../components/checkout/businessVerification";
+import { getProductImageUrl } from "../../utils/productImageResolver";
+import { receiverForDelivery, checkoutFieldError, isUncertainOrderError, getPendingAttempt, setPendingAttempt, clearPendingAttempt } from "../../utils/quickOrder.mjs";
 import "./Checkout.css";
 
 const DELIVERY_TIME_OPTIONS = [
@@ -78,6 +80,23 @@ export default function Checkout() {
   const [needCarry, setNeedCarry] = useState(""); // optional: "" | yes | no
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [uncertainOrder, setUncertainOrder] = useState(false);
+  const [payerName, setPayerName] = useState("");
+  const [extraFieldsOpen, setExtraFieldsOpen] = useState(false);
+  const [addressNotice, setAddressNotice] = useState("");
+  const errorBannerRef = useRef(null);
+  useEffect(() => {
+    setUncertainOrder(getPendingAttempt(sessionStorage, user?.id));
+  }, [user?.id]);
+  function reportOrderError(message, id) {
+    setErrorMsg(message);
+    if (id === "customer_email") setExtraFieldsOpen(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = id ? document.getElementById(id) : errorBannerRef.current;
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.focus({ preventScroll: true });
+    }));
+  }
   const [agreeOrderTerms, setAgreeOrderTerms] = useState(false);
   const [agreeDeliveryPrivacy, setAgreeDeliveryPrivacy] = useState(false);
   const [isOrderSuccess, setIsOrderSuccess] = useState(false);
@@ -147,6 +166,7 @@ export default function Checkout() {
 
   // DB 부자재 상품 실시간 검색 적재
   useEffect(() => {
+    if (HIDE_SUB_MATERIALS) return;
     async function loadDb() {
       try {
         const prod = await fetchAllProducts();
@@ -188,7 +208,14 @@ export default function Checkout() {
     () => getShippingQuote(checkoutItems, preferredDeliveryMethod),
     [checkoutItems, preferredDeliveryMethod]
   );
-  const defaultShippingQuote = useMemo(() => getShippingQuote(checkoutItems), [checkoutItems]);
+  const pickup = preferredDeliveryMethod === "pickup";
+  const deliveryChoices = [
+    { value: "auto", label: "브랜드별 기본배송", note: "조건 충족 브랜드 무료, 그 외 대신화물 착불" },
+    { value: "cargo", label: "대신화물", note: "가까운 대신화물 지점 수령" },
+    { value: "kyungdong", label: "경동화물", note: "가까운 경동화물 지점 수령" },
+    { value: "quick", label: "퀵·용달", note: "재고 및 시간 확인 후 당일 배송 가능" },
+    { value: "pickup", label: "직접 수령", note: "하남 사무실 · 방문 전 준비 완료 확인" }
+  ];
   const freightGroups = shippingQuote.groups.filter(group => group.method === "cargo" || group.method === "kyungdong");
   const isFreightDelivery = freightGroups.length > 0;
   const isKyungdongDelivery = freightGroups.some(group => group.method === "kyungdong");
@@ -307,14 +334,13 @@ export default function Checkout() {
 
   // 1. Initialize and sync checkout items
   useEffect(() => {
-    if (loading || isOrderSuccess) return;
-    const pendingDirect = (location.state?.buyNowItem || location.state?.directOrderItem) 
-      ? (location.state.buyNowItem || location.state.directOrderItem)
-      : getPendingDirectOrder();
+    if (loading || isOrderSuccess || authLoading) return;
+    const explicitCart = location.state?.purchaseMode === "cart";
+    const pendingDirect = explicitCart ? null : (location.state?.buyNowItem || location.state?.directOrderItem || getPendingDirectOrder());
     let targetItems = [];
     let isDirect = false;
 
-    if (location.state?.purchaseMode === "buyNow" || location.state?.isDirect || pendingDirect) {
+    if (!explicitCart && (location.state?.purchaseMode === "buyNow" || location.state?.isDirect || pendingDirect)) {
       if (pendingDirect) {
         targetItems = Array.isArray(pendingDirect) ? pendingDirect : [pendingDirect];
         isDirect = true;
@@ -332,8 +358,7 @@ export default function Checkout() {
 
     // 주문 대상 품목이 없다면 리다이렉트
     if (!targetItems || targetItems.length === 0) {
-      alert("주문할 대상 상품이 없거나 선택한 상품(부자재)이 판매 중단되었습니다.");
-      navigate("/cart");
+      navigate("/cart", { replace: true });
       return;
     }
 
@@ -362,29 +387,33 @@ export default function Checkout() {
     }
   }, [globalCartItems, navigate, openLoginModal, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading]);
 
-  // 2. Auto-populate customer info only once when user loaded to prevent reset on cart updates
-  const hasPopulatedCustomer = useRef(false);
+  // Account-specific prefill; late profile enrichment fills missing fields
+  // without overwriting edits or carrying one account's address to another.
+  const prefilledAccount = useRef(null);
   useEffect(() => {
-    if (user && !hasPopulatedCustomer.current && !loading && !isOrderSuccess) {
-      setCustomer({
-        name: user.name || "",
-        company_name: user.company_name || "",
-        phone: user.phone || "",
-        email: user.email || "",
-        address: user.address || "",
-        address_detail: user.address_detail || "",
-        delivery_date: "",
-        delivery_time: "",
-        memo: "",
-      });
-      hasPopulatedCustomer.current = true;
-    }
+    if (!user?.id || loading || isOrderSuccess) return;
+    const changed = prefilledAccount.current && prefilledAccount.current !== user.id;
+    prefilledAccount.current = user.id;
+    setCustomer(prev => {
+      const base = changed ? { name:"", company_name:"", phone:"", email:"", address:"", address_detail:"", delivery_date:"", delivery_time:"", memo:"" } : prev;
+      return {
+        ...base,
+        name: base.name || (user.name === "회원" ? "" : user.name) || "",
+        company_name: base.company_name || user.company_name || "",
+        phone: base.phone || user.phone || "",
+        email: base.email || user.email || "",
+        address: base.address || user.address || "",
+        address_detail: base.address_detail || user.address_detail || "",
+      };
+    });
+    if (changed) { setAgreeOrderTerms(false); setAgreeDeliveryPrivacy(false); setPayerName(""); setInvoiceRequested(false); }
   }, [user, loading, isOrderSuccess]);
 
   const [showPostcodeLayer, setShowPostcodeLayer] = useState(false);
   const postcodeContainerRef = useRef(null);
 
   const handleAddressSearch = () => {
+    setAddressNotice("");
     if (window.kakao?.Postcode) {
       setShowPostcodeLayer(true);
       return;
@@ -402,11 +431,12 @@ export default function Checkout() {
         if (window.kakao?.Postcode) {
           setShowPostcodeLayer(true);
         } else {
-          alert("주소검색 서비스를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+          setAddressNotice("주소 검색을 불러오지 못했어요. 배송주소를 직접 입력해 주세요.");
         }
       };
       script.onerror = () => {
-        alert("주소검색 서비스를 불러오는 중 오류가 발생했습니다.");
+        setAddressNotice("주소 검색을 불러오지 못했어요. 배송주소를 직접 입력해 주세요.");
+        script.remove();
       };
       document.body.appendChild(script);
     } else {
@@ -515,22 +545,27 @@ export default function Checkout() {
       return;
     }
 
+    if (uncertainOrder || getPendingAttempt(sessionStorage, user?.id)) {
+      reportOrderError("최근 주문 요청의 결과를 먼저 주문내역에서 확인해 주세요.");
+      setUncertainOrder(true);
+      return;
+    }
     const activeLock = sessionStorage.getItem("order_submitting_lock");
     if (activeLock && Date.now() - parseInt(activeLock, 10) < 6000) {
-      console.warn("[Checkout] 최근 6초 이내에 제출된 주문이 있어 중복 생성을 차단합니다.");
+      reportOrderError("최근 접수 요청을 확인 중입니다. 잠시 후 주문내역을 확인해 주세요.");
       return;
     }
 
     setErrorMsg("");
 
     // 로그인 여부 검사
-    if (!user) {
+    if (!user?.isLoggedIn) {
       openLoginModal();
       return;
     }
 
     if (!mayOrder(activeBusinessCheck?.gate)) {
-      setErrorMsg("사업자등록증 제출 상태를 확인한 뒤 주문해 주세요.");
+      reportOrderError("사업자등록증 제출 상태를 확인한 뒤 주문해 주세요.");
       return;
     }
 
@@ -538,55 +573,14 @@ export default function Checkout() {
     const soldOutItems = checkoutItems.filter(isProductSoldOut);
     if (soldOutItems.length > 0) {
       const names = soldOutItems.map(i => i.name || i.product_name).join(', ');
-      setErrorMsg(`현재 공급사 사정으로 일시 품절된 자재가 포함되어 있어 주문을 완료할 수 없습니다: [${names}]`);
-      alert(`현재 공급사 사정으로 일시 품절된 자재가 포함되어 있어 주문을 완료할 수 없습니다.\n[품절 자재: ${names}]\n해당 상품을 장바구니에서 제외해 주시거나 고객센터로 문의해 주세요.`);
+      reportOrderError(`품절 자재가 포함되어 있습니다: ${names}. 장바구니를 수정하거나 견적문의해 주세요.`);
       return;
     }
 
-    // 약관 및 개인정보 동의 검사
-    if (!agreeOrderTerms) {
-      setErrorMsg("구매조건 확인 및 환불·교환 정책에 동의해주세요.");
+    const fieldError = checkoutFieldError(customer, pickup, agreeOrderTerms, agreeDeliveryPrivacy);
+    if (fieldError) {
+      reportOrderError(fieldError.message, fieldError.id);
       return;
-    }
-    if (!agreeDeliveryPrivacy) {
-      setErrorMsg("배송 정보 제공 및 개인정보 처리 위탁에 동의해주세요.");
-      return;
-    }
-
-    // 필수값 검사
-    if (!customer.name.trim()) {
-      setErrorMsg("받는 사람 이름을 입력해주세요.");
-      return;
-    }
-    if (!customer.phone.trim()) {
-      setErrorMsg("연락처를 입력해주세요.");
-      return;
-    }
-    if (!customer.address.trim()) {
-      setErrorMsg("배송주소를 입력해주세요.");
-      return;
-    }
-
-    // 희망배송일 지정 시 시간 선택 필수 검사
-    if (customer.delivery_date && !customer.delivery_time) {
-      setErrorMsg("희망 배송 시간을 선택해주세요.");
-      return;
-    }
-
-    // 연락처 형식 검사 (최소 10자리 숫자 이상)
-    const digitsOnly = customer.phone.replace(/[^0-9]/g, "");
-    if (digitsOnly.length < 10) {
-      setErrorMsg("연락처는 최소 10자리 이상의 숫자로 입력해 주세요.");
-      return;
-    }
-
-    // 이메일 유효성 검사 (입력된 경우에만 진행)
-    if (customer.email && customer.email.trim() !== "") {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(customer.email.trim())) {
-        setErrorMsg("올바른 이메일 형식을 입력해 주세요.");
-        return;
-      }
     }
 
     // 가격 미정 상품 재검사
@@ -596,7 +590,7 @@ export default function Checkout() {
     });
 
     if (hasUnpriced) {
-      setErrorMsg("가격 확인이 필요한 자재가 포함되어 있어 주문 진행이 불가합니다.");
+      reportOrderError("가격 확인이 필요한 자재가 포함되어 있어 주문을 진행할 수 없습니다. 견적문의를 이용해 주세요.");
       return;
     }
 
@@ -604,16 +598,17 @@ export default function Checkout() {
     const orderShippingFields = getShippingOrderFields(checkoutItems, preferredDeliveryMethod);
 
     isSubmittingRef.current = true;
-    sessionStorage.setItem("order_submitting_lock", Date.now().toString());
+    try { sessionStorage.setItem("order_submitting_lock", Date.now().toString()); } catch { /* optional storage */ }
+    setPendingAttempt(sessionStorage, user.id);
     setLoading(true);
 
     // 15초 안전 워치독 타이머 (네트워크 지연이나 예외 시 로딩 상태 자동 해제)
     const watchdogTimer = setTimeout(() => {
       if (isSubmittingRef.current) {
         console.warn("[Checkout] 주문 응답 15초 워치독 동작 - 로딩 해제");
-        isSubmittingRef.current = false;
-        setLoading(false);
-        setErrorMsg("주문 처리 시간이 지연되고 있습니다. 네트워크 상태를 확인하시거나 고객센터(010-8227-9055)로 확인해 주세요.");
+        // The underlying RPC may still commit. Never enable a second submit
+        // just because the client has waited too long.
+        setErrorMsg("주문 접수 결과를 확인하고 있습니다. 중복 접수를 방지하려면 새로고침하지 말아 주세요.");
       }
     }, 15000);
 
@@ -634,17 +629,21 @@ export default function Checkout() {
 
       const siteInfo = `[현장정보] 엘리베이터: ${hasElevator === "yes" ? "있음" : hasElevator === "no" ? "없음" : "미입력"} / 양중(계단운반): ${needCarry === "yes" ? "필요(운임협의)" : needCarry === "no" ? "불필요(1층하차)" : "미입력"}`;
       const invoiceNote = bankTransfer ? (showInvoice ? `[세금계산서 발행 요청] 예상 부가세 ${invoiceVat.toLocaleString()}원 / 포함 합계 ${invoiceGross.toLocaleString()}원\n` : "[세금계산서 미요청]\n") : "";
-      const finalMemo = `${invoiceNote}${siteInfo}\n[요청사항] ${customer.memo || "없음"}${customAccText}`;
+      const payerNote = bankTransfer && payerName.trim() ? `[입금자명: ${payerName.trim()}]\n` : "";
+      const pickupNote = pickup ? "[직접 수령: 하남 사무실 · 방문 전 준비 확인]\n" : "";
+      const actualSiteInfo = pickup ? "" : siteInfo;
+      const finalMemo = `${invoiceNote}${payerNote}${pickupNote}${actualSiteInfo}\n[요청사항] ${customer.memo || "없음"}${customAccText}`;
 
       // Assemble customer payload
+      const receiver = receiverForDelivery(customer, pickup, OFFICE_ADDRESS);
       const orderPayloadCustomer = {
-        ...customer,
+        ...receiver,
         memo: finalMemo,
         
         // Every brand keeps its own shipment and fee decision.
         shipping_preference: preferredDeliveryMethod,
         ...orderShippingFields,
-        shipping_address: `${customer.address} ${customer.address_detail || ""}`.trim(),
+        shipping_address: `${receiver.address} ${receiver.address_detail || ""}`.trim(),
         
         // Freight branch details
         freight_branch_name: isFreightDelivery ? (selectedFreightBranch.name || null) : null,
@@ -664,10 +663,11 @@ export default function Checkout() {
       });
 
       clearTimeout(watchdogTimer);
+      clearPendingAttempt(sessionStorage, user.id);
       setIsOrderSuccess(true);
 
       // 장바구니 및 바로구매 임시 정보 초기화
-      removePendingDirectOrder();
+      try { removePendingDirectOrder(); } catch { /* optional storage */ }
       try {
         localStorage.removeItem('buyNowItem');
         sessionStorage.removeItem('buyNowItem');
@@ -676,15 +676,12 @@ export default function Checkout() {
       }
 
       if (!isDirectOrder) {
-        await clearCart({ clearAll: true });
+        try { await clearCart({ clearAll: true }); } catch (err) { console.warn("Completed order: cart cleanup failed", err); }
       }
 
-      // Clear session storage values
-      sessionStorage.removeItem(DELIVERY_PREFERENCE_STORAGE_KEY);
-      sessionStorage.removeItem("checkout_delivery_method");
-      sessionStorage.removeItem("checkout_freight_branch");
-      sessionStorage.removeItem("checkout_kyungdong_branch");
-      sessionStorage.removeItem("checkout_custom_accessories");
+      try {
+        for (const key of [DELIVERY_PREFERENCE_STORAGE_KEY, "checkout_delivery_method", "checkout_freight_branch", "checkout_kyungdong_branch", "checkout_custom_accessories"]) sessionStorage.removeItem(key);
+      } catch { /* completed order still remains stored on server */ }
 
       // 주문 완료 정보 localStorage 및 sessionStorage 백업 (새로고침/직접접근 대비)
       try {
@@ -707,11 +704,16 @@ export default function Checkout() {
     } catch (err) {
       clearTimeout(watchdogTimer);
       console.error("[Checkout Error]", err);
-      setErrorMsg(err.message || "주문 처리 중 에러가 발생했습니다. 다시 시도해 주세요.");
-      alert(`주문 실패: ${err.message || "서버 오류"}`);
+      if (isUncertainOrderError(err)) {
+        setUncertainOrder(true);
+        reportOrderError("접수 결과를 확인하지 못했습니다. 주문내역에서 접수 여부를 먼저 확인해 주세요. 중복 접수를 막기 위해 재주문을 잠시 제한합니다.");
+      } else {
+        clearPendingAttempt(sessionStorage, user.id);
+        reportOrderError(err.message || "주문 접수 중 문제가 발생했습니다. 다시 확인해 주세요.");
+      }
     } finally {
       clearTimeout(watchdogTimer);
-      sessionStorage.removeItem("order_submitting_lock");
+      try { sessionStorage.removeItem("order_submitting_lock"); } catch { /* optional storage */ }
       isSubmittingRef.current = false;
       setLoading(false);
     }
@@ -737,22 +739,25 @@ export default function Checkout() {
 
   // Prevent visitor checkout pages from rendering cart pricing while logged out.
   // This is presentation only: the database must also enforce server-side price access.
-  if (!authLoading && !user?.isLoggedIn) {
+  if (authLoading) {
+    return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문 정보를 확인하고 있습니다…</p></div></MainLayout>;
+  }
+  if (!user?.isLoggedIn) {
     return (
-      <MainLayout>
+      <MainLayout hideFloatingContact>
         <SEO title="주문결제 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/checkout" />
         <div className="checkout-page-container" style={{ padding: "70px 20px", textAlign: "center" }}>
           <h1>주문 진행을 위해 로그인해 주세요</h1>
           <p style={{ margin: "16px 0 24px" }}>상품 및 결제 금액은 로그인 후 확인할 수 있습니다. 별도 견적문의도 가능합니다.</p>
           <button type="button" onClick={openLoginModal} className="btn-primary">로그인</button>
-          <button type="button" onClick={() => navigate("/estimate")} className="btn-secondary" style={{ marginLeft: "12px" }}>견적문의</button>
+          <button type="button" onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems.length ? checkoutItems : globalCartItems, workType: "자재만 구매" } })} className="btn-secondary" style={{ marginLeft: "12px" }}>견적문의</button>
         </div>
       </MainLayout>
     );
   }
 
   return (
-    <MainLayout>
+    <MainLayout hideFloatingContact>
       <SEO title="주문결제 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/checkout" />
       <div className="checkout-page-container">
         {/* 주문서 헤더 */}
@@ -762,169 +767,37 @@ export default function Checkout() {
           ) : (
             <span className="order-type-badge">📦 장바구니 주문</span>
           )}
-          <h1>주문서 작성</h1>
-          <p>배송 정보와 요청사항을 확인한 뒤 주문을 접수해주세요.</p>
+          <h1>주문·결제</h1>
+          <p>수령 방법과 필수 정보만 확인하면 주문을 접수할 수 있어요.</p>
         </div>
 
         <form onSubmit={handleOrderSubmit} className="checkout-layout" noValidate>
           {/* 1. 왼쪽: 주문 정보 및 배송지 입력 폼 */}
           <div className="checkout-left-section">
             
-            {/* [단계 1] 주문 상품 확인 (ERP 스타일 결제 금액 확인 표) */}
-            <div className="checkout-card erp-checkout-card">
-              <div className="checkout-card-header-flex">
-                <h3>1. 주문 상품 확인</h3>
-                <span className="order-items-summary-badge">
-                  총 {checkoutItems.length}종 (자재 {materialItems.length}종 / 부자재 {accessoryItems.length}종)
-                </span>
+            <section className="checkout-card checkout-order-items" aria-labelledby="checkout-items-title">
+              <div className="checkout-section-heading">
+                <h3 id="checkout-items-title">주문 자재 · {checkoutItems.length}종</h3>
+                {!isDirectOrder && <button type="button" className="checkout-text-action" onClick={() => navigate("/cart")} disabled={loading}>수정</button>}
               </div>
-
-              <div className="erp-order-table-container">
-                {/* 자재 품목 테이블 */}
-                {materialItems.length > 0 && (
-                  <div className="erp-category-group">
-                    <div className="erp-group-header material-header">
-                      <span className="group-title-badge badge-material">자재</span>
-                      <span className="group-summary-info">
-                        총 {materialItems.length}개 품목 · {materialPyeongSum > 0 ? `${materialPyeongSum}평` : `${materialQuantitySum}개`}
-                      </span>
+              <ul className="checkout-item-list">
+                {checkoutItems.map((item, index) => {
+                  const qty = Math.max(1, parseInt(item.quantity) || 1);
+                  const price = getItemUnitPrice(item, qty);
+                  return <li className="checkout-item-row" key={item.id || item.product_id || index}>
+                    <img src={getProductImageUrl(item)} alt="" loading="lazy" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = "/images/no-image.svg"; }} />
+                    <div className="checkout-item-identity">
+                      <span>{item.brand} {item.category ? `· ${item.category}` : ""}</span>
+                      <strong>{formatFlooringProductName(item) || item.name}</strong>
+                      {item.code && <small>{item.code}{item.spec ? ` · ${item.spec}` : ""}</small>}
+                      <small>{qty.toLocaleString()} {getItemDisplayUnit(item)} · 단가 {price.toLocaleString()}원</small>
                     </div>
-
-                    <div className="erp-table-wrapper">
-                      <table className="erp-order-table">
-                        <thead>
-                          <tr>
-                            <th className="col-type">구분</th>
-                            <th className="col-name">상품명</th>
-                            <th className="col-qty text-right">수량</th>
-                            <th className="col-unit text-center">단위</th>
-                            <th className="col-price text-right">단가</th>
-                            <th className="col-total text-right">금액</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {materialItems.map((item) => {
-                            const qty = Math.max(1, parseInt(item.quantity) || 1);
-                            const price = getItemUnitPrice(item, qty);
-                            const hasPrice = price > 0;
-                            const unitStr = getItemDisplayUnit(item);
-
-                            return (
-                              <tr key={item.id || item.product_id}>
-                                <td className="col-type">
-                                  <span className="item-class-tag tag-material">자재</span>
-                                </td>
-                                <td className="col-name">
-                                  <div className="erp-item-name-box">
-                                    {item.brand && <span className="erp-item-brand">{item.brand}</span>}
-                                    <strong className="erp-item-title">{formatFlooringProductName(item)}</strong>
-                                    {(item.code || item.spec) && (
-                                      <span className="erp-item-sub">
-                                        {item.code ? `코드: ${item.code}` : ''} {item.spec ? `| 규격: ${item.spec}` : ''}
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="col-qty text-right font-bold highlight-qty">
-                                  {qty.toLocaleString()}
-                                </td>
-                                <td className="col-unit text-center text-muted">
-                                  {unitStr}
-                                </td>
-                                <td className="col-price text-right text-muted">
-                                  {hasPrice ? `${price.toLocaleString()}원` : "가격문의"}
-                                </td>
-                                <td className="col-total text-right font-bold">
-                                  {hasPrice ? `${(price * qty).toLocaleString()}원` : "상담 필요"}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                        <tfoot>
-                          <tr className="erp-subtotal-row material-subtotal-row">
-                            <td colSpan="2" className="text-left font-bold erp-subtotal-label">자재 소계 ({materialItems.length}종)</td>
-                            <td className="col-qty text-right font-bold highlight-qty">{materialPyeongSum > 0 ? materialPyeongSum.toLocaleString() : materialQuantitySum.toLocaleString()}</td>
-                            <td className="col-unit text-center font-bold">{materialPyeongSum > 0 ? "평" : "개"}</td>
-                            <td className="col-price"></td>
-                            <td className="col-total text-right font-bold erp-subtotal-amount">{materialTotalAmount.toLocaleString()}원</td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {/* 부자재 품목 테이블 */}
-                {accessoryItems.length > 0 && (
-                  <div className="erp-category-group accessory-group" style={{ marginTop: materialItems.length > 0 ? '20px' : '0' }}>
-                    <div className="erp-group-header accessory-header">
-                      <span className="group-title-badge badge-accessory">부자재</span>
-                      <span className="group-summary-info">
-                        총 {accessoryItems.length}개 품목 · {accessoryQuantitySum}개
-                      </span>
-                    </div>
-
-                    <div className="erp-table-wrapper">
-                      <table className="erp-order-table">
-                        <thead>
-                          <tr>
-                            <th className="col-type">구분</th>
-                            <th className="col-name">상품명</th>
-                            <th className="col-qty text-right">수량</th>
-                            <th className="col-unit text-center">단위</th>
-                            <th className="col-price text-right">단가</th>
-                            <th className="col-total text-right">금액</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {accessoryItems.map((item) => {
-                            const qty = Math.max(1, parseInt(item.quantity) || 1);
-                            const price = getItemUnitPrice(item, qty);
-                            const hasPrice = price > 0;
-                            const unitStr = getItemDisplayUnit(item);
-
-                            return (
-                              <tr key={item.id || item.product_id}>
-                                <td className="col-type">
-                                  <span className="item-class-tag tag-accessory">부자재</span>
-                                </td>
-                                <td className="col-name">
-                                  <div className="erp-item-name-box">
-                                    <strong className="erp-item-title">{item.name || item.product_name}</strong>
-                                  </div>
-                                </td>
-                                <td className="col-qty text-right font-bold highlight-qty">
-                                  {qty.toLocaleString()}
-                                </td>
-                                <td className="col-unit text-center text-muted">
-                                  {unitStr}
-                                </td>
-                                <td className="col-price text-right text-muted">
-                                  {hasPrice ? `${price.toLocaleString()}원` : "가격문의"}
-                                </td>
-                                <td className="col-total text-right font-bold">
-                                  {hasPrice ? `${(price * qty).toLocaleString()}원` : "상담 필요"}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                        <tfoot>
-                          <tr className="erp-subtotal-row accessory-subtotal-row">
-                            <td colSpan="2" className="text-left font-bold erp-subtotal-label">부자재 소계 ({accessoryItems.length}종)</td>
-                            <td className="col-qty text-right font-bold highlight-qty">{accessoryQuantitySum.toLocaleString()}</td>
-                            <td className="col-unit text-center font-bold">개</td>
-                            <td className="col-price"></td>
-                            <td className="col-total text-right font-bold erp-subtotal-amount">{accessoryTotalAmount.toLocaleString()}원</td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+                    <strong className="checkout-item-total">{(price * qty).toLocaleString()}원</strong>
+                  </li>;
+                })}
+              </ul>
+              <div className="checkout-items-total"><span>상품 합계 (부가세 포함)</span><strong>{calculateTotal().toLocaleString()}원</strong></div>
+            </section>
 
             {/* [단계 2] 부자재 추천 영역 */}
             {(() => {
@@ -946,7 +819,7 @@ export default function Checkout() {
 
               return (
                 <div className="accessory-recommendation-card">
-                  <h3>2. 부자재는 챙기셨나요?</h3>
+                  <h3>필요한 부자재 (선택)</h3>
                   <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>
                     시공에 필요한 부자재를 함께 확인하고 주문에 바로 추가해 보세요.
                   </p>
@@ -1046,357 +919,21 @@ export default function Checkout() {
               );
             })()}
 
-            {/* [단계 3] 배송 정보 입력 */}
-            <div className="checkout-card">
-              <h3>3. 배송 정보 입력</h3>
-              
-              {!user && (
-                <div className="non-member-banner">
-                  <p>주문 완료를 위해 로그인이 필요합니다.</p>
-                  <button 
-                    type="button" 
-                    className="btn-auth-trigger"
-                    onClick={openLoginModal}
-                  >
-                    로그인 / 회원가입 하기
-                  </button>
-                </div>
-              )}
-
-              <div className="checkout-form-grid">
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_name">받는 사람 / 주문자명 <span className="req">*</span></label>
-                  <input
-                    id="customer_name"
-                    type="text"
-                    placeholder="받는 분 성함 또는 주문자명을 입력해 주세요"
-                    value={customer.name}
-                    onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_company">업체명 <span className="opt">(선택)</span></label>
-                  <input
-                    id="customer_company"
-                    type="text"
-                    placeholder="업체명 또는 상호를 입력하세요"
-                    value={customer.company_name}
-                    onChange={(e) => setCustomer({ ...customer, company_name: e.target.value })}
-                  />
-                </div>
-
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_phone">연락처 <span className="req">*</span></label>
-                  <input
-                    id="customer_phone"
-                    type="tel"
-                    placeholder="받는 분 연락처를 입력해 주세요 (숫자 10자리 이상)"
-                    value={customer.phone}
-                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_email">이메일 <span className="opt">(선택)</span></label>
-                  <input
-                    id="customer_email"
-                    type="email"
-                    placeholder="주문 확인용 이메일 주소를 입력해 주세요"
-                    value={customer.email || ""}
-                    onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                  />
-                </div>
-
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_address">배송주소 <span className="req">*</span></label>
-                  <div className="checkout-address-search-row">
-                    <input
-                      id="customer_address"
-                      type="text"
-                      placeholder="우측 '주소 검색' 버튼을 클릭해 주세요"
-                      value={customer.address}
-                      onClick={handleAddressSearch}
-                      readOnly
-                      required
-                    />
-                    <button 
-                      type="button" 
-                      className="btn-checkout-address-search"
-                      onClick={handleAddressSearch}
-                    >
-                      주소 검색
-                    </button>
-                  </div>
-                </div>
-
-                <div className="form-group-checkout">
-                  <label htmlFor="customer_address_detail">상세주소 <span className="opt">(선택)</span></label>
-                  <input
-                    id="customer_address_detail"
-                    type="text"
-                    placeholder="상세 호수 및 상세 정보를 입력해 주세요"
-                    value={customer.address_detail}
-                    onChange={(e) => setCustomer({ ...customer, address_detail: e.target.value })}
-                  />
-                </div>
-
-                <div className="form-group-checkout-datetime">
-                  <div className="datetime-field">
-                    <label htmlFor="customer_delivery_date">희망배송일 <span className="opt">(선택)</span></label>
-                    <input
-                      id="customer_delivery_date"
-                      type="date"
-                      value={customer.delivery_date}
-                      onChange={(e) => {
-                        const newDate = e.target.value;
-                        setCustomer({ 
-                          ...customer, 
-                          delivery_date: newDate,
-                          delivery_time: newDate ? customer.delivery_time : "" 
-                        });
-                      }}
-                    />
-                  </div>
-                  <div className="datetime-field">
-                    <label htmlFor="customer_delivery_time">희망시간 {customer.delivery_date && <span className="req">*</span>}</label>
-                    <select
-                      id="customer_delivery_time"
-                      value={customer.delivery_time || ""}
-                      onChange={(e) => setCustomer({ ...customer, delivery_time: e.target.value })}
-                      disabled={!customer.delivery_date}
-                    >
-                      <option value="">시간 선택</option>
-                      {DELIVERY_TIME_OPTIONS.map((time) => (
-                        <option key={time} value={time}>
-                          {time}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* 🏗️ 현장 배송 조건 입력 필드 */}
-                <div className="form-group-checkout-radio-row">
-                  <div className="radio-field">
-                    <div className="checkout-optional-label-row"><label>엘리베이터 유무 <span className="opt">(선택)</span></label>{hasElevator && <button type="button" onClick={() => setHasElevator("")}>선택 해제</button>}</div>
-                    <div className="checkout-radio-group">
-                      <label className={`checkout-radio-label ${hasElevator === "yes" ? "active" : ""}`}>
-                        <input
-                          type="radio"
-                          name="elevator"
-                          value="yes"
-                          checked={hasElevator === "yes"}
-                          onChange={() => setHasElevator("yes")}
-                        />
-                        <div className="checkout-radio-text-box">
-                          <strong>있음</strong>
-                          <span>사용 가능</span>
-                        </div>
-                      </label>
-                      <label className={`checkout-radio-label ${hasElevator === "no" ? "active" : ""}`}>
-                        <input
-                          type="radio"
-                          name="elevator"
-                          value="no"
-                          checked={hasElevator === "no"}
-                          onChange={() => setHasElevator("no")}
-                        />
-                        <div className="checkout-radio-text-box">
-                          <strong>없음</strong>
-                          <span>계단 이동</span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="radio-field">
-                    <div className="checkout-optional-label-row"><label>양중 작업(계단 운반) <span className="opt">(선택)</span></label>{needCarry && <button type="button" onClick={() => setNeedCarry("")}>선택 해제</button>}</div>
-                    <div className="checkout-radio-group">
-                      <label className={`checkout-radio-label ${needCarry === "no" ? "active" : ""}`}>
-                        <input
-                          type="radio"
-                          name="carry"
-                          value="no"
-                          checked={needCarry === "no"}
-                          onChange={() => setNeedCarry("no")}
-                        />
-                        <div className="checkout-radio-text-box">
-                          <strong>불필요</strong>
-                          <span>1층 하차</span>
-                        </div>
-                      </label>
-                      <label className={`checkout-radio-label ${needCarry === "yes" ? "active" : ""}`}>
-                        <input
-                          type="radio"
-                          name="carry"
-                          value="yes"
-                          checked={needCarry === "yes"}
-                          onChange={() => setNeedCarry("yes")}
-                        />
-                        <div className="checkout-radio-text-box">
-                          <strong>필요</strong>
-                          <span>운임 협의</span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="form-group-checkout full-width">
-                  <label htmlFor="customer_memo">요청사항 <span className="opt">(선택)</span></label>
-                  <textarea
-                    id="customer_memo"
-                    placeholder="배송 혹은 시공 시 요청사항이 있으시면 적어주세요"
-                    value={customer.memo}
-                    onChange={(e) => setCustomer({ ...customer, memo: e.target.value })}
-                    rows={3}
-                  />
-                </div>
+            <section className="checkout-card checkout-shipping-select" aria-labelledby="checkout-shipping-heading">
+              <h3 id="checkout-shipping-heading">수령 방법</h3>
+              <div className="checkout-shipping-options" role="radiogroup" aria-label="수령 방법">
+                {deliveryChoices.map(option => {
+                  const quote = getShippingQuote(checkoutItems, option.value);
+                  return <label key={option.value} className={`checkout-shipping-option ${preferredDeliveryMethod === option.value ? "active" : ""}`}>
+                    <input type="radio" name="delivery_method_select" checked={preferredDeliveryMethod === option.value} onChange={() => setDeliveryMethod(option.value)} value={option.value} />
+                    <div><strong>{option.label}</strong><small>{option.note}</small></div>
+                    <span>{option.value === "auto" ? quote.feeLabel : option.value === "pickup" ? "0원" : "착불"}</span>
+                  </label>;
+                })}
               </div>
-            </div>
-
-            {/* [단계 4] 배송 방식 선택 */}
-            <div className="checkout-card">
-              <h3>4. 배송 방식 선택</h3>
-              <p className="delivery-status-note">{SHIPPING_COD_NOTICE_TEXT}</p>
-              <div className="delivery-methods-grid">
-                
-                {/* 브랜드별로 무료/착불을 독립 적용하는 기본 배송 */}
-                <div
-                  className={`delivery-method-card ${preferredDeliveryMethod === "auto" ? "active" : ""}`}
-                  onClick={() => setDeliveryMethod("auto")}
-                >
-                  <div className="delivery-card-header">
-                    <input
-                      type="radio"
-                      name="delivery_method_select"
-                      checked={preferredDeliveryMethod === "auto"}
-                      onChange={() => setDeliveryMethod("auto")}
-                    />
-                    <strong>브랜드별 기본배송</strong>
-                  </div>
-                  <div className="delivery-card-body">
-                    <div className="delivery-card-desc">{DECOTILE_NOTICE_TEXT}</div>
-                    <p className="delivery-status-note">같은 브랜드 상품만 함께 배송됩니다. 조건을 충족한 브랜드는 무료배송, 나머지 브랜드는 대신화물 착불로 각각 배송됩니다.</p>
-                    <div className="delivery-info-item">
-                      <span className="info-label">배송비:</span>
-                      <span className="info-val">{defaultShippingQuote.feeLabel}</span>
-                    </div>
-                    {defaultShippingQuote.groups.map(group => (
-                      <div key={group.id} className="delivery-status-note">
-                        <strong>{group.brandLabel}</strong>
-                        {group.decotileBoxes > 0 && <span> · 데코타일 {group.decotileBoxes}평</span>}
-                        <div>{group.methodLabel} · {group.feeLabel}</div>
-                        {!group.eligible && group.brand && group.decotileBoxes > 0 && (
-                          <div>{Math.max(0, DECOTILE_FREE_SHIPPING_BOXES - group.decotileBoxes)}박스 추가 시 이 브랜드 배송 무료</div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 대신화물 배송 카드 */}
-                <div 
-                  className={`delivery-method-card ${preferredDeliveryMethod === "cargo" ? "active" : ""}`}
-                  onClick={() => setDeliveryMethod("cargo")}
-                >
-                  <div className="delivery-card-header">
-                    <input 
-                      type="radio" 
-                      name="delivery_method_select" 
-                      checked={preferredDeliveryMethod === "cargo"}
-                      onChange={() => setDeliveryMethod("cargo")}
-                    />
-                    <strong>대신화물 지점 배송</strong>
-                  </div>
-                  <div className="delivery-card-body">
-                    <div className="delivery-card-desc">기본 배송 방식입니다. 인근 대신화물 지점에서 수령합니다.</div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">수령 방식:</span>
-                      <span className="info-val">대신화물 지점 직접 내방 수령</span>
-                    </div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">배송비:</span>
-                      <span className="info-val text-warning">{getShippingQuote(checkoutItems, "cargo").feeLabel}</span>
-                    </div>
-                    <span className="delivery-status-note">* 주문 확인 후 주소와 가장 가까운 지점으로 발송됩니다.</span>
-                  </div>
-                </div>
-
-                {/* 경동화물 배송 카드 */}
-                <div className={`delivery-method-card ${preferredDeliveryMethod === "kyungdong" ? "active" : ""}`} onClick={() => setDeliveryMethod("kyungdong")}>
-                  <div className="delivery-card-header">
-                    <input type="radio" name="delivery_method_select" checked={preferredDeliveryMethod === "kyungdong"} onChange={() => setDeliveryMethod("kyungdong")} />
-                    <strong>경동화물 지점 배송</strong>
-                  </div>
-                  <div className="delivery-card-body">
-                    <div className="delivery-card-desc">인근 경동화물 영업소에서 직접 수령합니다.</div>
-                    <div className="delivery-info-item"><span className="info-label">수령 방식:</span><span className="info-val">경동화물 지점 직접 내방 수령</span></div>
-                    <div className="delivery-info-item"><span className="info-label">배송비:</span><span className="info-val text-warning">{getShippingQuote(checkoutItems, "kyungdong").feeLabel}</span></div>
-                    <span className="delivery-status-note">* 주문 확인 후 수령 지점과 운임을 안내드립니다.</span>
-                  </div>
-                </div>
-
-                {/* 퀵 배송 카드 */}
-                <div 
-                  className={`delivery-method-card ${preferredDeliveryMethod === "quick" ? "active" : ""}`}
-                  onClick={() => setDeliveryMethod("quick")}
-                >
-                  <div className="delivery-card-header">
-                    <input 
-                      type="radio" 
-                      name="delivery_method_select" 
-                      checked={preferredDeliveryMethod === "quick"}
-                      onChange={() => setDeliveryMethod("quick")}
-                    />
-                    <strong>퀵 배송 (용달 화물)</strong>
-                  </div>
-                  <div className="delivery-card-body">
-                    <div className="delivery-card-desc">재고 및 주문 접수 시간을 확인한 후 화물 용달 차량으로 당일 배송해 드립니다.</div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">수령 방식:</span>
-                      <span className="info-val">당일 용달 화물 수령 (재고/시간 확인 후 가능)</span>
-                    </div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">배송비:</span>
-                      <span className="info-val text-warning">{getShippingQuote(checkoutItems, "quick").feeLabel}</span>
-                    </div>
-                    <span className="delivery-status-note">* 당일 발송 여부는 주문 확인 후 해피콜로 안내드립니다.</span>
-                  </div>
-                </div>
-
-                {/* 직접 수령 카드 */}
-                <div 
-                  className={`delivery-method-card ${preferredDeliveryMethod === "pickup" ? "active" : ""}`}
-                  onClick={() => setDeliveryMethod("pickup")}
-                >
-                  <div className="delivery-card-header">
-                    <input 
-                      type="radio" 
-                      name="delivery_method_select" 
-                      checked={preferredDeliveryMethod === "pickup"}
-                      onChange={() => setDeliveryMethod("pickup")}
-                    />
-                    <strong>사무실 직접 수령</strong>
-                  </div>
-                  <div className="delivery-card-body">
-                    <div className="delivery-card-desc">하남에 위치한 동경바닥재 사무실/물류센터에 직접 방문하여 수령하시는 방식입니다.</div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">수령 위치:</span>
-                      <span className="info-val">경기 하남시 서하남로 37 (1층)</span>
-                    </div>
-                    <div className="delivery-info-item">
-                      <span className="info-label">배송비:</span>
-                      <span className="info-val text-free">{getShippingQuote(checkoutItems, "pickup").feeLabel}</span>
-                    </div>
-                    <span className="delivery-status-note" style={{ color: 'var(--primary)', fontWeight: '600' }}>* 방문 전 상품 준비 완료 여부 확인이 반드시 필요합니다.</span>
-                  </div>
-                </div>
-              </div>
-
+              {preferredDeliveryMethod === "auto" && <p className="checkout-inline-help">{DECOTILE_NOTICE_TEXT} 같은 브랜드만 묶음 배송됩니다.</p>}
+              {pickup && <p className="checkout-inline-help">수령 장소: {OFFICE_ADDRESS} · 방문 전 준비 완료 여부를 확인해 주세요.</p>}
+              {shippingQuote.hasCod && <p className="checkout-inline-help">착불 운임은 수령할 때 별도로 결제합니다.</p>}
               {/* 대신화물 수령지 선택 패널 */}
               {isFreightDelivery && (
                 <div className="freight-branch-selector-box">
@@ -1446,11 +983,73 @@ export default function Checkout() {
                   )}
                 </div>
               )}
-            </div>
+            </section>
+
+            <section className="checkout-card checkout-receiver" aria-labelledby="checkout-receiver-heading">
+              <h3 id="checkout-receiver-heading">{pickup ? "수령인 정보" : "받는 사람·배송지"}</h3>
+              <div className="checkout-form-grid">
+                <div className="form-group-checkout">
+                  <label htmlFor="customer_name">이름 <span className="req">*</span></label>
+                  <input id="customer_name" type="text" autoComplete="name" value={customer.name} onChange={e => setCustomer(prev => ({ ...prev, name:e.target.value }))} required placeholder="받는 사람 / 주문자명" />
+                </div>
+                <div className="form-group-checkout">
+                  <label htmlFor="customer_phone">연락처 <span className="req">*</span></label>
+                  <input id="customer_phone" type="tel" inputMode="tel" autoComplete="tel" value={customer.phone} onChange={e => setCustomer(prev => ({ ...prev, phone:e.target.value }))} required placeholder="010-0000-0000" />
+                </div>
+                {pickup ? <div className="checkout-pickup-address full-width"><strong>수령 장소</strong><span>{OFFICE_ADDRESS}</span><small>별도의 배송지 입력은 필요하지 않아요.</small></div> : <>
+                  <div className="form-group-checkout full-width">
+                    <label htmlFor="customer_address">배송주소 <span className="req">*</span></label>
+                    <div className="checkout-address-search-row">
+                      <input id="customer_address" type="text" autoComplete="street-address" value={customer.address} onChange={e => setCustomer(prev => ({...prev, address:e.target.value}))} required placeholder="주소 검색 또는 직접 입력" />
+                      <button type="button" className="btn-checkout-address-search" onClick={handleAddressSearch}>주소 검색</button>
+                    </div>
+                    {addressNotice && <small role="status">{addressNotice}</small>}
+                  </div>
+                  <div className="form-group-checkout full-width">
+                    <label htmlFor="customer_address_detail">상세주소 (선택)</label>
+                    <input id="customer_address_detail" type="text" autoComplete="address-line2" value={customer.address_detail} onChange={e => setCustomer(prev => ({...prev, address_detail:e.target.value}))} placeholder="동·호수, 층수 등" />
+                  </div>
+                </>}
+              </div>
+              <details className="checkout-extra-fields" open={extraFieldsOpen || undefined} onToggle={e => setExtraFieldsOpen(e.currentTarget.open)}>
+                <summary>업체명·이메일·희망일·요청사항 (선택)</summary>
+                <div className="checkout-form-grid">
+                  <div className="form-group-checkout">
+                    <label htmlFor="customer_company">업체명</label>
+                    <input id="customer_company" type="text" autoComplete="organization" value={customer.company_name} onChange={e => setCustomer(prev => ({...prev, company_name:e.target.value}))} placeholder="업체명 또는 상호" />
+                  </div>
+                  <div className="form-group-checkout">
+                    <label htmlFor="customer_email">주문 확인 이메일</label>
+                    <input id="customer_email" type="email" autoComplete="email" value={customer.email || ""} onChange={e => setCustomer(prev => ({...prev, email:e.target.value}))} placeholder="이메일 주소" />
+                  </div>
+                  <div className="form-group-checkout-datetime">
+                    <div className="datetime-field">
+                      <label htmlFor="customer_delivery_date">{pickup ? "희망 수령일" : "희망 배송일"}</label>
+                      <input id="customer_delivery_date" type="date" value={customer.delivery_date} onChange={e => setCustomer(prev => ({ ...prev, delivery_date:e.target.value, delivery_time:e.target.value ? prev.delivery_time : "" }))} />
+                    </div>
+                    <div className="datetime-field">
+                      <label htmlFor="customer_delivery_time">희망 시간</label>
+                      <select id="customer_delivery_time" value={customer.delivery_time || ""} onChange={e => setCustomer(prev => ({...prev, delivery_time:e.target.value}))} disabled={!customer.delivery_date}>
+                        <option value="">시간 미정</option>
+                        {DELIVERY_TIME_OPTIONS.map(time => <option key={time} value={time}>{time}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  {!pickup && <div className="checkout-site-select full-width">
+                    <label htmlFor="checkout-elevator">엘리베이터</label><select id="checkout-elevator" value={hasElevator} onChange={e => setHasElevator(e.target.value)}><option value="">미정</option><option value="yes">있음</option><option value="no">없음</option></select>
+                    <label htmlFor="checkout-carry">양중·계단운반</label><select id="checkout-carry" value={needCarry} onChange={e => setNeedCarry(e.target.value)}><option value="">미정</option><option value="no">불필요(1층 하차)</option><option value="yes">필요(운임 협의)</option></select>
+                  </div>}
+                  <div className="form-group-checkout full-width">
+                    <label htmlFor="customer_memo">요청사항</label>
+                    <textarea id="customer_memo" rows={3} value={customer.memo} onChange={e => setCustomer(prev => ({...prev, memo:e.target.value}))} placeholder="배송이나 수령 시 참고할 사항" />
+                  </div>
+                </div>
+              </details>
+            </section>
 
             {/* [단계 5] 결제 방식 선택 */}
             <div className="checkout-card">
-              <h3>5. 결제 방식 선택</h3>
+              <h3>결제 방식</h3>
               <div className="payment-method-selector">
                 <label className={`payment-option ${(paymentMethod === "계좌이체" || paymentMethod === "bank_transfer") ? "active" : ""}`}>
                   <input
@@ -1481,11 +1080,17 @@ export default function Checkout() {
                 </label>
               </div>
               {bankTransfer && (
-                <label style={{display:"flex",alignItems:"center",gap:10,padding:"16px 0",cursor:"pointer"}}>
+                <div className="checkout-bank-extra">
+                <div className="form-group-checkout">
+                  <label htmlFor="checkout-payer-name">입금자명 (주문자와 다를 경우)</label>
+                  <input id="checkout-payer-name" type="text" maxLength={100} value={payerName} onChange={e => setPayerName(e.target.value)} placeholder={customer.name || "실제 입금자명"} />
+                </div>
+                <label style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0 0",cursor:"pointer"}}>
                   <input type="checkbox" checked={invoiceRequested} onChange={e => setInvoiceRequested(e.target.checked)}
                     style={{width:20,height:20,accentColor:"#176448"}} />
                   세금계산서 발행 요청
                 </label>
+                </div>
               )}
             </div>
           </div>
@@ -1550,60 +1155,22 @@ export default function Checkout() {
                 </p>
               </div>
 
-              {/* 결제 수단별 상세 안내 카드박스 */}
-              {(paymentMethod === "계좌이체" || paymentMethod === "bank_transfer" || !paymentMethod) && (
-                <div className="checkout-bank-transfer-box">
-                  <strong>💳 계좌이체 안내</strong>
-                  <div className="bank-info-grid">
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">은행명</span>
-                      <span className="bank-info-val">NH농협은행</span>
-                    </div>
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">계좌번호</span>
-                      <span className="bank-info-val">301-0298-9197-81</span>
-                    </div>
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">예금주</span>
-                      <span className="bank-info-val">(주)동경바닥재</span>
-                    </div>
-                  </div>
-                  <div className="bank-guideline" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <p style={{ margin: 0 }}>• 주문 접수 후 입금 확인이 완료되면 상품 준비가 시작됩니다.</p>
-                    <p style={{ margin: 0 }}>• 입금자명과 주문자명이 다를 경우 주문 요청사항에 입금자명을 작성해 주세요.</p>
-                  </div>
-                </div>
-              )}
-
-              {(paymentMethod === "동경바닥재 방문결제" || paymentMethod === "store_payment") && (
-                <div className="checkout-bank-transfer-box store-payment-notice">
-                  <strong>🏬 동경바닥재 방문결제 안내</strong>
-                  <div className="bank-info-grid">
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">방문주소</span>
-                      <span className="bank-info-val">경기 하남시 서하남로 37 (동경바닥재)</span>
-                    </div>
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">운영시간</span>
-                      <span className="bank-info-val">평일 07:00 ~ 18:00 / 주말 07:00 ~ 12:00</span>
-                    </div>
-                    <div className="bank-info-row">
-                      <span className="bank-info-label">문의전화</span>
-                      <span className="bank-info-val">02-487-9775</span>
-                    </div>
-                  </div>
-                  <div className="bank-guideline" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <p style={{ margin: 0 }}>• 동경바닥재 본사/매장에 직접 방문하여 결제하는 방식입니다.</p>
-                    <p style={{ margin: 0 }}>• 방문 전 상품 재고와 준비 여부를 반드시 확인해 주세요.</p>
-                  </div>
-                </div>
-              )}
-
-              {errorMsg && <div className="checkout-error-banner">{errorMsg}</div>}
+              <p className="checkout-next-payment">{bankTransfer ? "주문 접수 후 확인 화면에서 계좌번호와 입금금액을 복사할 수 있어요. 입금 확인 후 상품을 준비합니다." : "주문 접수 후 매장에서 결제합니다. 방문 전에 상품 준비 여부를 확인해 주세요."}</p>
+              {errorMsg && <div className="checkout-error-banner" ref={errorBannerRef} tabIndex={-1} role="alert">{errorMsg}</div>}
+              {uncertainOrder && <div className="checkout-uncertain" role="alert">
+                <strong>이전 주문의 접수 여부 확인이 필요합니다.</strong>
+                <a href="/orders" target="_blank" rel="noopener noreferrer">주문내역 확인 (새 창)</a>
+                <button type="button" onClick={() => { clearPendingAttempt(sessionStorage, user?.id); setUncertainOrder(false); setErrorMsg(""); }}>주문이 없는 것을 확인했어요</button>
+              </div>}
 
               <div className="checkout-agreements-box" style={{ margin: '16px 0', padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label className="checkout-agree-all">
+                  <input type="checkbox" checked={agreeOrderTerms && agreeDeliveryPrivacy} disabled={loading} onChange={e => { setAgreeOrderTerms(e.target.checked); setAgreeDeliveryPrivacy(e.target.checked); }} />
+                  필수 항목 모두 동의
+                </label>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', color: '#1e293b' }}>
                   <input
+                    id="checkout-agree-terms"
                     type="checkbox"
                     checked={agreeOrderTerms}
                     onChange={(e) => setAgreeOrderTerms(e.target.checked)}
@@ -1624,6 +1191,7 @@ export default function Checkout() {
                 </label>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', color: '#1e293b' }}>
                   <input
+                    id="checkout-agree-privacy"
                     type="checkbox"
                     checked={agreeDeliveryPrivacy}
                     onChange={(e) => setAgreeDeliveryPrivacy(e.target.checked)}
@@ -1651,11 +1219,12 @@ export default function Checkout() {
               <button
                 type="submit"
                 className="btn-order-submit"
-                disabled={loading || (Boolean(verificationUserId) && !mayOrder(activeBusinessCheck?.gate))}
+                disabled={loading || uncertainOrder || !checkoutItems.length || !mayOrder(activeBusinessCheck?.gate)}
               >
-                {loading ? "주문 접수 중..." : "최종 주문하기"}
+                {loading ? "주문 접수 중…" : `${calculateTotal().toLocaleString()}원 주문 접수`}
               </button>
               
+              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems, workType: "자재만 구매" } })}>지금 결제가 어렵다면 무료 견적문의</button>
               <button 
                 type="button" 
                 className="btn-back-to-cart"
@@ -1743,3 +1312,4 @@ export default function Checkout() {
     </MainLayout>
   );
 }
+

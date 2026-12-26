@@ -6,6 +6,7 @@ import { CheckCircle2 } from "lucide-react";
 import { isDecoTile } from "../../utils/decotileUtils";
 import SEO from "../../components/seo/SEO";
 import { getStoredShippingSummary, readShippingMemo } from "../../utils/shippingSnapshot.js";
+import { paymentState } from "../../utils/quickOrder.mjs";
 import "./OrderComplete.css";
 
 
@@ -14,6 +15,15 @@ export default function OrderComplete() {
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
   const [isItemsExpanded, setIsItemsExpanded] = useState(true);
+  const [copyFeedback, setCopyFeedback] = useState("");
+  async function copyPayment(value, label) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyFeedback(label + " 복사 완료");
+    } catch {
+      setCopyFeedback("복사할 수 없어요. 화면에서 직접 선택해 복사해 주세요.");
+    }
+  }
 
   // Retrieve order state (first from location.state, fallback to localStorage)
   useEffect(() => {
@@ -77,7 +87,7 @@ export default function OrderComplete() {
   // Fallback / Empty state
   if (!order) {
     return (
-      <MainLayout>
+      <MainLayout hideFloatingContact>
         <div className="order-complete-error-container">
           <div className="order-complete-error-box">
             <h3 className="error-title">주문 정보를 찾을 수 없습니다.</h3>
@@ -97,9 +107,13 @@ export default function OrderComplete() {
   }
 
   const shippingSummary = getStoredShippingSummary(order);
+  const storePayment = ["동경바닥재 방문결제", "store_payment"].includes(order.payment_method);
+  const status = paymentState(order.payment_status, storePayment);
+  const amount = Number(order.total_amount);
+  const canTransfer = !storePayment && status.pending && Number.isFinite(amount) && amount > 0;
 
   return (
-    <MainLayout>
+    <MainLayout hideFloatingContact>
       <SEO title="주문완료 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/order-complete" />
       <div className="order-complete-page-wrapper">
         
@@ -117,7 +131,7 @@ export default function OrderComplete() {
           <div className="progress-step-line active"></div>
           <div className="progress-step-item active">
             <span className="step-circle">03</span>
-            <span className="step-label">주문완료</span>
+            <span className="step-label">주문접수</span>
           </div>
         </div>
 
@@ -128,7 +142,7 @@ export default function OrderComplete() {
             <div className="success-check-icon-wrap">
               <CheckCircle2 size={52} className="success-check-icon" />
             </div>
-            <h2 className="success-banner-title">주문이 완료되었습니다.</h2>
+            <h2 className="success-banner-title">주문이 접수되었습니다.</h2>
             <p className="success-banner-desc">담당자가 주문 내용을 확인한 후 신속하게 출고 상담을 위해 연락드리겠습니다.</p>
             
             <div className="success-banner-meta">
@@ -145,6 +159,19 @@ export default function OrderComplete() {
             </div>
           </div>
 
+          <section className="order-complete-card-v3 pay-next-card" aria-label="다음 결제 단계">
+            <div className="pay-next-heading"><h3>{status.paid ? "입금 확인 완료" : canTransfer ? "계좌이체 안내" : storePayment && status.pending ? "방문결제 안내" : "결제 상태"}</h3><span className={`payment-status-badge ${status.paid ? "paid" : "unpaid"}`}>{status.label}</span></div>
+            {canTransfer ? <>
+              <div className="pay-next-amount"><div><small>입금할 금액 (부가세 포함)</small><strong>{amount.toLocaleString("ko-KR")}원</strong></div><button type="button" onClick={() => copyPayment(String(amount), "입금금액")}>금액 복사</button></div>
+              <div className="pay-next-account"><div><small>NH농협은행 · (주)동경바닥재</small><strong>301-0298-9197-81</strong></div><button type="button" onClick={() => copyPayment("3010298919781", "계좌번호")}>계좌번호 복사</button></div>
+              <p>입금 확인 후 상품을 준비합니다. 이미 입금했다면 재입금하지 말고 주문내역을 확인하세요. 착불 운임은 수령 시 별도로 결제합니다.</p>
+            </> : storePayment && status.pending ? <>
+              <strong>경기 하남시 서하남로 37 (동경바닥재)</strong>
+              <p>평일 07:00 ~ 18:00 / 주말 07:00 ~ 12:00. 방문 전에 상품 준비 여부를 확인해 주세요.</p>
+            </> : <p>{status.paid ? "입금이 확인되었습니다. 주문내역에서 진행 상황을 확인하세요." : "현재 결제 상태를 주문내역 또는 담당자에게 확인해 주세요."}</p>}
+            <div role="status" className="pay-next-feedback">{copyFeedback}</div>
+            <button type="button" className="pay-next-orders" onClick={handleGoOrders}>주문내역 확인</button>
+          </section>
           {/* 3. Items list / Collapsible items card */}
           <div className="order-complete-card-v3 items-collapse-card">
             <div className="card-collapse-header" onClick={() => setIsItemsExpanded(!isItemsExpanded)}>
@@ -210,7 +237,7 @@ export default function OrderComplete() {
                   <span className="details-val">{order.phone}</span>
                 </div>
                 <div className="details-row">
-                  <span className="details-lbl">배송 주소</span>
+                  <span className="details-lbl">{shippingSummary.groups.length > 0 && shippingSummary.groups.every(group => group.method === "pickup") ? "수령 장소" : "배송 주소"}</span>
                   <span className="details-val">
                     {order.address} {order.address_detail ? `, ${order.address_detail}` : ""}
                   </span>
@@ -264,40 +291,13 @@ export default function OrderComplete() {
                 </div>
                 <div className="details-row">
                   <span className="details-lbl">결제 상태</span>
-                  <span className={`payment-status-badge ${order.payment_status === 'paid' ? 'paid' : 'unpaid'}`}>
-                    {order.payment_status === 'paid' ? '입금완료' : '입금대기'}
+                  <span className={`payment-status-badge ${status.paid ? "paid" : "unpaid"}`}>
+                    {status.label}
                   </span>
                 </div>
               </div>
 
-              {/* 결제 수단 안내 박스 */}
-              {order.payment_method === '동경바닥재 방문결제' || order.payment_method === 'store_payment' ? (
-                <div className="order-complete-bank-box store-box">
-                  <h4 className="bank-box-title">동경바닥재 방문결제 안내</h4>
-                  <div className="bank-account-details">
-                    <p className="bank-name">방문주소: 경기 하남시 서하남로 37 (동경바닥재)</p>
-                    <p className="bank-number">운영시간: 평일 07:00 ~ 18:00 / 주말 07:00 ~ 12:00</p>
-                    <p className="bank-holder">문의전화: 02-487-9775</p>
-                  </div>
-                  <div className="bank-box-notice" style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    <span>* 동경바닥재 본사/매장에 직접 방문하여 결제하는 방식입니다.</span>
-                    <span style={{ color: 'var(--point-gold)', fontWeight: '600' }}>* 방문 전 상품 재고와 준비 여부를 반드시 확인해 주세요.</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="order-complete-bank-box">
-                  <h4 className="bank-box-title">계좌이체 안내</h4>
-                  <div className="bank-account-details">
-                    <p className="bank-name">NH농협은행</p>
-                    <p className="bank-number">301-0298-9197-81</p>
-                    <p className="bank-holder">예금주: (주)동경바닥재</p>
-                  </div>
-                  <div className="bank-box-notice" style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    <span>* 주문 접수 후 입금 확인이 완료되면 상품 준비가 시작됩니다.</span>
-                    <span>* 입금자명과 주문자명이 다를 경우 주문 요청사항에 입금자명을 작성해 주세요.</span>
-                  </div>
-                </div>
-              )}
+
             </div>
 
           </div>
@@ -338,3 +338,4 @@ export default function OrderComplete() {
     </MainLayout>
   );
 }
+

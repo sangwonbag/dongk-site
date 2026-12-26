@@ -723,3 +723,13 @@
 }
 
 
+
+
+.cart-next-hint { color: var(--text-muted); font-size: 12px; line-height: 1.6; margin: 12px 0; }
+.summary-buttons.quote-first .btn-proceed-order { order: 2; opacity: .6; }
+.summary-buttons.quote-first .btn-proceed-estimate { background: var(--primary); color: #fff; border-color: var(--primary); }
+@media (max-width: 768px) {
+  .cart-page-container { padding-bottom: 170px !important; }
+  .summary-buttons { box-sizing: border-box; }
+  .summary-buttons > button { min-width: 0; }
+}

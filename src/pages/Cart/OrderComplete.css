@@ -710,3 +710,19 @@
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
+
+
+.pay-next-card{display:grid;gap:13px;min-width:0;margin-bottom:16px}
+.pay-next-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pay-next-heading h3{font-size:18px;margin:0;color:#17231a}
+.pay-next-amount,.pay-next-account{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f3f7f3;padding:14px;border-radius:10px;min-width:0}
+.pay-next-amount>div,.pay-next-account>div{display:grid;gap:4px;min-width:0}
+.pay-next-card small{font-size:12px;color:#55655a}
+.pay-next-amount strong{font-size:25px;font-weight:800;color:#183d28;overflow-wrap:anywhere}
+.pay-next-account strong{font-size:18px;color:#17231a;user-select:all;overflow-wrap:anywhere}
+.pay-next-card button{background:#fff;border:1px solid #bdcbbf;border-radius:8px;color:#214831;font-weight:700;cursor:pointer;min-height:44px;padding:8px 12px;flex-shrink:0}
+.pay-next-card p{color:#566258;font-size:13px;line-height:1.55;margin:0}
+.pay-next-feedback:empty{display:none}
+.pay-next-feedback{font-size:13px;color:#176448;line-height:1.4}
+.pay-next-card .pay-next-orders{background:#176448;color:#fff;border-color:#176448;width:100%}
+@media (max-width:370px){.pay-next-amount,.pay-next-account{align-items:stretch;flex-direction:column}.pay-next-card button{width:100%}}

@@ -35,7 +35,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const currentQuery = (searchParams.get('q') || searchParams.get('search') || '').trim();
-    const { addToCart } = useEstimateCart();
+    const { addToCart, setPendingDirectOrder } = useEstimateCart();
     const { user: currentUser, openLoginModal } = useAuth();
     // 관리자·직원은 등록된 모든 상품 매출가를 조회할 수 있다.
     // 기존 KCC 데코타일 공개 가격 정책은 유지하며, 다른 고객에게는 단가를 공개하지 않는다.
@@ -163,15 +163,8 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
             image: coverUrl || "/images/no-image.svg"
         };
 
-        if (price > 0) {
-            addToCart(cartItem);
-        }
         navigate("/estimate/request", {
-            state: {
-                selectedProduct: cartItem,
-                selectedMaterial: cartItem,
-                materialId: material.id
-            }
+            state: { fromProduct: true, quoteItems: [cartItem] }
         });
     };
 
@@ -230,13 +223,9 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
             alert("본 자재는 현재 일시 품절 상태입니다. 견적문의를 이용해 주시기 바랍니다.");
             return;
         }
-        if (!currentUser) {
-            openLoginModal();
-            return;
-        }
-        
         const price = isKccDeco ? (parsePrice(material.price) || 0) : 0;
         if (price <= 0) {
+            if (!currentUser?.isLoggedIn) { openLoginModal(); return; }
             alert("가격 확인이 필요한 자재입니다. 견적문의를 통해 문의해 주세요.");
             return;
         }
@@ -270,8 +259,8 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
             image: coverUrl || "/images/no-image.svg"
         };
 
-        addToCart(cartItem);
-        navigate("/checkout");
+        setPendingDirectOrder(cartItem);
+        navigate("/checkout", { state: { purchaseMode: "buyNow", isDirect: true, directOrderItem: cartItem } });
     };
 
     const prefetchTimerRef = React.useRef(null);
@@ -655,4 +644,5 @@ const MemoizedMaterialCard = React.memo(function MaterialCardSlot(props) {
     return <MaterialCard key={productKey} {...props} />;
 });
 export default MemoizedMaterialCard;
+
 

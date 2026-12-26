@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Search, Loader2, Plus, Check } from 'lucide-react';
-import { useEstimateCart } from '../../contexts/EstimateCartContext';
-import { getComputedBrand } from '../../utils/brandUtils';
+import { getComputedBrand, getProductUnit } from '../../utils/brandUtils';
 import { searchProductsServer } from '../../utils/supabaseFetcher';
 import { getProductImageCandidates } from '../../utils/productImageResolver';
 import { ProductImage } from '../../components/ui';
@@ -22,8 +21,7 @@ const BRANDS_BY_CATEGORY = {
   '카페트타일': ['전체', '스완', '코오롱']
 };
 
-export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
-  const { cartItems, addToCart } = useEstimateCart();
+export default function MaterialSearchModal({ onClose, defaultQuantity = 1, items = [], onAdd }) {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('전체');
@@ -72,18 +70,11 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
     return () => controller.abort();
   }, [trimmed, selectedCategory, selectedBrand, searchKey]);
 
-  const handleAdd = (item) => {
-    const existing = cartItems.find(i => String(i.id) === String(item.id));
-    const addQty = existing ? 1 : defaultQuantity;
-    addToCart({ 
-      ...item, 
-      quantity: addQty
-    });
+  const handleAdd = item => {
+    if (items.some(i => String(i.id) === String(item.id))) return;
+    onAdd?.({ ...item, brand: getComputedBrand(item), unit: getProductUnit(item), quantity: defaultQuantity, isManualQty: false });
   };
-
-  const getCartItem = (itemId) => {
-    return cartItems.find(i => String(i.id) === String(itemId));
-  };
+  const getCartItem = id => items.find(i => String(i.id) === String(id));
 
   return (
     <div className="search-modal-overlay" onClick={onClose}>
@@ -94,7 +85,7 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
             <h2>견적 자재 검색 및 추가</h2>
             <span className="modal-subtitle">원하시는 바닥재·벽지를 검색하고 견적에 추가하세요</span>
           </div>
-          <button onClick={onClose} className="btn-close-modal" aria-label="닫기">
+          <button type="button" onClick={onClose} className="btn-close-modal" aria-label="닫기">
             <X size={24}/>
           </button>
         </div>
@@ -209,7 +200,7 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
 
                 // Build spec text
                 const specText = item.spec || item.size_text || (item.specs?.size) || (item.thickness ? `${item.thickness}T` : '표준규격');
-                const unitText = item.unit || '평';
+                const unitText = getProductUnit(item);
 
                 return (
                   <div key={item.id} className={`search-material-card ${isAdded ? 'is-added' : ''}`}>
@@ -263,6 +254,7 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
                       <button 
                         type="button"
                         className={`btn-card-add ${isAdded ? 'added' : ''}`}
+                        disabled={isAdded}
                         onClick={() => handleAdd(item)}
                       >
                         {isAdded ? (
@@ -286,7 +278,7 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
         {/* Modal Footer */}
         <div className="search-modal-footer">
           <div className="footer-left">
-            <span>선택된 견적 자재: <strong>{cartItems.length}</strong>종류</span>
+            <span>선택된 견적 자재: <strong>{items.length}</strong>종류</span>
           </div>
           <button type="button" className="btn-modal-done" onClick={onClose}>
             선택 완료 (닫기)
@@ -296,3 +288,4 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1 }) {
     </div>
   );
 }
+

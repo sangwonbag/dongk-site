@@ -760,7 +760,7 @@ export default function MaterialDetail() {
   const [showCartModal, setShowCartModal] = useState(false);
 
   const [selectedOption, setSelectedOption] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = false;
   const [detailImagesList, setDetailImagesList] = useState([]);
   const [isGalleryLightboxOpen, setIsGalleryLightboxOpen] = useState(false);
 
@@ -1486,65 +1486,27 @@ export default function MaterialDetail() {
     );
   }
 
-  // Auto-fill and Redirection Handler to 견적문의
-  const handleEstimate = () => {
+  // A product inquiry is independent of the customer's purchase cart.
+  const openProductQuote = (workType = "상담 후 결정") => {
     const finalQty = Math.max(1, parseInt(qty, 10) || 1);
-    const imgPath = getMaterialImagePath(item) || productImages[0] || "/images/no-image.svg";
-
-    // 1. Add item to cart
-    addToCart({
-      id: selectedOption ? `${item.id}-${selectedOption.label}` : item.id,
-      product_id: item.id,
-      productId: item.id,
-      code: item.code,
-      name: displayName,
-      brand: item.brand,
-      thickness: item.thickness || (item.specs?.thickness) || "",
-      category: item.category,
-      line: item.line || "",
-      spec: selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "표준규격"),
-      specs: selectedOption ? {
-        thickness: selectedOption.thickness,
-        size: selectedOption.spec,
-        packing: selectedOption.package || ""
-      } : (item.specs || null),
-      packing: selectedOption ? (selectedOption.package || "") : (item.specs?.packing || "1박스 단위 판매"),
-      price: item.price || 0,
-      thumbnail: imgPath,
-      image: imgPath,
-      quantity: finalQty,
-      selectedSize: selectedOption ? selectedOption.label : undefined
-    });
-
-    // 2. Navigate with state to inquiry form
     navigate("/estimate/request", {
       state: {
-        fromProduct: true,
-        materialId: item.id,
-        selectedProduct: {
+        fromProduct: true, workType,
+        quoteItems: [{
           id: selectedOption ? `${item.id}-${selectedOption.label}` : item.id,
-          product_id: item.id,
-          productId: item.id,
-          brand: item.brand,
-          name: displayName,
-          code: item.code,
+          product_id: item.product_id || item.id,
+          brand: getComputedBrand(item), name: displayName, code: item.code,
           category: item.category,
-          line: item.line || "",
-          spec: selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "표준규격"),
-          specs: selectedOption ? {
-            thickness: selectedOption.thickness,
-            size: selectedOption.spec,
-            packing: selectedOption.package || ""
-          } : (item.specs || null),
-          thickness: item.thickness || (item.specs?.thickness) || "",
-          quantity: finalQty,
-          thumbnail: imgPath,
-          image: imgPath,
-          selectedSize: selectedOption ? selectedOption.label : undefined
-        }
+          spec: selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || ""),
+          thickness: selectedOption?.thickness || item.thickness || item.specs?.thickness || "",
+          unit: getProductUnit(item), quantity: finalQty,
+          thumbnail: getMaterialImagePath(item) || productImages[0] || "/images/no-image.svg",
+          selectedSize: selectedOption?.label
+        }]
       }
     });
   };
+  const handleEstimate = () => openProductQuote();
 
   // Compute standard display name for product details
   const displayName = (() => {
@@ -1617,40 +1579,7 @@ export default function MaterialDetail() {
     setShowCartModal(true);
   };
 
-  const handleInstallationConsult = () => {
-    const itemUnitPrice =
-      typeof item?.price === 'number'
-        ? item.price
-        : (parseInt(String(item?.price || 0).replace(/[^0-9]/g, ""), 10) || 0);
-    setIsSubmitting(true);
-    try {
-      navigate(`/estimate/request?materialId=${encodeURIComponent(item.id)}`, {
-        state: {
-          fromProduct: true,
-          materialId: item.id,
-          selectedMaterial: {
-            id: item.id,
-            code: item.code,
-            name: displayName,
-            brand: getComputedBrand(item),
-            category: item.category,
-            line: item.line || '',
-            spec: selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || ''),
-            thickness: item.thickness || (item.specs?.thickness) || '',
-            price: itemUnitPrice,
-            unit: getProductUnit(item),
-            thumbnail: getMaterialImagePath(item)
-          },
-          selectedSize: selectedOption ? selectedOption.label : undefined
-        }
-      });
-    } catch (err) {
-      console.error("Navigation error:", err);
-      alert("견적 화면 이동 중 오류가 발생했습니다. 다시 시도해 주세요.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const handleInstallationConsult = () => openProductQuote("시공");
 
   const handleDirectBuy = () => {
     if (isSoldOut) {
@@ -3535,3 +3464,4 @@ export default function MaterialDetail() {
     </MainLayout>
   );
 }
+
