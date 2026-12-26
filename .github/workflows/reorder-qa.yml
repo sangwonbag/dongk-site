@@ -1,0 +1,27 @@
+name: Reorder responsive QA (isolated)
+on:
+  push:
+    branches: [qa/customer-reorder-20261226]
+permissions:
+  contents: read
+jobs:
+  sample-customer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/pages/Cart
+            src/utils
+            tests/reorder-qa
+            package.json
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config tests/reorder-qa/playwright.config.mjs
