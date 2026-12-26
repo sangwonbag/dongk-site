@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
-import { getCurrentUser } from "../../lib/auth";
+import { useAuth } from "../../contexts/AuthContext";
+import ReorderPanel from "./ReorderPanel";
 import { getMyOrders } from "../../services/orderService";
-import { ChevronDown, ChevronUp, Package, Calendar, CreditCard, ClipboardList } from "lucide-react";
+import { ChevronDown, ChevronUp, Package, Calendar, CreditCard, ClipboardList, RotateCcw } from "lucide-react";
 import { LoadingSpinner, ErrorState, EmptyState } from "../../components/ui";
 import { formatFlooringProductName } from "../../utils/brandUtils";
 import { isDecoTile } from "../../utils/decotileUtils";
@@ -14,38 +15,34 @@ import "./OrderHistory.css";
 export default function OrderHistory() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, loading: authLoading, openLoginModal } = useAuth();
+  const ownerId = user?.isLoggedIn ? user.id : null;
   const [orders, setOrders] = useState([]);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
-  
-  // 아코디언 토글 상태 (열려있는 주문 ID의 Set)
   const [expandedOrders, setExpandedOrders] = useState(new Set());
+  const [reorderId, setReorderId] = useState(null);
+  const [retry, setRetry] = useState(0);
 
-  // 로그인 상태 및 해시 변경 시 처리
   useEffect(() => {
-    const currentUser = getCurrentUser();
-    if (!currentUser) {
-      alert("로그인이 필요한 서비스입니다.");
-      navigate("/login?redirect=" + encodeURIComponent(location.pathname + location.hash));
-      return;
-    }
-    fetchOrders();
-  }, [location.pathname, location.hash, navigate]);
-
-  // 주문 목록 가져오기
-  const fetchOrders = async () => {
-    setLoading(true);
+    let cancelled = false;
+    setOrders([]);
+    setLoadedFor(null);
+    setExpandedOrders(new Set());
+    setReorderId(null);
     setErrorMsg("");
-    try {
-      const data = await getMyOrders();
-      setOrders(data || []);
-    } catch (err) {
-      console.error("[OrderHistory fetch error]", err);
-      setErrorMsg(err.message || "주문 내역을 불러오는데 실패했습니다.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    setLoading(true);
+    if (authLoading || !ownerId) return () => { cancelled = true; };
+    getMyOrders().then(data => {
+      if (!cancelled) setOrders(data || []);
+    }).catch(err => {
+      if (!cancelled) setErrorMsg(err.message || "주문 내역을 불러오는데 실패했습니다.");
+    }).finally(() => {
+      if (!cancelled) { setLoadedFor(ownerId); setLoading(false); }
+    });
+    return () => { cancelled = true; };
+  }, [authLoading, ownerId, location.pathname, location.hash, retry]);
 
   // 아코디언 토글 토글러
   const toggleExpand = (orderId) => {
@@ -116,22 +113,24 @@ export default function OrderHistory() {
   };
 
   return (
-    <MainLayout>
+    <MainLayout hideFloatingContact>
       <SEO title="주문내역 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/orders" />
       <div className="orders-page-container">
         <div className="orders-header">
           <h1>주문 내역</h1>
-          <p>고객님께서 동경바닥재에 접수하신 실제 주문 내역을 확인하실 수 있습니다.</p>
+          <p>이전 주문을 확인하고 필요한 자재만 다시 주문하세요.</p>
         </div>
 
-        {loading ? (
+        {!authLoading && !ownerId ? (
+          <EmptyState title="로그인이 필요합니다" description="로그인하면 내 주문내역과 재주문을 이용할 수 있습니다." actionLabel="로그인" onAction={openLoginModal} />
+        ) : authLoading || loading || loadedFor !== ownerId ? (
           <LoadingSpinner message="주문 내역을 불러오고 있습니다..." />
         ) : errorMsg ? (
           <ErrorState 
             title="주문 내역 로드 실패" 
             message={errorMsg} 
             retryLabel="다시 시도" 
-            onRetry={fetchOrders} 
+            onRetry={() => setRetry(i => i + 1)} 
           />
         ) : orders.length === 0 ? (
           <EmptyState 
@@ -187,6 +186,13 @@ export default function OrderHistory() {
                       {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </div>
                   </div>
+
+                  {!!order.order_items?.length && (
+                    <div className="order-reorder-action"><button type="button" className="order-reorder-button" aria-expanded={reorderId === order.id} onClick={() => setReorderId(current => current === order.id ? null : order.id)}>
+                      <RotateCcw size={16}/> {reorderId === order.id ? "재주문 닫기" : "다시 주문"}
+                    </button></div>
+                  )}
+                  {reorderId === order.id && <ReorderPanel key={`${ownerId}-${order.id}`} order={order} ownerId={ownerId} onClose={() => setReorderId(null)} />}
 
                   {/* 주문 상세 내용 (아코디언) */}
                   {isExpanded && (

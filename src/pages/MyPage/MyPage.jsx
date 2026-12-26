@@ -5,7 +5,7 @@ import { getCurrentUser, logout } from "../../lib/auth";
 import { getCustomerEstimates } from "../../services/estimateInquiryService";
 import CustomerEstimateView from "./CustomerEstimateView";
 import SEO from "../../components/seo/SEO";
-import { FileText, ChevronRight, X, Clock, CheckCircle2 } from "lucide-react";
+import { FileText, ChevronRight, X, Clock, CheckCircle2, RotateCcw } from "lucide-react";
 import "./MyPage.css";
 
 export default function MyPage() {
@@ -54,6 +54,9 @@ export default function MyPage() {
                     <button className="btn-mypage-logout" onClick={handleLogout}>로그아웃</button>
                 </div>
                 
+                <button type="button" className="mypage-reorder-link" onClick={() => nav("/orders")}>
+                    <RotateCcw size={21} aria-hidden="true" /><span><strong>주문내역 · 다시 주문</strong><small>지난 주문에서 자재와 수량을 바로 선택</small></span><ChevronRight size={20} aria-hidden="true"/>
+                </button>
                 <div className="mypage-content">
                     {/* User Info Section */}
                     <section className="mypage-section">

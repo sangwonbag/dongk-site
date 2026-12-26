@@ -1,0 +1,44 @@
+.order-reorder-action{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 20px 16px}
+.order-reorder-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border:1px solid #24483e;border-radius:9px;background:#24483e;color:white;font-size:14px;font-weight:700;cursor:pointer}
+.reorder-panel{margin:0 16px 16px;padding:20px;border:1px solid #d9e2db;border-radius:12px;background:#f7f9f7;color:#202b25;text-align:left;scroll-margin-top:96px}
+.reorder-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.reorder-heading h3{font-size:19px;line-height:1.3;margin:0 0 5px;color:#1e3029}
+.reorder-heading p,.reorder-tip{font-size:13px;color:#58665e;margin:0;line-height:1.5}
+.reorder-icon{display:grid;place-items:center;flex:0 0 44px;height:44px;border:0;background:transparent;color:#30423a;cursor:pointer;border-radius:8px}
+.reorder-all{display:flex;align-items:center;gap:9px;margin:16px 0 8px;min-height:32px;font-size:13px;font-weight:650}
+.reorder-all span{margin-left:auto;color:#58665e}
+.reorder-panel input[type=checkbox]{appearance:auto;accent-color:#24483e;width:20px;height:20px;flex:0 0 20px;margin:0;cursor:pointer}
+.reorder-list{display:grid;gap:8px}
+.reorder-row{display:grid;grid-template-columns:24px 64px minmax(0,1fr) 146px;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e1e6e1;border-radius:10px;min-width:0}
+.reorder-image{width:64px;height:64px;overflow:hidden;background:#ecefea;border-radius:7px}
+.reorder-image img{width:100%;height:100%;object-fit:cover}
+.reorder-product{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.reorder-product span,.reorder-product small,.reorder-qty small{font-size:12px;color:#58665e;line-height:1.4}
+.reorder-product strong{font-size:15px;line-height:1.35}
+.reorder-product b{font-size:14px;color:#24483e}
+.reorder-product em,.reorder-warning{font-size:12px;color:#925017;font-style:normal;font-weight:600}
+.reorder-qty{display:grid;gap:4px;text-align:center;min-width:0}
+.reorder-qty>div{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border:1px solid #d4dcd5;border-radius:8px;overflow:hidden}
+.reorder-qty button,.reorder-qty input{min-height:44px;background:white;border:0;color:#24372c;min-width:0;padding:0}
+.reorder-qty button{display:grid;place-items:center;cursor:pointer}
+.reorder-qty input{text-align:center;font-size:15px;font-weight:650;appearance:textfield;-moz-appearance:textfield;width:100%;border-inline:1px solid #edf0ed}
+.reorder-qty input::-webkit-inner-spin-button,.reorder-qty input::-webkit-outer-spin-button{appearance:none;margin:0}
+.reorder-summary{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px}
+.reorder-summary>div:first-child{display:grid;gap:3px;min-width:0}
+.reorder-summary span,.reorder-summary small{font-size:12px;color:#58665e}
+.reorder-summary strong{font-size:24px;line-height:1.3;color:#1c3026;overflow-wrap:anywhere}
+.reorder-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.reorder-actions button,.reorder-status button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:8px;padding:0 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.reorder-quote,.reorder-status button{background:#fff;border:1px solid #a5b3a9;color:#24483e}
+.reorder-next{background:#24483e;border:1px solid #24483e;color:#fff}
+.reorder-panel button:disabled{opacity:.45;cursor:not-allowed}
+.reorder-status{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px 0;font-size:14px}
+.reorder-tip{margin-top:12px}
+@media(max-width:640px){
+ .order-reorder-action{padding:0 14px 12px}.order-reorder-button{width:100%}
+ .reorder-panel{margin:0 10px 12px;padding:14px}
+ .reorder-row{grid-template-columns:22px 54px minmax(0,1fr);gap:9px;padding:10px}
+ .reorder-image{width:54px;height:54px}.reorder-qty{grid-column:2/-1;grid-template-columns:minmax(0,146px) 1fr;align-items:center;text-align:left}.reorder-warning{grid-column:1/-1}
+ .reorder-summary{display:grid;gap:12px}.reorder-actions{display:grid;grid-template-columns:1fr 1fr}.reorder-actions button{padding:0 6px;font-size:13px;white-space:normal;line-height:1.3}
+}
+@media(max-width:340px){.reorder-panel{padding:10px}.reorder-row{grid-template-columns:20px 42px minmax(0,1fr)}.reorder-image{width:42px;height:42px}.reorder-actions{grid-template-columns:1fr}}

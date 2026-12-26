@@ -323,3 +323,9 @@
     padding: 20px;
 }
 
+
+.mypage-reorder-link{display:flex;align-items:center;gap:13px;width:100%;margin:0 0 18px;padding:17px 18px;background:#f3f7f4;border:1px solid #d4e0d7;border-radius:12px;color:#24483e;text-align:left;cursor:pointer;min-height:74px}
+.mypage-reorder-link span{flex:1;display:grid;gap:5px;min-width:0}
+.mypage-reorder-link strong{font-size:16px;font-weight:750}
+.mypage-reorder-link small{font-size:12px;color:#57695e;line-height:1.4}
+.mypage-reorder-link:hover{background:#eaf2ec}
