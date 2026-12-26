@@ -25,7 +25,7 @@ export function buildMessage(job, settings) {
   const templateId = ids[(job.kind + '_' + job.audience).toUpperCase()];
   const variables = {};
   if (job.kind === 'quote') {
-    variables['#{접수번호}'] = 'Q-' + job.source_id.slice(0, 8).toUpperCase();
+    variables['#{접수번호}'] = 'EST-' + job.source_id.slice(0, 8).toUpperCase();
   } else {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(job.order_no || '') ||
         !Number.isSafeInteger(job.amount) || job.amount <= 0) return null;

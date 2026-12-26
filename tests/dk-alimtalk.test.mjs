@@ -29,7 +29,7 @@ const accepted = {
 
 test('all four templates use only approved variables and expose the detail ID only to staff', () => {
   const paid = { kind: 'paid', amount: 275000, order_no: 'DK-1234' };
-  const quoteVars = { '#{접수번호}': 'Q-ABCD0123' };
+  const quoteVars = { '#{접수번호}': 'EST-ABCD0123' };
   const paidVars = { '#{주문번호}': 'DK-1234', '#{결제금액}': '275,000' };
   for (const [job, templateId, variables] of [
     [customer, 'KA02', quoteVars],
