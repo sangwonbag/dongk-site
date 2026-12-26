@@ -1048,7 +1048,7 @@ export default function Materials() {
   };
 
   return (
-    <MainLayout>
+    <MainLayout hideFloatingContact>
       <SEO 
         title={seoTitle}
         description="동경바닥재 자재찾기 - KCC, LX, 동신, 재영, 이건 등 국내 주요 바닥재 자재를 상품명, 제품코드, 규격별로 편리하게 검색하고 상세 정보를 확인하세요."

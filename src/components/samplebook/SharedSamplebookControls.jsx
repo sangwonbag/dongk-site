@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { BookmarkPlus, BookmarkCheck, Share2 } from "lucide-react";
+import { BookmarkPlus, BookmarkCheck, Share2, MessageCircle, Phone, FileText } from "lucide-react";
 import { cleanRefs, toggleRef, MAX_SHARE_ITEMS, SHARE_PATH, DRAFT_KEY } from "../../utils/sharedSamplebook.mjs";
 import "./SharedSamplebook.css";
+import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
 const EVENT = "dkfloor:samplebook-draft";
 let memory = [];
 function readDraft() {
@@ -38,10 +39,15 @@ export function useSamplebookDraft() {
 }
 export function SamplebookDraftBar({ draft }) {
   return <section className="sharebook-bar" aria-label="공유 샘플북">
-    <div><strong>나만의 공유 샘플북</strong><p>마음에 드는 품번·카탈로그를 담아 고객이나 가족에게 보내세요. 공유 목록에는 가격이 표시되지 않습니다.</p>
+    <div className="sharebook-bar-copy"><strong>나만의 공유 샘플북</strong><p>마음에 드는 품번·카탈로그를 담아 공유하세요. 공유 목록에는 가격이 표시되지 않습니다.</p>
       {draft.notice && <p role="status" className="sharebook-notice">{draft.notice}</p>}
     </div>
     <Link className="sharebook-primary" to={SHARE_PATH}><Share2 size={17} aria-hidden="true" /> 담은 목록 {draft.refs.length}/{MAX_SHARE_ITEMS}</Link>
+    <nav className="catalog-contact-links" aria-label="자재·시공 상담">
+      <Link to="/estimate/request"><FileText size={15} aria-hidden="true" /> 견적 문의</Link>
+      <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> 카톡 문의</a>
+      <a href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={15} aria-hidden="true" /> 전화 문의</a>
+    </nav>
   </section>;
 }
 export function SamplebookToggle({ selected, onToggle }) {

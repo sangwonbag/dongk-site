@@ -87,3 +87,37 @@ test.describe("mixed catalog and SKU layout", () => {
     });
   }
 });
+
+
+test.describe("catalog and product listing card actions", () => {
+  for (const viewport of [{width:320,height:740},{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]) {
+    test("browse, select and share at " + viewport.width, async ({page}) => {
+      await page.setViewportSize(viewport);
+      for (const [path, selector] of [["/samplebooks",".sb-card"],["/materials?q=TS5548P",".material-card"]]) {
+        await page.goto(path);
+        const card=page.locator(selector).first();
+        await expect(card).toBeVisible({timeout:30000});
+        const row=card.locator(".catalog-action-row");
+        const add=row.getByRole("button",{name:"샘플북 담기",exact:true});
+        await expect(add).toBeVisible();
+        await expect(page.locator(".floating-buttons-container,.right-float-mobile,.right-float-desktop")).toHaveCount(0);
+        await expect(page.getByRole("navigation",{name:"자재·시공 상담"})).toBeVisible();
+        const geometry=await row.evaluate(el=>{
+          const [a,b]=[...el.children].map(x=>x.getBoundingClientRect());
+          return {same:Math.abs(a.top-b.top)<2,gap:b.left-a.right,height:Math.min(a.height,b.height),overflow:document.documentElement.scrollWidth>innerWidth};
+        });
+        expect(geometry.same).toBe(true);
+        expect(geometry.gap).toBeGreaterThanOrEqual(0);
+        expect(geometry.gap).toBeLessThanOrEqual(12);
+        expect(geometry.height).toBeGreaterThanOrEqual(44);
+        expect(geometry.overflow).toBe(false);
+        await add.scrollIntoViewIfNeeded();
+        expect(await add.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+        await add.click();
+        await expect(row.getByRole("button",{name:"샘플북 담김",exact:true})).toHaveAttribute("aria-pressed","true");
+        await row.getByRole("button",{name:"샘플북 담김",exact:true}).click();
+        await expect(add).toHaveAttribute("aria-pressed","false");
+      }
+    });
+  }
+});

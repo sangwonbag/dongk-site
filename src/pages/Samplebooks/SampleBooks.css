@@ -408,3 +408,29 @@
 
 .sb-catalog-index-link { margin: 0 0 12px; font-size: 14px; }
 .sb-catalog-index-link a { color: #57411f; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Catalog cards use the same compact media and paired actions as shared samplebooks. */
+.samplebooks-page .samplebooks-container {width:100%;min-width:0;box-sizing:border-box}
+.samplebooks-page .sb-content {min-width:0}
+.samplebooks-page .sb-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));align-items:start;gap:16px}
+.samplebooks-page .sb-card {min-width:0;border:1px solid #e1e5df;border-radius:15px;box-shadow:0 2px 8px #25332b08}
+.samplebooks-page .sb-card.is-chosen {border-color:#5b8069;box-shadow:0 0 0 1px #5b8069}
+.samplebooks-page .sb-card-cover {height:clamp(170px,18vw,220px);aspect-ratio:auto;background:#f1f2ef}
+.samplebooks-page .sb-card-cover img {object-fit:contain}
+.samplebooks-page .sb-card-info {min-width:0;padding:15px;gap:5px}
+.samplebooks-page .sb-card-title {font-size:16px;line-height:1.4;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
+.samplebooks-page .sb-card-desc {margin:0;overflow-wrap:anywhere}
+.samplebooks-page .sb-brand-tag {color:#657067;margin:0}
+.samplebooks-page .sb-original-pdf,.samplebooks-page .sb-catalog-detail-link {margin:3px 0;overflow-wrap:anywhere}
+.samplebooks-page .sb-card-footer {margin:8px 0 0;padding:0;border:0;display:grid;align-items:stretch}
+.samplebooks-page .sb-card-footer .catalog-view-btn {padding:9px 6px;border-radius:9px;font-size:12px}
+.samplebooks-page .sb-card-footer .catalog-view-btn:hover {color:#263d30;background:#f5f7f4;border-color:#a2bda8}
+.samplebooks-page .sb-card:hover .sb-open-btn {background:#fff;color:#3b4c41;border-color:#d7ded7}
+.samplebooks-page .sb-card:hover .sb-open-btn:hover {background:#f5f7f4;color:#263d30;border-color:#a2bda8}
+.samplebooks-page .sb-search-input{box-sizing:border-box;min-width:0}
+@media(max-width:679px){
+  .samplebooks-page .sb-grid {grid-template-columns:minmax(0,1fr);gap:12px}
+  .samplebooks-page .sb-card-cover {height:clamp(145px,44vw,220px)}
+  .samplebooks-page .sb-card-info {padding:13px}
+  .samplebooks-page .sb-card:hover,.samplebooks-page .sb-card:hover .sb-card-cover img{transform:none}
+}
