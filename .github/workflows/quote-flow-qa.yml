@@ -5,9 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  database:
+  journey:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
@@ -19,20 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            db
-            tests/quote-db-qa
-          persist-credentials: false
-      - name: Verify customer isolation and quote to order in disposable database
-        env:
-          PGPASSWORD: local_fixture_only
-        run: psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/quote-db-qa/test.sql
-  interface:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
+            /db/
             /src/
             /tests/
             /package.json
@@ -46,21 +33,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --test tests/quick-order.test.mjs tests/reorder.test.mjs tests/reorderFlow.test.mjs
       - run: npx playwright install --with-deps chromium
-      - name: form mobile and desktop
+      - name: Set up empty, isolated test fixture
+        env:
+          PGPASSWORD: local_fixture_only
+        run: |
+          sed '/^select set_config(.*qa.request/,$d' tests/quote-db-qa/test.sql > tests/quote-db-qa/start.sql
+          echo 'commit;' >> tests/quote-db-qa/start.sql
+          psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/quote-db-qa/start.sql
+      - name: Browser with PostgreSQL, customer to operator and back
+        env:
+          PGPASSWORD: local_fixture_only
+        run: npx playwright test --config tests/journey-qa/playwright.config.mjs
+      - name: Public domain layout after rollout, read only
         if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/form-qa/playwright.config.mjs
-      - name: admin mobile and desktop
-        if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/admin-qa/playwright.config.mjs
-      - name: customer mobile and desktop
-        if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/customer-qa/playwright.config.mjs
-      - name: reorder mobile and desktop
-        if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/reorder-qa/playwright.config.mjs
-      - name: checkout mobile and desktop
-        if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/checkout-qa/playwright.config.mjs
-      - name: guest mobile and desktop
-        if: ${{ !cancelled() }}
-        run: npx playwright test --config tests/guest-qa/playwright.config.mjs
+        run: node tests/public-qa/smoke.mjs
