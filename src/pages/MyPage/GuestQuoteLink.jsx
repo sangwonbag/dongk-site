@@ -22,7 +22,7 @@ export default function GuestQuoteLink({ receipt }) {
   const [notice,setNotice] = useState("");
   const [hidden,setHidden] = useState(false);
   const navigate = useNavigate();
-  const signed = user?.isLoggedIn && user?.id && !user.inquiryOperator && !["admin","staff"].includes(user.role);
+  const signed = user?.isLoggedIn && user?.id && !user.legacyCustomer && !user.inquiryOperator && !["admin","staff"].includes(user.role);
   if (!entry?.receipt || hidden) return null;
   function discard() {
     try { if (pending()?.id === entry.id) sessionStorage.removeItem(key); } catch { /* optional */ }
@@ -46,7 +46,7 @@ export default function GuestQuoteLink({ receipt }) {
   }
   return <section className="dk-guest-link">
     <strong>비회원 견적을 내 계정에 연결</strong>
-    <p>{signed ? "접수한 견적을 현재 고객 계정에서 확인하고 주문할 수 있어요." : "이 탭에서 고객 계정으로 로그인한 뒤 24시간 안에 연결해 주세요. 연결하지 않아도 문의는 접수됩니다."}</p>
+    <p>{signed ? "접수한 견적을 현재 고객 계정에서 확인하고 주문할 수 있어요." : "이 탭에서 이메일 또는 카카오 계정으로 로그인한 뒤 접수 시점부터 24시간 안에 연결해 주세요. 연결하지 않아도 문의는 접수됩니다."}</p>
     {signed && <p>EST-{entry.id.slice(0,8).toUpperCase()} · {user.name || user.username || "로그인한 계정"}</p>}
     <button type="button" disabled={busy} onClick={link}>{busy ? "연결 중…" : signed ? "이 계정에 견적 연결" : "로그인하고 견적 연결"}</button>
     {!receipt && <button type="button" onClick={discard} disabled={busy}>연결 안 함</button>}

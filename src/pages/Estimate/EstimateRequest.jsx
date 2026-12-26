@@ -354,7 +354,7 @@ export default function EstimateRequest() {
 
             {receipt?.linked ? (
               <div className="quote-receipt-next">
-                <p>담당자가 견적을 확정하면 마이페이지에서 금액을 확인하고 바로 주문할 수 있어요.</p>
+                <p>담당자가 확정하면 마이페이지에서 견적을 확인하고 결제를 진행할 수 있어요.</p>
                 <button type="button" onClick={() => navigate('/mypage/estimates?quote=' + encodeURIComponent(receipt.id))}>내 견적 확인하기</button>
               </div>
             ) : <GuestQuoteLink receipt={receipt} />}
@@ -501,6 +501,7 @@ export default function EstimateRequest() {
         canonical="https://dkfloor.co.kr/estimate"
       />
       <div className="container est-page">
+        {currentUser?.isLoggedIn && <GuestQuoteLink />}
         {/* Page Header */}
         <div className="est-header">
           <h1>무료 견적문의</h1>

@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useAuth } from "../../contexts/AuthContext";
-import { getCustomerEstimates } from "../../services/estimateInquiryService";
-import CustomerEstimateView from "./CustomerEstimateView";
 import MyQuotes from "./MyQuotes";
 import GuestQuoteLink from "./GuestQuoteLink";
 import SEO from "../../components/seo/SEO";
-import { ChevronRight, X, CheckCircle2, RotateCcw } from "lucide-react";
+import { ChevronRight, RotateCcw } from "lucide-react";
 import "./MyPage.css";
 
 export default function MyPage() {
@@ -52,7 +50,6 @@ function Account({ user, operator, logout }) {
             <div className="mypage-content">
                 {!operator && <GuestQuoteLink />}
                 <MyQuotes user={user} operator={operator} />
-                <LegacyEstimates user={user} />
                 {/* User Info Section */}
                 <section className="mypage-section">
                     <h2 className="section-title">내 정보</h2>
@@ -88,89 +85,6 @@ function Account({ user, operator, logout }) {
                     </div>
                 </section>
             </div>
-        </>
-    );
-}
-
-// Older estimates use a separate store. Their availability must never block the inquiry inbox.
-function LegacyEstimates({ user }) {
-    const [estimates, setEstimates] = useState([]);
-    const [selectedEstimate, setSelectedEstimate] = useState(null);
-    useEffect(() => {
-        let active = true;
-        getCustomerEstimates({ id: user.id }).then(rows => {
-            if (active && Array.isArray(rows)) setEstimates(rows);
-        }).catch(() => { /* Some installations have no legacy estimate table. */ });
-        return () => { active = false; };
-    }, [user.id]);
-
-    if (!estimates.length) return null;
-    return (
-        <>
-            <section className="mypage-section mq-legacy">
-                <div className="section-title-row">
-                    <h2 className="section-title">이전 상담 및 견적</h2>
-                    <span className="count-badge">{estimates.length}건</span>
-                </div>
-                <div className="mypage-estimate-list">
-                    {estimates.map(item => {
-                        const firstItem = item.selected_items && item.selected_items.length > 0 ? item.selected_items[0] : null;
-                        const matName = firstItem ? (firstItem.product_name || firstItem.name) : '선택 자재';
-                        const isConfirmed = Boolean(item.quote_confirmed || item.quote_confirmed_at || (item.status === '견적 안내' && Number(item.final_amount) > 0));
-                        const displayTotal = isConfirmed && item.final_amount && Number(item.final_amount) > 0 
-                          ? Number(item.final_amount) 
-                          : (isConfirmed && item.total && Number(item.total) > 0 ? Number(item.total) : 0);
-
-                        return (
-                            <button type="button" key={item.id} className="mypage-estimate-card" onClick={() => setSelectedEstimate(item)}>
-                                <span className="card-top font-mono">
-                                    <span>접수일: {new Date(item.created_at).toLocaleDateString('ko-KR')}</span>
-                                    <span className="est-no">[{item.estimate_no || item.id.substring(0, 8)}]</span>
-                                </span>
-                                <span className="card-mid">
-                                    <strong className="mat-title">{matName} {item.selected_items?.length > 1 ? `외 ${item.selected_items.length - 1}건` : ''}</strong>
-                                    <span className="badge-wrap">
-                                        {item.customer_response === 'approved' ? (
-                                            <span className="badge-status badge-approved"><CheckCircle2 size={12} /> 진행 요청 완료</span>
-                                        ) : item.customer_response === 'on_hold' ? (
-                                            <span className="badge-status badge-hold">고객 보류</span>
-                                        ) : (
-                                            <span className="badge-status badge-ready">{item.status || '상담 진행 중'}</span>
-                                        )}
-                                    </span>
-                                </span>
-                                <span className="card-bot">
-                                    <span className="location-text">현장: {item.site_address || '주소 미입력'} ({item.area_pyeong ? `${item.area_pyeong}평` : '-'})</span>
-                                    <span className="amount-text font-mono">
-                                        {isConfirmed && displayTotal > 0 ? `${displayTotal.toLocaleString()}원` : '견적 산정 중'}
-                                        <ChevronRight size={16} />
-                                    </span>
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </section>
-            {/* Customer Quote Detail Modal */}
-            {selectedEstimate && (
-                <div className="customer-modal-overlay" onClick={() => setSelectedEstimate(null)}>
-                    <div role="dialog" aria-modal="true" aria-label="이전 시공 견적 상세서" className="customer-modal-content" onClick={e => e.stopPropagation()}>
-                        <div className="customer-modal-header">
-                            <h2>시공 견적 상세서</h2>
-                            <button type="button" aria-label="견적 닫기" className="btn-modal-close" onClick={() => setSelectedEstimate(null)}>
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <div className="customer-modal-body">
-                            <CustomerEstimateView
-                                estimateData={selectedEstimate}
-                                isModal={true}
-                                onClose={() => setSelectedEstimate(null)}
-                            />
-                        </div>
-                    </div>
-                </div>
-            )}
         </>
     );
 }

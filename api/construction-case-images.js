@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { verifyCatalogOperator } from '../server/verifyCatalogOperator.js';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: '.env.local' });
@@ -9,64 +9,7 @@ const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif']);
 const ALLOWED_MIME_PREFIX = 'image/';
 
-function getSupabaseAdmin() {
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error('서버의 Supabase 서비스 키 설정이 누락되었습니다.');
-  }
-  return createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-function getHeader(req, name) {
-  const lower = name.toLowerCase();
-  return req.headers?.[lower] || req.headers?.[name] || '';
-}
-
-async function verifyAdminRequest(req, supabaseAdmin) {
-  // 1. Check Supabase Auth Bearer JWT if provided
-  const authHeader = String(getHeader(req, 'authorization') || '').trim();
-  if (authHeader.toLowerCase().startsWith('bearer ')) {
-    const token = authHeader.slice(7).trim();
-    if (token) {
-      const { data: userData, error: authErr } = await supabaseAdmin.auth.getUser(token);
-      if (!authErr && userData?.user?.id) {
-        const { data: profile } = await supabaseAdmin
-          .from('profiles')
-          .select('id, username, role')
-          .eq('id', userData.user.id)
-          .eq('role', 'admin')
-          .maybeSingle();
-        if (profile) {
-          return { ok: true, admin: profile };
-        }
-      }
-    }
-  }
-
-  // 2. Check verified admin profile headers (used by dongk3089 admin session)
-  const adminId = String(getHeader(req, 'x-admin-user-id') || '').trim();
-  const adminUsername = String(getHeader(req, 'x-admin-username') || '').trim();
-  if (!adminId || !adminUsername) {
-    return { ok: false, status: 401, error: '관리자 인증 정보가 필요합니다.' };
-  }
-
-  const { data: profile, error: profileErr } = await supabaseAdmin
-    .from('profiles')
-    .select('id, username, role')
-    .eq('id', adminId)
-    .eq('username', adminUsername)
-    .eq('role', 'admin')
-    .maybeSingle();
-
-  if (profileErr || !profile) {
-    return { ok: false, status: 403, error: '관리자 권한이 없는 요청입니다.' };
-  }
-
-  return { ok: true, admin: profile };
-}
+const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 
 function sanitizeExtension(fileName = '', contentType = '') {
   const rawExt = String(fileName).split('.').pop()?.toLowerCase()?.replace(/[^a-z0-9]/g, '') || '';
@@ -86,21 +29,13 @@ function sanitizeExtension(fileName = '', contentType = '') {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST,DELETE,OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Authorization, Content-Type, X-Admin-User-Id, X-Admin-Username'
-  );
-
+  res.setHeader('Cache-Control', 'private, no-store');
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   try {
-    const supabaseAdmin = getSupabaseAdmin();
-    const authResult = await verifyAdminRequest(req, supabaseAdmin);
+    const authResult = await verifyCatalogOperator(req, supabaseUrl);
     if (!authResult.ok) {
       return res.status(authResult.status).json({
         success: false,
@@ -108,6 +43,7 @@ export default async function handler(req, res) {
       });
     }
 
+    const supabase = authResult.client;
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
 
     // POST: Admin-verified actions (signed upload URL, save case, delete case)
@@ -139,7 +75,7 @@ export default async function handler(req, res) {
         };
 
         if (id) {
-          const { data: updated, error: updErr } = await supabaseAdmin
+          const { data: updated, error: updErr } = await supabase
             .from('construction_cases')
             .update(sanitizedPayload)
             .eq('id', id)
@@ -151,7 +87,7 @@ export default async function handler(req, res) {
           return res.status(200).json({ success: true, data: updated });
         } else {
           const insertPayload = { ...sanitizedPayload, created_at: new Date().toISOString() };
-          let { data: inserted, error: insErr } = await supabaseAdmin
+          let { data: inserted, error: insErr } = await supabase
             .from('construction_cases')
             .insert(insertPayload)
             .select()
@@ -159,14 +95,14 @@ export default async function handler(req, res) {
 
           // Recover automatically if PostgreSQL serial sequence lags behind manual bulk inserts
           if (insErr && (insErr.code === '23505' || String(insErr.message || '').includes('construction_cases_pkey'))) {
-            const { data: maxRow } = await supabaseAdmin
+            const { data: maxRow } = await supabase
               .from('construction_cases')
               .select('id')
               .order('id', { ascending: false })
               .limit(1)
               .maybeSingle();
             const nextId = (Number(maxRow?.id) || 0) + 1;
-            const retry = await supabaseAdmin
+            const retry = await supabase
               .from('construction_cases')
               .insert({ ...insertPayload, id: nextId })
               .select()
@@ -188,7 +124,7 @@ export default async function handler(req, res) {
         if (!id) {
           return res.status(400).json({ success: false, error: '삭제할 시공사례 ID가 누락되었습니다.' });
         }
-        const { error: delErr } = await supabaseAdmin
+        const { error: delErr } = await supabase
           .from('construction_cases')
           .delete()
           .eq('id', id);
@@ -224,7 +160,7 @@ export default async function handler(req, res) {
       const safeFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 10)}.${ext}`;
       const filePath = `cases/${safeFileName}`;
 
-      const { data: signedData, error: signErr } = await supabaseAdmin.storage
+      const { data: signedData, error: signErr } = await supabase.storage
         .from(BUCKET_NAME)
         .createSignedUploadUrl(filePath);
 
@@ -235,7 +171,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const { data: publicData } = supabaseAdmin.storage
+      const { data: publicData } = supabase.storage
         .from(BUCKET_NAME)
         .getPublicUrl(signedData.path);
 
@@ -256,7 +192,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, error: '삭제할 유효한 이미지 경로가 아닙니다.' });
       }
 
-      const { error: delErr } = await supabaseAdmin.storage
+      const { error: delErr } = await supabase.storage
         .from(BUCKET_NAME)
         .remove([path]);
 
@@ -268,11 +204,10 @@ export default async function handler(req, res) {
     }
 
     return res.status(405).json({ success: false, error: 'Method not allowed' });
-  } catch (err) {
-    console.error('[API construction-case-images Error]:', err);
+  } catch {
     return res.status(500).json({
       success: false,
-      error: err.message || '시공사례 이미지 처리 중 서버 오류가 발생했습니다.',
+      error: '시공사례 이미지 처리 중 서버 오류가 발생했습니다.',
     });
   }
 }

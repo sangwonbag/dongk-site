@@ -36,11 +36,19 @@ export async function submitStoreQuote(row) {
   // Keep inquiries available to guests and legacy profiles without a customer session.
   const local = getCurrentUser();
   let uid = null;
-  if (local?.isLoggedIn && !local.inquiryOperator && !["admin","staff"].includes(local.role)) {
+  if (local?.isLoggedIn && !local.legacyCustomer && !local.inquiryOperator && !["admin","staff"].includes(local.role)) {
     const { data } = await supabase.auth.getSession();
     if (data?.session?.user?.id === local.id && !data.session.user.is_anonymous) uid = local.id;
   }
-  const result = await rpc("dk_submit_quote_request", {p_request: {...row, ...trafficInsertFields()}, p_customer: uid});
+  const request = {...row, ...trafficInsertFields()};
+  let result;
+  try {
+    result = await rpc("dk_submit_quote_request", {p_request: request, p_customer: uid});
+  } catch (error) {
+    // Only this explicit pre-insert rejection is safe to retry as a guest.
+    if (!uid || error.code !== "ORDER_CUSTOMER_AUTH_REQUIRED") throw error;
+    result = await rpc("dk_submit_quote_request", {p_request: request, p_customer: null});
+  }
   if (!result.id) throw issue();
   return { ...result, estimate_no: 'EST-' + result.id.slice(0,8).toUpperCase() };
 }

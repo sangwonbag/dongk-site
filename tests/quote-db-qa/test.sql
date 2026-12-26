@@ -277,6 +277,7 @@ begin
   assert first_order->>'status'='submitted' and first_order->>'payment_status'='unpaid';
   assert first_order->>'user_id'=buyer::text and first_order->>'confirmed_quote'='true';
   assert (first_order->>'total_amount')::numeric=121000 and (first_order->>'shipping_fee')::numeric=5000;
+  assert first_order->>'delivery_request_date' is null, 'internal work schedule must not be shown as customer delivery request';
   assert first_order#>>'{order_items,0,product_code}'='TS5548P' and first_order#>>'{order_items,0,category}'='데코타일';
   assert first_order->>'memo' like '%세금계산서%' and first_order->>'memo' like '%입금자명%';
   response:=public.dk_checkout_store_quote(new_id,current_rev,buyer,form);

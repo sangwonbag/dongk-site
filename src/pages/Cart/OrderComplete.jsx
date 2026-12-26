@@ -210,12 +210,12 @@ export default function OrderComplete() {
                         {item.spec && <p className="item-row-spec">규격: {item.spec}</p>}
                         <div className="item-row-pricing">
                           <span className="item-row-qty">
-                            {isDecoTile(item) 
+                            {quoted ? Number(item.quantity).toLocaleString("ko-KR") + (item.unit === "BOX" ? "박스" : (item.unit || "개")) : isDecoTile(item) 
                               ? `${item.quantity}박스 (${item.quantity}평)` 
                               : `${item.quantity} ${item.unit || "개"}`}
                           </span>
                           <span className="item-row-price-unit">(@ {item.unit_price?.toLocaleString()}원)</span>
-                          <strong className="item-row-total">{(item.unit_price * item.quantity)?.toLocaleString()}원</strong>
+                          <strong className="item-row-total">{Math.round(item.unit_price * item.quantity).toLocaleString()}원</strong>
                         </div>
                       </div>
                     </div>
@@ -257,8 +257,8 @@ export default function OrderComplete() {
                   </div>
                 )}
                 <div className="details-row">
-                  <span className="details-lbl">배송 요청사항</span>
-                  <span className="details-val">{memoText || "없음"}</span>
+                  <span className="details-lbl">{quoted ? "견적 내용" : "배송 요청사항"}</span>
+                  <span className="details-val">{quoted ? <button className="checkout-text-action" type="button" onClick={()=>navigate("/mypage/estimates")}>내 견적 보기</button> : memoText || "없음"}</span>
                 </div>
               </div>
             </div>
@@ -285,6 +285,10 @@ export default function OrderComplete() {
                 {!quoted && shippingSummary.groups.length > 1 && shippingSummary.groups.some(group => group.method !== "pickup") && (
                   <p className="text-gray">서로 다른 브랜드는 각각 배송되며, 착불 운임도 배송별로 적용됩니다.</p>
                 )}
+                {quoted && <div className="details-row">
+                  <span className="details-lbl">부가세</span>
+                  <span className="details-val">{amount > order.subtotal ? (amount - order.subtotal).toLocaleString() + "원" : "금액에 포함"}</span>
+                </div>}
                 <div className="details-row total-amount-row">
                   <span className="details-lbl">총 결제금액</span>
                   <strong className="details-val price-highlight">

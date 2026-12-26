@@ -61,3 +61,6 @@ jobs:
       - name: checkout mobile and desktop
         if: ${{ !cancelled() }}
         run: npx playwright test --config tests/checkout-qa/playwright.config.mjs
+      - name: guest mobile and desktop
+        if: ${{ !cancelled() }}
+        run: npx playwright test --config tests/guest-qa/playwright.config.mjs

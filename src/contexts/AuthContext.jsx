@@ -19,11 +19,11 @@ export function AuthProvider({ children }) {
         setAuthStatus('authenticated');
 
         // 백그라운드에서 계정 유효성 비차단 확인 (화면 정지 없음)
-        if (supabase && !localUser.inquiryOperator) {
+        if (supabase && !localUser.inquiryOperator && !localUser.legacyCustomer) {
           supabase
             .from('profiles')
             .select('id, username, name, phone, company_name, user_type, role')
-            .eq('username', localUser.username)
+            .eq('id', localUser.id)
             .limit(1)
             .maybeSingle()
             .then(({ data: profile, error: profileErr }) => {
@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
               phone: profile?.phone || sUser.user_metadata?.phone || '',
               company_name: profile?.company_name || null,
               user_type: profile?.user_type || '일반',
-              role: profile?.role || 'user',
+              role: 'user',
               email: sUser.email || null,
               isLoggedIn: true
             };
@@ -133,7 +133,7 @@ export function AuthProvider({ children }) {
                 phone: profile?.phone || sUser.user_metadata?.phone || '',
                 company_name: profile?.company_name || null,
                 user_type: profile?.user_type || '일반',
-                role: profile?.role || 'user',
+                role: 'user',
                 email: sUser.email || null,
                 isLoggedIn: true
               };
