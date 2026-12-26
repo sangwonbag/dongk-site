@@ -60,6 +60,7 @@
 
   .mobile-header-title {
     font-size: 16px;
+    line-height: 1.35;
     font-weight: 700;
     color: var(--primary, #1a1a1a);
     margin: 0;

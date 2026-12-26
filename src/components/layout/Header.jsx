@@ -304,6 +304,7 @@ export default function Header() {
               <input
                 type="text"
                 className="header-search-input-wide"
+                aria-label="상품번호, 브랜드, 색상, 자재명 검색"
                 placeholder="상품번호, 브랜드, 색상, 자재명을 검색하세요"
                 value={q}
                 onChange={(e) => {

@@ -519,12 +519,12 @@
 }
 
 .est-actions .btn-submit {
-  background: var(--point-gold);
-  color: #ffffff;
+  background: var(--dk-design-gold);
+  color: var(--text);
 }
 
 .est-actions .btn-submit:hover {
-  background-color: var(--point-gold-hover);
+  background-color: var(--dk-design-gold-hover);
 }
 
 /* Error logs list */
