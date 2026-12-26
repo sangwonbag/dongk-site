@@ -1158,15 +1158,25 @@ export async function getProductDetailImages(productId, productCode = '', produc
   }
 }
 
+async function adminImageRequest() {
+  const { requireVerifiedOrderAdmin } = await import('./orderAccess.js');
+  const client = await requireVerifiedOrderAdmin();
+  const { data, error } = await client.auth.getSession();
+  const token = data?.session?.access_token;
+  if (error || !token) throw new Error('관리자 계정으로 다시 로그인해 주세요.');
+  return { client, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } };
+}
+
 /**
  * 관리자용: 상품의 상세 이미지 목록 저장
  */
 export async function saveProductDetailImages(productId, images) {
   if (!productId) throw new Error('상품 ID가 지정되지 않았습니다.');
 
+  const { headers } = await adminImageRequest();
   const res = await fetch('/api/detail-images', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       productId: Number(productId),
       images: (images || []).map((img, idx) => ({
@@ -1194,19 +1204,20 @@ export async function saveProductDetailImages(productId, images) {
 export async function uploadDetailImageFile(file, productId) {
   if (!file) throw new Error('업로드할 파일이 없습니다.');
 
+  const { client, headers } = await adminImageRequest();
   // 브라우저 직접 업로드 (materials 버킷)
-  if (supabase) {
+  if (client) {
     const fileExt = file.name.split('.').pop();
     const cleanExt = fileExt ? fileExt.toLowerCase() : 'webp';
     const fileName = `detail_${Date.now()}_${Math.random().toString(36).substring(7)}.${cleanExt}`;
     const filePath = `detail-images/${productId || 'misc'}/${fileName}`;
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await client.storage
       .from('materials')
       .upload(filePath, file, { cacheControl: '3600', upsert: true });
 
     if (!uploadError) {
-      const { data: { publicUrl } } = supabase.storage
+      const { data: { publicUrl } } = client.storage
         .from('materials')
         .getPublicUrl(filePath);
 
@@ -1221,9 +1232,9 @@ export async function uploadDetailImageFile(file, productId) {
     reader.onload = async () => {
       try {
         const base64Data = reader.result;
-        const res = await fetch('/api/detail-images/upload', {
+        const res = await fetch('/api/detail-images', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({
             productId,
             fileName: file.name,

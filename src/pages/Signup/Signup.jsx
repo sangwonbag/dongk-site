@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
+import { getSafeRedirectUrl } from "../../utils/urlUtils";
 import { checkDuplicateUsername } from "../../lib/auth";
 import { useAuth } from "../../contexts/AuthContext";
 import SEO from "../../components/seo/SEO";
@@ -14,6 +15,8 @@ export default function Signup() {
     const nav = useNavigate();
     const location = useLocation();
     const { signup } = useAuth();
+    const redirect = getSafeRedirectUrl(new URLSearchParams(location.search).get("redirect"), "");
+    const loginPath = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
     
     // Form fields
     const [username, setUsername] = useState("");
@@ -149,8 +152,8 @@ export default function Signup() {
             setPasswordError("비밀번호를 입력해주세요.");
             return;
         }
-        if (password.length < 4) {
-            setPasswordError("비밀번호는 4자 이상 입력해주세요.");
+        if (password.length < 8) {
+            setPasswordError("비밀번호는 8자 이상 입력해 주세요.");
         } else {
             setPasswordError("");
         }
@@ -177,12 +180,12 @@ export default function Signup() {
 
     // Email validation check
     const handleEmailBlur = () => {
-        if (!email) {
-            setEmailError("");
+        if (!email.trim()) {
+            setEmailError("로그인에 사용할 이메일을 입력해 주세요.");
             return;
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!emailRegex.test(email.trim())) {
             setEmailError("올바른 이메일 형식을 입력해주세요.");
         } else {
             setEmailError("");
@@ -244,11 +247,11 @@ export default function Signup() {
         const cleanedPhone = phone.replace(/\D/g, "");
 
         const isUsernameOk = username.trim().length >= 4 && !usernameError && usernameSuccess;
-        const isPasswordOk = password.length >= 4 && !passwordError;
+        const isPasswordOk = password.length >= 8 && !passwordError;
         const isPasswordConfirmOk = password === passwordConfirm && !passwordConfirmError;
         const isNameOk = name.trim().length >= 1;
         const isPhoneOk = cleanedPhone.length >= 10 && !phoneError;
-        const isEmailOk = !email.trim() || !emailError;
+        const isEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && !emailError;
 
         return (
             isUsernameOk &&
@@ -296,6 +299,7 @@ export default function Signup() {
         const now = new Date().toISOString();
         const dataToSave = {
             username: username.trim(),
+            email: email.trim().toLowerCase(),
             password: password,
             name: name.trim(),
             phone: phone,
@@ -309,15 +313,14 @@ export default function Signup() {
             terms_agreed_at: now,
             privacy_agreed_at: now,
             age_confirmed_at: now,
-            memo: email.trim() ? `이메일: ${email.trim()}` : null,
             role: 'user'
         };
 
         try {
             const res = await signup(dataToSave);
             if (res.success) {
-                alert("회원가입이 완료되었습니다. 로그인 화면으로 이동합니다.");
-                nav(`/login${location.search}`);
+                alert("가입한 이메일의 인증 메일을 확인해 주세요. 인증을 마친 뒤 이메일과 비밀번호로 로그인해 주세요.");
+                nav(loginPath);
             } else {
                 setSubmitError(res.message || "회원가입 처리 중 실패했습니다.");
             }
@@ -341,16 +344,36 @@ export default function Signup() {
                         </div>
                         <h2>회원가입</h2>
                         <p className="description">
-                            동경바닥재 회원가입을 통해 편리한 온라인 주문 서비스를 이용해보세요.
+                            가입 후 이메일과 비밀번호로 로그인해 주세요. 아이디는 프로필에 사용됩니다.
                         </p>
                     </div>
 
                     <form onSubmit={handleSignupSubmit} className="signup-korean-form">
                         
+                        {/* 로그인 이메일 */}
+                        <div className="form-group-korean">
+                            <label className="korean-label" htmlFor="email">
+                                로그인 이메일 <span className="red-star">*</span>
+                            </label>
+                            <input
+                                type="email"
+                                id="email"
+                                autoComplete="email"
+                                required
+                                placeholder="example@email.com"
+                                value={email}
+                                onChange={(e) => { setEmail(e.target.value); setEmailError(""); }}
+                                onBlur={handleEmailBlur}
+                                className={`korean-input ${emailError ? "error" : ""}`}
+                                maxLength={50}
+                            />
+                            {emailError && <span className="error-text">{emailError}</span>}
+                        </div>
+
                         {/* 1. 아이디 */}
                         <div className="form-group-korean">
                             <label className="korean-label" htmlFor="username">
-                                아이디 <span className="red-star">*</span>
+                                프로필 아이디 <span className="red-star">*</span>
                             </label>
                             <input
                                 type="text"
@@ -374,8 +397,10 @@ export default function Signup() {
                             </label>
                             <input
                                 type="password"
+                                minLength={8}
+                                autoComplete="new-password"
                                 id="password"
-                                placeholder="비밀번호 4자 이상"
+                                placeholder="비밀번호 8자 이상"
                                 value={password}
                                 onChange={handlePasswordChange}
                                 onBlur={handlePasswordBlur}
@@ -392,6 +417,8 @@ export default function Signup() {
                             </label>
                             <input
                                 type="password"
+                                minLength={8}
+                                autoComplete="new-password"
                                 id="passwordConfirm"
                                 placeholder="비밀번호 재입력"
                                 value={passwordConfirm}
@@ -470,24 +497,6 @@ export default function Signup() {
                                 maxLength={13}
                             />
                             {phoneError && <span className="error-text">{phoneError}</span>}
-                        </div>
-
-                        {/* 7. 이메일 */}
-                        <div className="form-group-korean">
-                            <label className="korean-label" htmlFor="email">
-                                이메일 <span className="opt">(선택)</span>
-                            </label>
-                            <input
-                                type="email"
-                                id="email"
-                                placeholder="example@email.com"
-                                value={email}
-                                onChange={(e) => { setEmail(e.target.value); setEmailError(""); }}
-                                onBlur={handleEmailBlur}
-                                className={`korean-input ${emailError ? "error" : ""}`}
-                                maxLength={50}
-                            />
-                            {emailError && <span className="error-text">{emailError}</span>}
                         </div>
 
                         {/* 8. 약관동의 영역 */}
@@ -580,14 +589,14 @@ export default function Signup() {
                             className="btn-signup-korean"
                             disabled={isSubmitting || !isFormValid()}
                         >
-                            {isSubmitting ? "가입 처리 중..." : "회원가입 완료"}
+                            {isSubmitting ? "가입 처리 중..." : "회원가입"}
                         </button>
                     </form>
 
                     {/* Bottom login link */}
                     <div className="signup-footer-korean">
                         이미 계정이 있으신가요?{" "}
-                        <span onClick={() => nav(`/login${location.search}`)}>
+                        <span onClick={() => nav(loginPath)}>
                             로그인
                         </span>
                     </div>

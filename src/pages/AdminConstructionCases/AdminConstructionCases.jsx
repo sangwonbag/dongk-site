@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
-import { supabase } from '../../lib/supabaseClient';
-import { useAuth } from '../../contexts/AuthContext';
+import { useInquiryAccess } from '../../contexts/InquiryAccessContext';
 import { ArrowLeft, Plus, Search, Edit2, Trash2, Save, X, Upload, Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
 import { searchMaterialsForAdmin, findSupabaseProductId } from '../../utils/caseMaterialUtils';
 import { invalidateCasesCache } from '../../utils/constructionCasesService';
@@ -41,7 +40,7 @@ function isValidImageFile(file) {
 
 export default function AdminConstructionCases() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { client: supabase } = useInquiryAccess();
 
   // State
   const [cases, setCases] = useState([]);
@@ -101,14 +100,9 @@ export default function AdminConstructionCases() {
   };
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== 'admin') {
-      alert('관리자 권한이 없습니다.');
-      navigate('/login');
-      return;
-    }
+    if (!supabase) return;
     fetchCases();
-  }, [user, authLoading, navigate]);
+  }, [supabase]);
 
   // Handle outside click to close material search dropdown
   useEffect(() => {
@@ -225,26 +219,14 @@ export default function AdminConstructionCases() {
   };
 
   const buildAdminApiHeaders = async () => {
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-Admin-User-Id': String(user?.id || ''),
-      'X-Admin-Username': String(user?.username || ''),
-    };
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
-      }
-    } catch {
-      // Fallback to verified admin profile headers
-    }
-    return headers;
+    const { data, error } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (error || !token) throw new Error('관리자 계정으로 다시 로그인해 주세요.');
+    return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   };
 
   const uploadSingleCaseImage = async (file) => {
     if (!supabase) throw new Error('Supabase 클라이언트가 초기화되지 않았습니다.');
-    if (!user || user.role !== 'admin') throw new Error('관리자 권한이 확인되지 않았습니다.');
     if (!isValidImageFile(file)) {
       throw new Error(`이미지 파일만 업로드할 수 있습니다. (선택된 파일: ${file?.name || '알 수 없음'})`);
     }
