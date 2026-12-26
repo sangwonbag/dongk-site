@@ -1622,3 +1622,7 @@
 .checkout-items-total{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e4e8e4;padding-top:12px;margin-top:6px;font-size:14px}
 .checkout-items-total strong{font-size:18px;white-space:nowrap;color:#193d29}
 .checkout-quote-fallback{width:100%}
+.checkout-verification-notice{display:grid;gap:8px;margin-top:14px;padding:13px;background:#fff9eb;border:1px solid #e7d6b0;border-radius:9px;color:#604a20;font-size:13px;line-height:1.5}
+.checkout-verification-notice p{margin:0;font-size:12px;color:#655b48}
+.checkout-verification-notice>div{display:flex;flex-wrap:wrap;gap:8px}
+.checkout-verification-notice button{border:1px solid #c5ad77;background:white;border-radius:7px;color:#574619;font-size:13px;font-weight:700;min-height:44px;padding:8px 12px;cursor:pointer}

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { mayOrder, submitCertificate } from "./businessVerification";
 
-export default function BusinessOrderVerification({ userId, gate, onRefresh, loading, failed }) {
+export default function BusinessOrderVerification({ userId, gate, onRefresh, loading, failed, customerLoginRequired, operator, onSignIn }) {
   const file = useRef(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -9,7 +9,14 @@ export default function BusinessOrderVerification({ userId, gate, onRefresh, loa
   if (!userId || gate?.mode === "disabled") return null;
   if (loading) return <p role="status">사업자등록증 제출 상태 확인 중…</p>;
   if (mayOrder(gate)) return <p role="status">사업자등록증 확인 완료. 주문할 수 있습니다.</p>;
-  if (failed || !gate) return <div role="alert">제출 상태를 조회하지 못했습니다. <button type="button" onClick={onRefresh}>다시 확인</button></div>;
+  if (failed || !gate) return (
+    <div className="checkout-verification-notice" role="alert">
+      <strong>{operator ? "관리자 업무 계정은 고객 주문을 접수할 수 없어요." : customerLoginRequired ? "고객 계정의 로그인 확인이 필요해요." : "사업자등록증 확인 상태를 불러오지 못했어요."}</strong>
+      <p>{operator || customerLoginRequired ? "이메일 또는 카카오 고객 계정으로 로그인하면 주문을 계속할 수 있습니다." : "다시 확인하거나 고객 계정으로 재로그인해 주세요. 무료 견적문의도 가능합니다."}</p>
+      <div>{!customerLoginRequired && !operator && <button type="button" onClick={onRefresh}>다시 확인</button>}
+      <button type="button" onClick={onSignIn}>고객 계정 로그인</button></div>
+    </div>
+  );
 
   async function upload() {
     if (busy || !consent) return;
@@ -42,3 +49,4 @@ export default function BusinessOrderVerification({ userId, gate, onRefresh, loa
     </fieldset>
   );
 }
+
