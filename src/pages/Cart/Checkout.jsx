@@ -1,4 +1,6 @@
-import { vatIncluded } from "../../utils/vatIncluded.js";
+import { getItemUnitPrice, includedAmounts } from "../../utils/orderPricing.mjs";
+import { deliveryDateError, koreaClock } from "../../utils/checkoutDelivery.mjs";
+import RecentDeliveries from "./RecentDeliveries";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
@@ -18,16 +20,13 @@ import {
   getShippingQuote,
   getShippingOrderFields,
   resolveDeliveryPreference,
-  DELIVERY_PREFERENCE_STORAGE_KEY,
-  SHIPPING_COD_NOTICE_TEXT
+  DELIVERY_PREFERENCE_STORAGE_KEY
 } from "../../utils/shippingUtils.js";
-import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES } from "../../utils/decotileUtils.js";
+import { DECOTILE_NOTICE_TEXT } from "../../utils/decotileUtils.js";
 import { 
   isAccessoryItem, 
   isMaterialItem, 
-  getItemDisplayUnit, 
-  formatQuantityWithUnit,
-  getItemClassificationLabel 
+  getItemDisplayUnit
 } from "../../utils/productClassification";
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
@@ -47,10 +46,11 @@ const DELIVERY_TIME_OPTIONS = [
 
 export default function Checkout() {
   const location = useLocation();
+  const { user } = useAuth();
   if (location.state?.purchaseMode === "confirmedQuote") {
     return <ConfirmedQuoteCheckout key={location.key} />;
   }
-  return <CartCheckout key={location.key} />;
+  return <CartCheckout key={location.key + ":" + (user?.id || "guest")} />;
 }
 
 function CartCheckout() {
@@ -99,13 +99,28 @@ function CartCheckout() {
   const [payerName, setPayerName] = useState("");
   const [extraFieldsOpen, setExtraFieldsOpen] = useState(false);
   const [addressNotice, setAddressNotice] = useState("");
+  const [invalidField, setInvalidField] = useState("");
+  const clock = koreaClock();
+  function chooseDelivery(site) {
+    setCustomer(prev => ({ ...prev, ...site }));
+    setAddressNotice("최근 배송지를 불러왔어요. 받는 분과 이번 현장 주소를 확인해 주세요.");
+    setErrorMsg("");
+    setInvalidField("");
+    setHasElevator("");
+    setNeedCarry("");
+    setFreightBranch({ name:"", address:"", phone:"" });
+    setKyungdongBranch({ name:"", address:"", phone:"" });
+  }
+  const fieldProps = id => invalidField === id ? { "aria-invalid":true, "aria-describedby":"checkout-field-error" } : {};
+  const fieldHelp = id => invalidField === id && errorMsg ? <span role="alert" id="checkout-field-error">{errorMsg}</span> : null;
   const errorBannerRef = useRef(null);
   useEffect(() => {
     setUncertainOrder(getPendingAttempt(sessionStorage, user?.id));
   }, [user?.id]);
   function reportOrderError(message, id) {
     setErrorMsg(message);
-    if (id === "customer_email") setExtraFieldsOpen(true);
+    setInvalidField(id || "");
+    if (["customer_email", "customer_delivery_date", "customer_delivery_time"].includes(id)) setExtraFieldsOpen(true);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = id ? document.getElementById(id) : errorBannerRef.current;
       el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -141,24 +156,19 @@ function CartCheckout() {
       sessionStorage.getItem("checkout_delivery_method")
     );
   });
-  const [freightBranch, setFreightBranch] = useState(() => {
-    const saved = sessionStorage.getItem("checkout_freight_branch");
-    return saved ? JSON.parse(saved) : { name: "", address: "", phone: "" };
-  });
-  const [kyungdongBranch, setKyungdongBranch] = useState(() => {
+  // Keep optional pickup details on reload only for the same signed-in account.
+  function savedOption(key, fallback) {
     try {
-      const stored = sessionStorage.getItem("checkout_kyungdong_branch");
-      return stored ? JSON.parse(stored) : { name: "", address: "", phone: "" };
-    } catch {
-      return { name: "", address: "", phone: "" };
-    }
-  });
+      if (!user?.id || sessionStorage.getItem("checkout_options_owner") !== String(user.id)) return fallback;
+      const value = JSON.parse(sessionStorage.getItem(key));
+      if (Array.isArray(fallback)) return Array.isArray(value) ? value : fallback;
+      return value && typeof value.name === "string" ? value : fallback;
+    } catch { return fallback; }
+  }
+  const [freightBranch, setFreightBranch] = useState(() => savedOption("checkout_freight_branch", { name:"", address:"", phone:"" }));
+  const [kyungdongBranch, setKyungdongBranch] = useState(() => savedOption("checkout_kyungdong_branch", { name:"", address:"", phone:"" }));
+  const [customAccessories] = useState(() => savedOption("checkout_custom_accessories", []));
 
-  const [customAccessories, setCustomAccessories] = useState(() => {
-    const saved = sessionStorage.getItem("checkout_custom_accessories");
-    return saved ? JSON.parse(saved) : [];
-  });
-  
   const [showBranchModal, setShowBranchModal] = useState(false);
   const [branchSearch, setBranchSearch] = useState("");
 
@@ -168,16 +178,14 @@ function CartCheckout() {
   }, [preferredDeliveryMethod]);
 
   useEffect(() => {
-    sessionStorage.setItem("checkout_freight_branch", JSON.stringify(freightBranch));
-  }, [freightBranch]);
-
-  useEffect(() => {
-    sessionStorage.setItem("checkout_kyungdong_branch", JSON.stringify(kyungdongBranch));
-  }, [kyungdongBranch]);
-
-  useEffect(() => {
-    sessionStorage.setItem("checkout_custom_accessories", JSON.stringify(customAccessories));
-  }, [customAccessories]);
+    if (!user?.id || isOrderSuccess) return;
+    try {
+      sessionStorage.setItem("checkout_freight_branch", JSON.stringify(freightBranch));
+      sessionStorage.setItem("checkout_kyungdong_branch", JSON.stringify(kyungdongBranch));
+      sessionStorage.setItem("checkout_custom_accessories", JSON.stringify(customAccessories));
+      sessionStorage.setItem("checkout_options_owner", String(user.id));
+    } catch { /* form remains usable without storage */ }
+  }, [user?.id, freightBranch, kyungdongBranch, customAccessories, isOrderSuccess]);
 
   // DB 부자재 상품 실시간 검색 적재
   useEffect(() => {
@@ -305,7 +313,7 @@ function CartCheckout() {
         removeFromCart(product.id);
       }
     } else {
-      const price = parsePrice(product.price);
+      const price = product.price;
       const itemToAdd = {
         id: product.id,
         product_id: product.product_id,
@@ -337,15 +345,7 @@ function CartCheckout() {
     }
   };
 
-  // Helper to parse price string/number cleanly
-  const parsePrice = (priceVal) => {
-    if (priceVal === undefined || priceVal === null) return 0;
-    if (typeof priceVal === 'number') return priceVal;
-    
-    const cleanStr = String(priceVal).replace(/[^0-9]/g, "");
-    const parsed = parseInt(cleanStr, 10);
-    return isNaN(parsed) ? 0 : parsed;
-  };
+
 
   // 1. Initialize and sync checkout items
   useEffect(() => {
@@ -387,7 +387,7 @@ function CartCheckout() {
 
     // 가격 확인 필요 상품 검사 및 차단
     const hasUnpriced = targetItems.some(item => {
-      const price = parsePrice(item.price || item.unit_price);
+      const price = getItemUnitPrice(item, item.quantity);
       return price <= 0;
     });
 
@@ -491,6 +491,8 @@ function CartCheckout() {
         }));
 
         setShowPostcodeLayer(false);
+        setInvalidField("");
+        setErrorMsg("");
 
         setTimeout(() => {
           document.getElementById("customer_address_detail")?.focus();
@@ -501,19 +503,7 @@ function CartCheckout() {
     }).embed(postcodeContainerRef.current);
   }, [showPostcodeLayer]);
 
-  // 총액 자동 계산
-  const getItemUnitPrice = (item, qty) => {
-    const basePrice = parsePrice(item.price || item.unit_price);
-    const brand = item.brand || "";
-    const name = item.name || "";
-    const line = item.line || "";
-    const spec = item.spec || (item.specs && item.specs.size) || "";
-    const isSeoulCozyNarrow = brand === '서울' && (line.includes('소폭') || name.includes('소폭') || spec.includes('53'));
-    if (isSeoulCozyNarrow && qty >= 10) {
-      return vatIncluded(73000);
-    }
-    return vatIncluded(basePrice);
-  };
+
 
   const materialTotalAmount = useMemo(() => {
     return materialItems.reduce((sum, item) => {
@@ -535,9 +525,7 @@ function CartCheckout() {
     return materialTotalAmount + accessoryTotalAmount;
   };
 
-  const invoiceVat = Math.round(calculateTotal() / 11);
-  const invoiceGross = calculateTotal();
-  const totalTypesCount = checkoutItems.length;
+  const { vat: invoiceVat, supply: invoiceSupply, gross: invoiceGross } = includedAmounts(calculateTotal());
 
   // Keep verification bound to the active account, not a previous login.
   const verificationUserId = user?.id;
@@ -585,6 +573,7 @@ function CartCheckout() {
     }
 
     setErrorMsg("");
+    setInvalidField("");
 
     // 로그인 여부 검사
     if (!user?.isLoggedIn) {
@@ -610,7 +599,7 @@ function CartCheckout() {
       return;
     }
 
-    const fieldError = checkoutFieldError(customer, pickup, agreeOrderTerms, agreeDeliveryPrivacy);
+    const fieldError = checkoutFieldError(customer, pickup, agreeOrderTerms, agreeDeliveryPrivacy) || deliveryDateError(customer);
     if (fieldError) {
       reportOrderError(fieldError.message, fieldError.id);
       return;
@@ -618,7 +607,7 @@ function CartCheckout() {
 
     // 가격 미정 상품 재검사
     const hasUnpriced = checkoutItems.some(item => {
-      const price = parsePrice(item.price || item.unit_price);
+      const price = getItemUnitPrice(item, item.quantity);
       return price <= 0;
     });
 
@@ -696,7 +685,7 @@ function CartCheckout() {
         cartItems: checkoutItems.map(item => ({ ...item, price: getItemUnitPrice(item, Math.max(1, parseInt(item.quantity) || 1)) })),
         customer: orderPayloadCustomer,
         paymentMethod,
-        expectedOwnerId: isReorder ? user.id : undefined
+        expectedOwnerId: user.id
       });
 
       clearTimeout(watchdogTimer);
@@ -716,13 +705,13 @@ function CartCheckout() {
       }
 
       try {
-        for (const key of [DELIVERY_PREFERENCE_STORAGE_KEY, "checkout_delivery_method", "checkout_freight_branch", "checkout_kyungdong_branch", "checkout_custom_accessories"]) sessionStorage.removeItem(key);
+        for (const key of [DELIVERY_PREFERENCE_STORAGE_KEY, "checkout_delivery_method", "checkout_freight_branch", "checkout_kyungdong_branch", "checkout_custom_accessories", "checkout_options_owner"]) sessionStorage.removeItem(key);
       } catch { /* completed order still remains stored on server */ }
 
       // 주문 접수 정보는 같은 탭에서만 백업 (새로고침 대비)
       try {
         localStorage.removeItem("last_completed_order");
-        sessionStorage.setItem("last_completed_order", JSON.stringify(orderData));
+        sessionStorage.setItem("last_completed_order", JSON.stringify({ id: orderData.id, user_id: user.id }));
       } catch (storageErr) {
         console.warn("[Checkout Warning] storage 저장 실패:", storageErr);
       }
@@ -736,7 +725,7 @@ function CartCheckout() {
       }
 
       // 지체 없이 즉시 주문 완료 화면으로 전환
-      navigate("/order-complete", { state: { order: orderData, remainingQuoteItems:remaining, remainingOwnerId:user.id }, replace: true });
+      navigate("/order-complete", { state: { order: { id: orderData.id, user_id: user.id }, remainingQuoteItems:remaining, remainingOwnerId:user.id }, replace: true });
     } catch (err) {
       clearTimeout(watchdogTimer);
       console.error("[Checkout Error]", err);
@@ -773,8 +762,7 @@ function CartCheckout() {
     }).sort((a, b) => b.score - a.score);
   };
 
-  // Prevent visitor checkout pages from rendering cart pricing while logged out.
-  // This is presentation only: the database must also enforce server-side price access.
+  // A customer session is required to place orders.
   if (authLoading) {
     return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문 정보를 확인하고 있습니다…</p></div></MainLayout>;
   }
@@ -787,7 +775,7 @@ function CartCheckout() {
         <SEO title="주문결제 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/checkout" />
         <div className="checkout-page-container" style={{ padding: "70px 20px", textAlign: "center" }}>
           <h1>주문 진행을 위해 로그인해 주세요</h1>
-          <p style={{ margin: "16px 0 24px" }}>상품 및 결제 금액은 로그인 후 확인할 수 있습니다. 별도 견적문의도 가능합니다.</p>
+          <p style={{ margin: "16px 0 24px" }}>첫 주문에는 사업자등록증 확인이 필요해요. 견적문의는 로그인 없이 할 수 있어요.</p>
           <button type="button" onClick={openLoginModal} className="btn-primary">로그인</button>
           <button type="button" onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems.length ? checkoutItems : globalCartItems, workType: "자재만 구매" } })} className="btn-secondary" style={{ marginLeft: "12px" }}>견적문의</button>
         </div>
@@ -802,17 +790,37 @@ function CartCheckout() {
         {/* 주문서 헤더 */}
         <div className="checkout-header">
           {isDirectOrder ? (
-            <span className="order-type-badge direct-buy">{isReorder ? "이전 주문 재주문" : "⚡ 바로구매 주문"}</span>
+            <span className="order-type-badge direct-buy">{isReorder ? "이전 주문 재주문" : "바로구매"}</span>
           ) : (
-            <span className="order-type-badge">📦 장바구니 주문</span>
+            <span className="order-type-badge">장바구니 주문</span>
           )}
           <h1>주문·결제</h1>
-          <p>수령 방법과 필수 정보만 확인하면 주문을 접수할 수 있어요.</p>
+          <p>상품 금액에 부가세가 포함돼요. 주문을 접수한 뒤 계좌로 입금하거나 매장에서 결제해 주세요.</p>
         </div>
 
-        <form onSubmit={handleOrderSubmit} className="checkout-layout" noValidate>
+        <form onSubmit={handleOrderSubmit} className="checkout-layout" noValidate aria-busy={loading}
+          onChangeCapture={event => {
+            if (invalidField && (event.target.id === invalidField || invalidField.startsWith("checkout-agree-"))) {
+              setInvalidField("");
+              setErrorMsg("");
+            }
+          }}>
           {/* 1. 왼쪽: 주문 정보 및 배송지 입력 폼 */}
-          <div className="checkout-left-section">
+          <fieldset className="checkout-left-section" disabled={loading} aria-label="주문 정보">
+            <div id="checkout-business" tabIndex={-1}
+              className={mayOrder(activeBusinessCheck?.gate) ? "dk-verified" : "dk-first-order"}>
+              <BusinessOrderVerification
+                key={verificationUserId || "guest"}
+                userId={verificationUserId}
+                gate={activeBusinessCheck?.gate}
+                loading={!activeBusinessCheck || activeBusinessCheck.loading}
+                failed={activeBusinessCheck?.failed}
+                onRefresh={refreshBusinessCheck}
+                customerLoginRequired={activeBusinessCheck?.customerLoginRequired}
+                operator={Boolean(user?.inquiryOperator)}
+                onSignIn={openLoginModal}
+              />
+            </div>
             
             <section className="checkout-card checkout-order-items" aria-labelledby="checkout-items-title">
               <div className="checkout-section-heading">
@@ -829,7 +837,7 @@ function CartCheckout() {
                       <span>{item.brand} {item.category ? `· ${item.category}` : ""}</span>
                       <strong>{formatFlooringProductName(item) || item.name}</strong>
                       {item.code && <small>{item.code}{item.spec ? ` · ${item.spec}` : ""}</small>}
-                      <small>{qty.toLocaleString()} {getItemDisplayUnit(item)} · 단가 {price.toLocaleString()}원</small>
+                      <small>{qty.toLocaleString()}{item.category === "데코타일" ? "박스" : getItemDisplayUnit(item)} · 단가 {price.toLocaleString()}원</small>
                     </div>
                     <strong className="checkout-item-total">{(price * qty).toLocaleString()}원</strong>
                   </li>;
@@ -881,7 +889,7 @@ function CartCheckout() {
                           </div>
                           <strong className="accessory-item-name" style={{ fontSize: '14.5px', marginBottom: '4px' }}>{matched.name}</strong>
                           <span className="accessory-item-price" style={{ fontSize: '13.5px', color: 'var(--text-light-gray)', marginBottom: '12px' }}>
-                            {vatIncluded(matched.price).toLocaleString()}원 / {matched.unit || "개"}
+                            {getItemUnitPrice(matched, qty).toLocaleString()}원 / {matched.unit || "개"}
                           </span>
 
                           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -971,7 +979,7 @@ function CartCheckout() {
                 })}
               </div>
               {preferredDeliveryMethod === "auto" && <p className="checkout-inline-help">{DECOTILE_NOTICE_TEXT} 같은 브랜드만 묶음 배송됩니다.</p>}
-              {pickup && <p className="checkout-inline-help">수령 장소: {OFFICE_ADDRESS} · 방문 전 준비 완료 여부를 확인해 주세요.</p>}
+              {pickup && <p className="checkout-inline-help">수령 장소는 {OFFICE_ADDRESS}입니다. 방문 전에 <a href={"tel:" + OFFICE_PHONE}>{OFFICE_PHONE}</a>로 준비 여부를 확인해 주세요.</p>}
               {shippingQuote.hasCod && <p className="checkout-inline-help">착불 운임은 수령할 때 별도로 결제합니다.</p>}
               {/* 대신화물 수령지 선택 패널 */}
               {isFreightDelivery && (
@@ -981,7 +989,7 @@ function CartCheckout() {
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input 
                       type="text" 
-                      placeholder="희망하시는 수령 지점명 (미입력 시 주문 후 안내)"
+                    placeholder="희망 수령 지점명 (선택)" aria-label={freightCarrierLabel + " 수령 지점명"}
                       value={selectedFreightBranch.name}
                       onChange={(e) => updateSelectedFreightBranch({ name: e.target.value, address: "", phone: "" })}
                       style={{ flex: 1, height: '42px', padding: '0 12px', fontSize: '13.5px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', outline: 'none' }}
@@ -1002,7 +1010,7 @@ function CartCheckout() {
                         <span style={{ fontSize: '11px', color: 'var(--text-light)' }}>지점 주소</span>
                         <input 
                           type="text" 
-                          value={selectedFreightBranch.address} 
+                          value={selectedFreightBranch.address} aria-label="지점 주소"
                           onChange={(e) => updateSelectedFreightBranch({ ...selectedFreightBranch, address: e.target.value })}
                         />
                       </div>
@@ -1010,14 +1018,14 @@ function CartCheckout() {
                         <span style={{ fontSize: '11px', color: 'var(--text-light)' }}>지점 연락처</span>
                         <input 
                           type="text" 
-                          value={selectedFreightBranch.phone} 
+                          value={selectedFreightBranch.phone} aria-label="지점 연락처"
                           onChange={(e) => updateSelectedFreightBranch({ ...selectedFreightBranch, phone: e.target.value })}
                         />
                       </div>
                     </div>
                   ) : (
                     <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-light)', lineHeight: '1.4' }}>
-                      💡 지점을 입력하지 않아도 주문 가능합니다. 주문 확인 후 수령 가능한 {freightCarrierLabel} 지점을 안내드립니다.
+                      지점을 입력하지 않아도 주문 가능합니다. 주문 확인 후 수령 가능한 {freightCarrierLabel} 지점을 안내드립니다.
                     </p>
                   )}
                 </div>
@@ -1025,23 +1033,29 @@ function CartCheckout() {
             </section>
 
             <section className="checkout-card checkout-receiver" aria-labelledby="checkout-receiver-heading">
-              <h3 id="checkout-receiver-heading">{pickup ? "수령인 정보" : "받는 사람·배송지"}</h3>
+              <div className="dk-receiver-head">
+                <h3 id="checkout-receiver-heading">{pickup ? "수령인 정보" : "받는 사람·배송지"}</h3>
+                {!pickup && !user?.inquiryOperator && <RecentDeliveries key={user.id} onChoose={chooseDelivery} />}
+              </div>
               <div className="checkout-form-grid">
                 <div className="form-group-checkout">
                   <label htmlFor="customer_name">이름 <span className="req">*</span></label>
-                  <input id="customer_name" type="text" autoComplete="name" value={customer.name} onChange={e => setCustomer(prev => ({ ...prev, name:e.target.value }))} required placeholder="받는 사람 / 주문자명" />
+                  <input id="customer_name" {...fieldProps("customer_name")} type="text" autoComplete="name" value={customer.name} onChange={e => setCustomer(prev => ({ ...prev, name:e.target.value }))} required placeholder="받는 사람 / 주문자명" />
+                  {fieldHelp("customer_name")}
                 </div>
                 <div className="form-group-checkout">
                   <label htmlFor="customer_phone">연락처 <span className="req">*</span></label>
-                  <input id="customer_phone" type="tel" inputMode="tel" autoComplete="tel" value={customer.phone} onChange={e => setCustomer(prev => ({ ...prev, phone:e.target.value }))} required placeholder="010-0000-0000" />
+                  <input id="customer_phone" {...fieldProps("customer_phone")} type="tel" inputMode="tel" autoComplete="tel" value={customer.phone} onChange={e => setCustomer(prev => ({ ...prev, phone:e.target.value }))} required placeholder="010-0000-0000" />
+                  {fieldHelp("customer_phone")}
                 </div>
                 {pickup ? <div className="checkout-pickup-address full-width"><strong>수령 장소</strong><span>{OFFICE_ADDRESS}</span><small>별도의 배송지 입력은 필요하지 않아요.</small></div> : <>
                   <div className="form-group-checkout full-width">
                     <label htmlFor="customer_address">배송주소 <span className="req">*</span></label>
                     <div className="checkout-address-search-row">
-                      <input id="customer_address" type="text" autoComplete="street-address" value={customer.address} onChange={e => setCustomer(prev => ({...prev, address:e.target.value}))} required placeholder="주소 검색 또는 직접 입력" />
+                      <input id="customer_address" {...fieldProps("customer_address")} type="text" autoComplete="address-line1" value={customer.address} onChange={e => { setAddressNotice(""); setCustomer(prev => ({...prev, address:e.target.value})); }} required placeholder="주소 검색 또는 직접 입력" />
                       <button type="button" className="btn-checkout-address-search" onClick={handleAddressSearch}>주소 검색</button>
                     </div>
+                  {fieldHelp("customer_address")}
                     {addressNotice && <small role="status">{addressNotice}</small>}
                   </div>
                   <div className="form-group-checkout full-width">
@@ -1059,19 +1073,22 @@ function CartCheckout() {
                   </div>
                   <div className="form-group-checkout">
                     <label htmlFor="customer_email">주문 확인 이메일</label>
-                    <input id="customer_email" type="email" autoComplete="email" value={customer.email || ""} onChange={e => setCustomer(prev => ({...prev, email:e.target.value}))} placeholder="이메일 주소" />
+                    <input id="customer_email" {...fieldProps("customer_email")} type="email" autoComplete="email" value={customer.email || ""} onChange={e => setCustomer(prev => ({...prev, email:e.target.value}))} placeholder="이메일 주소" />
+                  {fieldHelp("customer_email")}
                   </div>
                   <div className="form-group-checkout-datetime">
                     <div className="datetime-field">
                       <label htmlFor="customer_delivery_date">{pickup ? "희망 수령일" : "희망 배송일"}</label>
-                      <input id="customer_delivery_date" type="date" value={customer.delivery_date} onChange={e => setCustomer(prev => ({ ...prev, delivery_date:e.target.value, delivery_time:e.target.value ? prev.delivery_time : "" }))} />
+                      <input id="customer_delivery_date" {...fieldProps("customer_delivery_date")} type="date" min={clock.date} value={customer.delivery_date} onChange={e => setCustomer(prev => ({ ...prev, delivery_date:e.target.value, delivery_time:e.target.value ? prev.delivery_time : "" }))} />
+                  {fieldHelp("customer_delivery_date")}
                     </div>
                     <div className="datetime-field">
                       <label htmlFor="customer_delivery_time">희망 시간</label>
-                      <select id="customer_delivery_time" value={customer.delivery_time || ""} onChange={e => setCustomer(prev => ({...prev, delivery_time:e.target.value}))} disabled={!customer.delivery_date}>
+                      <select id="customer_delivery_time" {...fieldProps("customer_delivery_time")} value={customer.delivery_time || ""} onChange={e => setCustomer(prev => ({...prev, delivery_time:e.target.value}))} disabled={!customer.delivery_date}>
                         <option value="">시간 미정</option>
-                        {DELIVERY_TIME_OPTIONS.map(time => <option key={time} value={time}>{time}</option>)}
+                        {DELIVERY_TIME_OPTIONS.map(time => <option key={time} value={time} disabled={customer.delivery_date === clock.date && time <= clock.time}>{time}</option>)}
                       </select>
+                  {fieldHelp("customer_delivery_time")}
                     </div>
                   </div>
                   {!pickup && <div className="checkout-site-select full-width">
@@ -1100,7 +1117,7 @@ function CartCheckout() {
                   />
                   <div className="payment-option-desc">
                     <strong>계좌이체</strong>
-                    <span>주문 접수 후 무통장 입금 계좌로 입금하는 방식입니다.</span>
+                    <span>접수 화면과 주문내역에서 계좌와 입금액을 복사할 수 있어요.</span>
                   </div>
                 </label>
 
@@ -1114,7 +1131,7 @@ function CartCheckout() {
                   />
                   <div className="payment-option-desc">
                     <strong>동경바닥재 방문결제</strong>
-                    <span>동경바닥재 본사/매장에 직접 방문하여 결제하는 방식입니다.</span>
+                    <span>하남 매장에서 결제해 주세요.</span>
                   </div>
                 </label>
               </div>
@@ -1132,7 +1149,7 @@ function CartCheckout() {
                 </div>
               )}
             </div>
-          </div>
+          </fieldset>
 
           {/* 2. 오른쪽: 최종 결제 금액 요약 및 주문하기 버튼 */}
           <div className="checkout-right-section">
@@ -1143,7 +1160,7 @@ function CartCheckout() {
                 <div className="summary-detail-row">
                   <span>자재 수량</span>
                   <span className="summary-val-highlight">
-                    {materialPyeongSum > 0 ? `${materialPyeongSum.toLocaleString()}평` : `${materialQuantitySum.toLocaleString()}개`}
+                    {materialPyeongSum > 0 && materialPyeongSum === materialQuantitySum ? `${materialPyeongSum.toLocaleString()}박스 (${materialPyeongSum.toLocaleString()}평)` : `${materialQuantitySum.toLocaleString()}개`}
                   </span>
                 </div>
                 <div className="summary-detail-row">
@@ -1185,7 +1202,7 @@ function CartCheckout() {
                   <strong>{calculateTotal().toLocaleString()}원</strong>
                 </div>
                 <div aria-live="polite">
-                  <div className="total-row"><span>공급가액</span><strong>{(invoiceGross - invoiceVat).toLocaleString()}원</strong></div>
+                  <div className="total-row"><span>공급가액</span><strong>{invoiceSupply.toLocaleString()}원</strong></div>
                   <div className="total-row"><span>포함된 부가세 (10%)</span><strong>{invoiceVat.toLocaleString()}원</strong></div>
                 </div>
                 <p className="vat-notice">
@@ -1194,25 +1211,19 @@ function CartCheckout() {
                 </p>
               </div>
 
-              <p className="checkout-next-payment">{bankTransfer ? "주문 접수 후 확인 화면에서 계좌번호와 입금금액을 복사할 수 있어요. 입금 확인 후 상품을 준비합니다." : "주문 접수 후 매장에서 결제합니다. 방문 전에 상품 준비 여부를 확인해 주세요."}</p>
-              {errorMsg && <div className="checkout-error-banner" ref={errorBannerRef} tabIndex={-1} role="alert">{errorMsg}</div>}
+              <p className="checkout-next-payment">{bankTransfer ? "입금 확인 후 상품을 준비합니다. 이미 입금하셨다면 주문내역에서 처리 상태를 확인해 주세요." : "주문 접수 후 매장에서 결제합니다. 방문 전에 상품 준비 여부를 확인해 주세요."}</p>
+              {errorMsg && !invalidField && <div className="checkout-error-banner" ref={errorBannerRef} tabIndex={-1} role="alert">{errorMsg}</div>}
               {uncertainOrder && <div className="checkout-uncertain" role="alert">
                 <strong>이전 주문의 접수 여부 확인이 필요합니다.</strong>
                 <a href="/orders" target="_blank" rel="noopener noreferrer">주문내역 확인 (새 창)</a>
                 <button type="button" onClick={() => { clearPendingAttempt(sessionStorage, user?.id); setUncertainOrder(false); setErrorMsg(""); }}>주문이 없는 것을 확인했어요</button>
               </div>}
 
-              <BusinessOrderVerification
-                key={verificationUserId || "guest"}
-                userId={verificationUserId}
-                gate={activeBusinessCheck?.gate}
-                loading={!activeBusinessCheck || activeBusinessCheck.loading}
-                failed={activeBusinessCheck?.failed}
-                onRefresh={refreshBusinessCheck}
-                customerLoginRequired={activeBusinessCheck?.customerLoginRequired}
-                operator={Boolean(user?.inquiryOperator)}
-                onSignIn={openLoginModal}
-              />
+              {!mayOrder(activeBusinessCheck?.gate) && (
+                <button type="button" className="dk-go-check" onClick={() => document.getElementById("checkout-business")?.focus()}>
+                  주문 전 사업자 확인하기 ↑
+                </button>
+              )}
               <div className="checkout-agreements-box" style={{ margin: '16px 0', padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <label className="checkout-agree-all">
                   <input type="checkbox" checked={agreeOrderTerms && agreeDeliveryPrivacy} disabled={loading} onChange={e => { setAgreeOrderTerms(e.target.checked); setAgreeDeliveryPrivacy(e.target.checked); }} />
@@ -1220,7 +1231,7 @@ function CartCheckout() {
                 </label>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', color: '#1e293b' }}>
                   <input
-                    id="checkout-agree-terms"
+                    id="checkout-agree-terms" {...fieldProps("checkout-agree-terms")}
                     type="checkbox"
                     checked={agreeOrderTerms}
                     onChange={(e) => setAgreeOrderTerms(e.target.checked)}
@@ -1239,9 +1250,10 @@ function CartCheckout() {
                     )
                   </span>
                 </label>
+                  {fieldHelp("checkout-agree-terms")}
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', color: '#1e293b' }}>
                   <input
-                    id="checkout-agree-privacy"
+                    id="checkout-agree-privacy" {...fieldProps("checkout-agree-privacy")}
                     type="checkbox"
                     checked={agreeDeliveryPrivacy}
                     onChange={(e) => setAgreeDeliveryPrivacy(e.target.checked)}
@@ -1256,6 +1268,7 @@ function CartCheckout() {
                     )
                   </span>
                 </label>
+                  {fieldHelp("checkout-agree-privacy")}
               </div>
 
               <button

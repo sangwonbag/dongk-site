@@ -1,3 +1,4 @@
+import { customerOrder } from './customerBilling.mjs';
 import { requireCustomerOrderIdentity, requireVerifiedOrderAdmin } from './orderAccess.js';
 import { trafficInsertFields } from '../lib/analytics.js';
 import { supabase } from '../lib/supabaseClient.js';
@@ -623,7 +624,7 @@ export const createOrder = async ({ cartItems, customer, paymentMethod, expected
     return handleSupabaseError(orderError || new Error('주문 접수 결과가 없습니다.'), '주문 생성에 실패했습니다.');
   }
 
-  const mappedOrder = mapOrderToKo(orderData);
+  const mappedOrder = customerOrder(orderData, mapOrderToKo(orderData));
   if (customer.email) {
     mappedOrder.email = customer.email;
   }
@@ -638,7 +639,7 @@ export const getMyOrders = async () => {
   const { data, error } = await withTimeout(supabase.rpc('dk_my_orders'), 8000, '내 주문 목록 조회');
   if (error) return handleSupabaseError(error, '내 주문 목록을 가져오는데 실패했습니다.');
   if (!Array.isArray(data)) throw new Error('주문 내역 응답을 확인하지 못했습니다.');
-  return data.map(mapOrderToKo);
+  return data.map(raw => customerOrder(raw, mapOrderToKo(raw)));
 };
 
 /**
@@ -1264,4 +1265,3 @@ export const deleteOrder = async (orderId) => {
 
   return orderId;
 };
-

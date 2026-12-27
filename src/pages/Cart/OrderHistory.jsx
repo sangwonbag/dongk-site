@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useAuth } from "../../contexts/AuthContext";
@@ -11,6 +11,9 @@ import { formatFlooringProductName } from "../../utils/brandUtils";
 import { isDecoTile } from "../../utils/decotileUtils";
 import SEO from "../../components/seo/SEO";
 import "./OrderHistory.css";
+import CustomerPayment from "./CustomerPayment";
+import { billingView, won } from "../../services/customerBilling.mjs";
+import { useOrderRefresh } from "./useOrderRefresh";
 
 
 export default function OrderHistory() {
@@ -25,27 +28,33 @@ export default function OrderHistory() {
   const [expandedOrders, setExpandedOrders] = useState(new Set());
   const [reorderId, setReorderId] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [retry, setRetry] = useState(0);
+  const [retry, refresh] = useOrderRefresh();
+  const [fresh, setFresh] = useState(null);
+  const restoredFor = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    setOrders([]);
-    setLoadedFor(null);
-    setExpandedOrders(new Set());
-    setReorderId(null);
-    setDraft(null);
+    setFresh(null);
     setErrorMsg("");
-    setLoading(true);
+    if (authLoading || !ownerId) { setOrders([]); setLoadedFor(null); restoredFor.current = null; }
     if (authLoading || !ownerId) return () => { cancelled = true; };
     getMyOrders().then(data => {
       if (cancelled) return;
       const currentOrders = data || [];
-      const restored = returnReorderDraft(location, ownerId, currentOrders);
+      if (restoredFor.current?.ownerId !== ownerId || restoredFor.current?.location !== location) {
+        const restored = returnReorderDraft(location, ownerId, currentOrders);
+        setDraft(restored);
+        setReorderId(restored?.orderId ?? null);
+        setExpandedOrders(new Set());
+        restoredFor.current = { ownerId, location };
+      }
       setOrders(currentOrders);
-      setDraft(restored);
-      setReorderId(restored?.orderId ?? null);
+      setFresh(retry);
     }).catch(err => {
-      if (!cancelled) setErrorMsg(err.message || "주문 내역을 불러오는데 실패했습니다.");
+      if (!cancelled) {
+        setOrders([]);
+        setErrorMsg(err.message || "주문 내역을 불러오는데 실패했습니다.");
+      }
     }).finally(() => {
       if (!cancelled) { setLoadedFor(ownerId); setLoading(false); }
     });
@@ -126,7 +135,7 @@ export default function OrderHistory() {
       <div className="orders-page-container">
         <div className="orders-header">
           <h1>주문 내역</h1>
-          <p>이전 주문을 확인하고 필요한 자재만 다시 주문하세요.</p>
+          <p>주문을 펼쳐 입금 내역과 남은 금액을 확인하세요. 필요한 자재만 다시 주문할 수도 있어요.</p>
         </div>
 
         {!authLoading && !ownerId ? (
@@ -142,7 +151,7 @@ export default function OrderHistory() {
             title="주문 내역 로드 실패" 
             message={errorMsg} 
             retryLabel="다시 시도" 
-            onRetry={() => setRetry(i => i + 1)} 
+            onRetry={refresh}
           />
         ) : orders.length === 0 ? (
           <EmptyState 
@@ -155,6 +164,8 @@ export default function OrderHistory() {
           <div className="orders-list">
             {orders.map((order) => {
               const isExpanded = expandedOrders.has(order.id);
+              const bill = billingView(order);
+              const current = fresh === retry;
               const { cleanMemo, deliveryDate, deliveryTime } = extractDeliveryDateAndTime(order.memo);
               const displayDeliveryDate = order.delivery_request_date || deliveryDate;
               return (
@@ -162,6 +173,10 @@ export default function OrderHistory() {
                   {/* 주문 카드 메인 헤더 */}
                   <div 
                     className={`order-card-header ${isExpanded ? "open" : ""}`}
+                    role="button" tabIndex={0} aria-expanded={isExpanded}
+                    onKeyDown={event => {
+                      if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggleExpand(order.id); }
+                    }}
                     onClick={() => toggleExpand(order.id)}
                   >
                     <div className="order-header-primary">
@@ -180,7 +195,8 @@ export default function OrderHistory() {
                       
                       <div className="order-meta-info">
                         <span className="order-total-amount">
-                          {order.total_amount?.toLocaleString()}원
+                          {!current ? "금액 확인 중…" : bill.closed ? "주문 당시 " + won(order.total_amount)
+                            : bill.verified ? won(bill.total) : "금액 확인 필요"}
                         </span>
                         
                         <div className="badges-wrapper">
@@ -188,7 +204,7 @@ export default function OrderHistory() {
                             주문: {order.status}
                           </span>
                           <span className={`order-status-badge payment-${order.payment_status}`}>
-                            결제: {order.payment_status}
+                            {current ? bill.label : "확인 중…"}
                           </span>
                         </div>
                       </div>
@@ -209,8 +225,8 @@ export default function OrderHistory() {
                   {/* 주문 상세 내용 (아코디언) */}
                   {isExpanded && (
                     <div className="order-card-details">
-                      {/* 1. 현장 시공 진행 및 수금 정보 (고객용) */}
-                      <div className="details-section-info" style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px', marginBottom: '20px' }}>
+                      {current ? <CustomerPayment order={order} onRefresh={refresh} /> : <p role="status">입금 내역을 확인하고 있어요.</p>}
+                      {order.has_construction && <div className="details-section-info">
                         <h4 style={{ color: '#0f172a', marginBottom: '10px' }}>🏗️ 현장 시공 진행 현황</h4>
                         <div className="info-grid">
                           <div className="info-row">
@@ -227,24 +243,6 @@ export default function OrderHistory() {
                               </span>
                             </div>
                           )}
-                          <div className="info-row">
-                            <span className="label">최종 청구금액</span>
-                            <span className="val font-bold">
-                              {(order.final_billing_amount || order.total_amount || 0).toLocaleString()}원
-                            </span>
-                          </div>
-                          <div className="info-row">
-                            <span className="label">입금 완료금액</span>
-                            <span className="val" style={{ color: '#16a34a', fontWeight: '700' }}>
-                              {(order.total_paid_amount || 0).toLocaleString()}원
-                            </span>
-                          </div>
-                          <div className="info-row">
-                            <span className="label">남은 결제금액</span>
-                            <span className="val" style={{ color: (order.outstanding_balance || 0) > 0 ? '#dc2626' : '#16a34a', fontWeight: '800' }}>
-                              {(order.outstanding_balance || 0) > 0 ? `${(order.outstanding_balance).toLocaleString()}원 (미수금)` : '완납 (0원)'}
-                            </span>
-                          </div>
                         </div>
 
                         {(order.construction_status === '시공 완료' || order.construction_status === '고객 확인' || order.construction_status === '종결') && (
@@ -252,7 +250,7 @@ export default function OrderHistory() {
                             ✅ 현장 시공이 정상적으로 완료되었습니다. 이용해 주셔서 감사합니다!
                           </div>
                         )}
-                      </div>
+                      </div>}
 
                       {/* 2. 수령인 배송정보 */}
                       <div className="details-section-info">
@@ -333,7 +331,7 @@ export default function OrderHistory() {
                                   </div>
                                 </div>
                                 <div className="item-qty-cell text-right">
-                                  {isDecoTile(item) ? `${item.quantity}박스 (${item.quantity}평)` : `${item.quantity}${item.category === '장판' ? 'm' : (item.unit || "개")}`}
+                                  {isDecoTile(item) ? `${item.quantity}박스` : `${item.quantity}${item.category === '장판' ? 'm' : (item.unit || "개")}`}
                                 </div>
 
                                 <div className="item-price-cell text-right">
@@ -347,10 +345,6 @@ export default function OrderHistory() {
                           })}
                         </div>
 
-                        <div className="details-total-summary">
-                          <span>최종 합계 금액</span>
-                          <strong>{order.total_amount?.toLocaleString()}원</strong>
-                        </div>
                       </div>
                     </div>
                   )}

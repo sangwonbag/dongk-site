@@ -1,15 +1,15 @@
-import { vatIncluded } from "../../utils/vatIncluded.js";
+import { getItemUnitPrice } from "../../utils/orderPricing.mjs";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { useAuth } from "../../contexts/AuthContext";
-import { Trash2, Plus, Minus, ArrowLeft, ShoppingBag } from "lucide-react";
+import { Trash2, Plus, Minus } from "lucide-react";
 import { EmptyState } from "../../components/ui";
 import { formatFlooringProductName } from "../../utils/brandUtils";
 import { getProductPyeong, getShippingQuote, SHIPPING_COD_NOTICE_TEXT } from "../../utils/shippingUtils.js";
 import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES, isDecoTile } from "../../utils/decotileUtils.js";
-import { isMaterialItem, isAccessoryItem } from "../../utils/productClassification";
+import { isMaterialItem, isAccessoryItem, getItemDisplayUnit } from "../../utils/productClassification";
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
 import { isProductSoldOut } from "../../utils/soldOutUtils";
@@ -20,19 +20,7 @@ export default function Cart() {
   const nav = useNavigate();
   const { cartItems, updateQuantity, removeFromCart, clearCart, removePendingDirectOrder } = useEstimateCart();
   const { user: currentUser } = useAuth();
-  const showPrice = Boolean(currentUser?.isLoggedIn);
-
-  // Utilized common getProductPyeong from shippingUtils
-
-  // Helper to parse price string/number cleanly
-  const parsePrice = (priceVal) => {
-    if (priceVal === undefined || priceVal === null) return 0;
-    if (typeof priceVal === 'number') return priceVal;
-    
-    const cleanStr = String(priceVal).replace(/[^0-9]/g, "");
-    const parsed = parseInt(cleanStr, 10);
-    return isNaN(parsed) ? 0 : parsed;
-  };
+  const loggedIn = Boolean(currentUser?.isLoggedIn);
 
   // Filter active payable cart items (excluding hidden sub-materials when feature flag is active)
   const payableCartItems = HIDE_SUB_MATERIALS 
@@ -52,8 +40,9 @@ export default function Cart() {
     const tileOrFloorQty = materialItemsOnly
       .filter(item => item.category !== "장판" && item.category !== "벽지")
       .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
-    const rollOrMQty = materialItemsOnly
-      .filter(item => item.category === "장판" || item.category === "벽지")
+    const meterQty = materialItemsOnly.filter(item => item.category === "장판")
+      .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+    const rollQty = materialItemsOnly.filter(item => item.category === "벽지")
       .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
     const accQty = accessoryItemsOnly
       .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
@@ -64,38 +53,20 @@ export default function Cart() {
     
     const parts = [];
     if (tileOrFloorQty > 0) parts.push(`${tileOrFloorQty}박스(${Math.round(totalPyeong)}평)`);
-    if (rollOrMQty > 0) parts.push(`${rollOrMQty}M`);
+    if (meterQty > 0) parts.push(`${meterQty}m`);
+    if (rollQty > 0) parts.push(`${rollQty}롤`);
     if (accQty > 0) parts.push(`부자재 ${accQty}개`);
     return parts.join(" / ") || "0박스";
   };
 
-  const getItemUnitPrice = (item, qty) => {
-    const basePrice = parsePrice(item.price);
-    const brand = item.brand || "";
-    const name = item.name || "";
-    const line = item.line || "";
-    const spec = item.spec || (item.specs && item.specs.size) || "";
-    const isSeoulCozyNarrow = brand === '서울' && (line.includes('소폭') || name.includes('소폭') || spec.includes('53'));
-    if (isSeoulCozyNarrow && qty >= 10) {
-      return vatIncluded(73000);
-    }
-    return vatIncluded(basePrice);
-  };
-
-  const calculateSubtotal = () => {
-    return payableCartItems.reduce((sum, item) => {
-      const qty = parseInt(item.quantity) || 1;
-      const price = getItemUnitPrice(item, qty);
-      return sum + (price * qty);
-    }, 0);
-  };
-
-  // Flag if any item requires consulting (price is 0 or null)
-  const hasUnpricedItems = payableCartItems.some(item => {
-    const price = parsePrice(item.price);
-    return price <= 0;
-  });
-
+  // Cart and checkout use the same VAT-inclusive unit price and quantity rules.
+  const hasUnpricedItems = payableCartItems.some(item => getItemUnitPrice(item, item.quantity) <= 0);
+  const subtotal = payableCartItems.reduce((sum, item) => {
+    const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+    return sum + getItemUnitPrice(item, qty) * qty;
+  }, 0);
+  const totalText = subtotal > 0 ? `${subtotal.toLocaleString("ko-KR")}원` : hasUnpricedItems ? "견적문의" : "—";
+  const totalLabel = hasUnpricedItems && subtotal > 0 ? "가격 확인된 상품 합계" : "상품 합계";
   const hasSoldOutItems = payableCartItems.some(isProductSoldOut);
   const canOrder = payableCartItems.length > 0 && !hasUnpricedItems && !hasSoldOutItems;
   const handleProceedOrder = () => {
@@ -128,7 +99,7 @@ export default function Cart() {
         {/* 장바구니 헤더 */}
         <div className="cart-header">
           <h1>장바구니</h1>
-          <p>선택하신 자재를 확인하고 견적문의 또는 간편 주문을 진행해 보세요.</p>
+          <p>첫 주문은 로그인 후 사업자등록증을 올리면 자동으로 확인해요. 견적문의는 로그인 없이 가능해요.</p>
         </div>
 
         {totalItemsCount === 0 ? (
@@ -143,11 +114,9 @@ export default function Cart() {
             {/* 상단 요약 바 */}
             <div className="cart-header-summary">
               <div className="summary-stats">
-                선택 상품 <strong>{totalItemsCount}개</strong>
-                <span className="divider-bar">|</span>
-                총 수량 <strong>{getDisplayTotalQtyText()}</strong>
-                <span className="divider-bar">|</span>
-                상품금액 (부가세 포함) <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
+                <span>선택 상품 <strong>{totalItemsCount}종</strong></span>
+                <span>총 수량 <strong>{getDisplayTotalQtyText()}</strong></span>
+                <span>{totalLabel} (부가세 포함) <strong>{totalText}</strong></span>
               </div>
               <div className="summary-actions-top">
                 <button className="btn-shopping-continue" onClick={() => nav("/materials")}>
@@ -173,9 +142,7 @@ export default function Cart() {
             {/* 가격 확인 필요 알림 배너 */}
             {hasUnpricedItems && (
               <div className="price-warning-banner">
-                <strong>⚠️ 안내:</strong> 장바구니에 단가 미정("가격문의") 자재가 포함되어 있습니다. 
-                해당 자재는 최종 금액 계산에 합산되지 않으며, 즉시 주문 진행이 불가합니다. 
-                가격은 견적문의로 확인해 주세요.
+                가격문의 상품은 합계에서 제외했어요. 전체 견적을 신청하거나 가격문의 상품을 빼고 주문해 주세요.
               </div>
             )}
 
@@ -187,13 +154,13 @@ export default function Cart() {
                 <div className="cart-item-list">
                   {cartItems.map((item) => {
                     const isSubMat = HIDE_SUB_MATERIALS && isSubMaterialCategory(item);
-                    const qty = parseInt(item.quantity) || 1;
+                    const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+                    const itemLabel = item.code || item.name || "상품";
                     const price = getItemUnitPrice(item, qty);
                     const itemSpec = item.spec || item.specs?.size || "표준규격";
                     const itemPacking = item.packing || item.specs?.packing || "1박스 단위";
-                    const isRollOrM = item.category === "장판" || item.category === "벽지";
-                    let itemQtyDesc = isRollOrM ? `${qty}M` : `${qty}박스 (약 ${qty}평 시공용)`;
-                    if (isDecoTile(item)) {
+                    let itemQtyDesc = `${qty}${getItemDisplayUnit(item)}`;
+                    if (isDecoTile(item) && isMaterialItem(item)) {
                       itemQtyDesc = `${qty}박스 (${qty}평)`;
                     } else if (item.brand === '스완' && item.category === '카페트타일') {
                       const pyeong = getProductPyeong(item);
@@ -257,6 +224,8 @@ export default function Cart() {
                             <button 
                               type="button" 
                               className="qty-btn"
+                              aria-label={`${itemLabel} 수량 줄이기`}
+                              disabled={qty <= 1}
                               onClick={() => updateQuantity(item.id, Math.max(1, qty - 1))}
                             >
                               <Minus size={14} />
@@ -264,8 +233,11 @@ export default function Cart() {
                             <input 
                               type="number"
                               className="qty-input"
+                              aria-label={`${itemLabel} 주문 수량`}
+                              inputMode="numeric"
                               min="1"
-                              value={qty}
+                              step="1"
+                              value={item.quantity === "" ? "" : qty}
                               onChange={(e) => updateQuantity(item.id, e.target.value === "" ? "" : Math.max(1, parseInt(e.target.value, 10) || 1))}
                               onBlur={(e) => {
                                 const val = parseInt(e.target.value, 10);
@@ -277,6 +249,7 @@ export default function Cart() {
                             <button 
                               type="button" 
                               className="qty-btn"
+                              aria-label={`${itemLabel} 수량 늘리기`}
                               onClick={() => updateQuantity(item.id, qty + 1)}
                             >
                               <Plus size={14} />
@@ -285,13 +258,13 @@ export default function Cart() {
 
                           {/* 단가 및 상품별 합계금액 */}
                           <div className="cart-item-price-section">
-                            {showPrice && price > 0 ? (
+                            {price > 0 ? (
                               <>
-                                <div className="price-unit-label">단가 ₩{price.toLocaleString()}원{item.category === '장판' ? '/m' : ''}</div>
-                                <div className="price-total-label">₩{(price * qty).toLocaleString()}원</div>
+                                <div className="price-unit-label">단가 {price.toLocaleString("ko-KR")}원</div>
+                                <div className="price-total-label">{(price * qty).toLocaleString("ko-KR")}원</div>
                               </>
                             ) : (
-                              <div className="price-inquiry-needed">가격문의 (상담필요)</div>
+                              <div className="price-inquiry-needed">가격문의</div>
                             )}
                           </div>
                         </div>
@@ -300,6 +273,7 @@ export default function Cart() {
                         <button 
                           type="button"
                           className="btn-delete-cart-item"
+                          aria-label={`${itemLabel} 장바구니에서 삭제`}
                           onClick={() => handleDeleteItem(item.id, item.name)}
                         >
                           <Trash2 size={18} />
@@ -310,15 +284,15 @@ export default function Cart() {
                 </div>
 
                 {/* 🚚 자재 화물 및 배송 조건 안내 배너 */}
-                <div className="cart-shipping-notice-card">
-                  <h4>🚚 자재 화물 및 배송 조건 안내</h4>
+                <details className="cart-shipping-notice-card">
+                  <summary>출고지와 배송·하차 안내</summary>
                   <ul>
                     <li><strong>출고지 기준:</strong> 모든 바닥재 및 벽지 자재는 <strong>경기 하남 물류창고</strong>에서 직출고됩니다.</li>
                     <li><strong>배송 운임:</strong> {SHIPPING_COD_NOTICE_TEXT} 운임은 자재의 무게 및 거리에 따라 달라집니다.</li>
                     <li><strong>묶음 배송:</strong> 동일 브랜드 상품만 함께 배송됩니다. 브랜드마다 무료배송 기준과 운임이 별도로 적용됩니다.</li>
                     <li><strong>현장 하차 기준:</strong> 화물 차량 운송은 1층 하차가 기준이며, 현장 양중 작업 및 고층 엘리베이터 이동이 필요한 경우 시공팀 또는 현장 인력을 사전에 확보해 주셔야 합니다.</li>
                   </ul>
-                </div>
+                </details>
               </div>
 
               {/* 오른쪽: 주문 요약 및 진행 박스 */}
@@ -335,14 +309,16 @@ export default function Cart() {
                       <strong>{getDisplayTotalQtyText()}</strong>
                     </div>
                     <div className="summary-row-item">
-                      <span>예상 배송비</span>
+                      <span>기본 배송비</span>
                       <strong>
                         {shippingQuote.feeLabel}
                       </strong>
                     </div>
                     <div className="cart-decotile-shipping-banner">
-                      <span className="banner-title">{DECOTILE_NOTICE_TEXT}</span>
-                      <span className="banner-status info">같은 브랜드 상품만 함께 배송되며, 다른 브랜드는 각각 배송됩니다.</span>
+                      {shippingQuote.groups.some(group => group.decotileBoxes > 0) && (
+                        <span className="banner-title">{DECOTILE_NOTICE_TEXT}</span>
+                      )}
+                      {shippingQuote.isSplit && <span className="banner-status info">브랜드별로 나눠 배송하며 운임도 따로 계산해요.</span>}
                       {shippingQuote.groups.map(group => (
                         <div key={group.id} className={`banner-status ${group.feeStatus === "free" ? "success" : "warning"}`}>
                           <strong>{group.brandLabel}</strong>
@@ -353,18 +329,20 @@ export default function Cart() {
                           )}
                         </div>
                       ))}
-                      <span className="banner-status info">최종 배송비는 결제 단계에서 선택한 배송 방식에 따라 적용됩니다.</span>
+                      <span className="banner-status info">수령 방법은 주문 단계에서 변경할 수 있어요.</span>
                     </div>
 
                     <div className="summary-divider"></div>
-                    <div className="summary-row-total">
-                      <span>최종 예상금액</span>
-                      <strong>{showPrice ? `${calculateSubtotal().toLocaleString()}원` : '견적문의'}</strong>
+                    <div className="summary-row-total" aria-live="polite" aria-atomic="true">
+                      <span>{totalLabel}</span>
+                      <strong>{totalText}</strong>
                     </div>
-                    <p className="summary-vat-notice">* 표시 가격은 부가세 10% 포함 금액입니다.<br />* 착불 운임은 주문금액에 포함되지 않으며 수령 시 별도로 결제합니다.</p>
+                    <p className="summary-vat-notice">
+                      부가세 10% 포함{shippingQuote.hasCod && " · 착불 운임은 수령 시 별도 결제"}
+                    </p>
                   </div>
 
-                  <p className="cart-next-hint">견적은 로그인 없이 신청할 수 있어요. 주문은 로그인 후 계좌이체 또는 매장 방문결제로 진행됩니다.</p>
+                  <p className="cart-next-hint">주문 접수 후 안내된 계좌로 입금하거나 매장에 방문해 결제해 주세요.</p>
 
                   <div className={`summary-buttons ${!canOrder ? "quote-first" : ""}`}>
                     <button 
@@ -372,7 +350,8 @@ export default function Cart() {
                       onClick={handleProceedOrder}
                       disabled={!canOrder}
                     >
-                      {showPrice ? "주문하기" : "로그인 후 주문"}
+                      {loggedIn ? "주문하기" : "로그인 후 주문"}
+                      {canOrder && <span className="cart-mobile-total">{totalText}</span>}
                     </button>
                     <button 
                       className="btn-proceed-estimate"
@@ -391,4 +370,3 @@ export default function Cart() {
     </MainLayout>
   );
 }
-

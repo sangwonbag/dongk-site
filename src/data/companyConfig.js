@@ -7,7 +7,7 @@ export const COMPANY_CONFIG = {
   email: "dongk3089@naver.com",
   address: "경기 하남시 서하남로 37 (감북동)",
   businessNumber: "890-88-02243",
-  ecommerceNumber: "통신판매업신고 확인 중 (관리자 등록 확인 요망)",
+  ecommerceNumber: "", // 확인한 신고번호만 기재
   hostingProvider: "Vercel Inc.", // 호스팅 서비스 제공자
   privacyOfficer: "최화선 (대표)", // 개인정보 보호책임자
   fax: "02-487-9787", // 팩스 번호

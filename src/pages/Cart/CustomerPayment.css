@@ -1,0 +1,45 @@
+.dk-customer-payment {
+  padding: clamp(16px, 3vw, 24px);
+  margin: 0 0 20px;
+  color: #173b32;
+  background: #f5f9f7;
+  border: 1px solid #cadfd6;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.dk-customer-payment .dk-payment-head, .dk-customer-payment dl > div,
+.dk-transfer-action, .dk-transfer-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dk-customer-payment h3 { margin: 0; font-size: 19px; color: #173b32; }
+.dk-customer-payment p { margin: 12px 0 0; font-size: 14px; color: #455950; word-break: keep-all; }
+.dk-customer-payment a { color: #115943; text-decoration: underline; }
+.dk-customer-payment dl { margin: 12px 0 0; }
+.dk-customer-payment dl > div { padding: 4px 0; }
+.dk-customer-payment dd { margin-left: auto; font-weight: 700; }
+.dk-customer-payment .dk-pay-balance { margin-top: 8px; padding-top: 12px; border-top: 1px solid #cadfd6; font-weight: 700; }
+.dk-customer-payment .dk-pay-balance dd { color: #0e5542; font-size: clamp(20px, 4vw, 26px); }
+.dk-customer-payment strong { display: block; font-size: 19px; }
+.dk-customer-payment strong, .dk-customer-payment dd { user-select: text; -webkit-user-select: text; }
+.dk-customer-payment button { min-height: 44px; padding: 8px 12px; font-size: 14px; font-weight: 650; cursor: pointer; color: #18483a; background: white; border: 1px solid #aac8bb; border-radius: 9px; }
+.dk-customer-payment button:focus-visible, .orders-page-container .order-card-header:focus-visible { outline: 3px solid #b5832f; outline-offset: -3px; }
+.dk-customer-payment [role="status"]:not(:empty) { margin-top: 10px; font-size: 14px; font-weight: 700; }
+.dk-transfer-action { margin-top: 14px; gap: 12px; }
+.dk-transfer-buttons button { color: white; background: #155a46; border-color: #155a46; }
+.orders-page-container .order-header-primary, .orders-page-container .order-meta-info, .orders-page-container .badges-wrapper { flex-wrap: wrap; gap: 8px; }
+.orders-page-container .order-card-wrapper { overflow-wrap: anywhere; }
+.orders-page-container .order-status-badge { font-size: 12px; }
+@media (max-width: 580px) {
+  .dk-transfer-buttons { width: 100%; }
+  .dk-transfer-buttons button { flex: 1 1 auto; }
+  .orders-page-container .order-header-primary { padding-right: 22px; }
+  .orders-page-container .info-row .label { width: 90px; }
+  .orders-page-container .order-reorder-button { min-height: 44px; }
+}
