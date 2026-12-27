@@ -28,7 +28,7 @@ import MobileFilterSheet from "../../components/material/MobileFilterSheet";
 import { X, Search, LayoutGrid, List } from "lucide-react";
 import SEO from "../../components/seo/SEO";
 import "./Materials.css";
-import { useSamplebookDraft, SamplebookDraftBar } from "../../components/samplebook/SharedSamplebookControls";
+import { useSamplebookDraft, SamplebookDraftBar, CatalogContactLinks } from "../../components/samplebook/SharedSamplebookControls";
 import { productRef } from "../../utils/sharedSamplebook.mjs";
 import "./MaterialsPageSkeleton.css";
 
@@ -1753,6 +1753,7 @@ export default function Materials() {
                   )}
                 </>
               ) : (
+                <>
                 <EmptyState
                   title="검색 결과가 없습니다"
                   description={
@@ -1767,6 +1768,15 @@ export default function Materials() {
                   actionLabel={appearanceActive ? "색상·패턴 해제" : scopedSearch ? "전체 자재에서 검색" : debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
                   onAction={appearanceActive ? clearAppearance : scopedSearch ? searchAllMaterials : debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
                 />
+                <div className="materials-no-results-contact">
+                  <p>찾는 자재가 없거나 품번을 모르시나요? 직접 확인해 드릴게요.</p>
+                  <CatalogContactLinks label="검색 결과가 없을 때 상담" quoteState={{
+                    quoteItems: [],
+                    workType: "상담 후 결정",
+                    ...(debouncedQuery ? { requestMemo: `찾고 있는 자재: ${String(debouncedQuery).slice(0, 150)}` } : {})
+                  }} />
+                </div>
+                </>
               )}
             </div>
           </section>

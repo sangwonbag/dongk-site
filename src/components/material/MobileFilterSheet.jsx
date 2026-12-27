@@ -1,5 +1,7 @@
-import React from "react";
-import { X, RotateCcw, Check } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { LazyMotion, domAnimation, AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { X, RotateCcw } from "lucide-react";
 import { formatShapeOrPattern, getLineupThickness } from "../../utils/brandUtils";
 import { DONGSHIN_MAJOR_CATEGORIES } from "../../utils/dongshinUtils";
 import { SORT_OPTIONS } from "../../utils/sortUtils";
@@ -34,18 +36,65 @@ export default function MobileFilterSheet({
   totalCount,
   onResetFilters,
 }) {
-  if (!isOpen) return null;
+  const reduceMotion = useReducedMotion();
+  const dialogRef = useRef(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => {
+      dialogRef.current?.querySelector(".sheet-close-btn")?.focus();
+    });
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeRef.current();
+      } else if (event.key === "Tab") {
+        const buttons = [...(dialogRef.current?.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)') || [])]
+          .filter((element) => element.getClientRects().length > 0);
+        if (!buttons.length) return;
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
 
   const handleReset = () => {
     onResetFilters();
   };
 
   return (
-    <div className="mobile-filter-sheet-overlay" onClick={onClose}>
-      <div className="mobile-filter-sheet" onClick={(e) => e.stopPropagation()}>
+    <LazyMotion features={domAnimation} strict>
+      <AnimatePresence>
+      {isOpen && (
+        <m.div key="mobile-filter" className="mobile-filter-sheet-overlay" onClick={onClose}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}>
+      <m.div ref={dialogRef} className="mobile-filter-sheet" onClick={(e) => e.stopPropagation()}
+        role="dialog" aria-modal="true" aria-labelledby="mobile-filter-heading"
+        initial={reduceMotion ? false : { y: 24 }}
+        animate={{ y: 0 }}
+        exit={{ y: reduceMotion ? 0 : 18 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}>
         {/* Header */}
         <div className="mobile-filter-sheet-header">
-          <h2>상세 필터</h2>
+          <h2 id="mobile-filter-heading">상세 필터</h2>
           <button className="sheet-close-btn" onClick={onClose} aria-label="닫기">
             <X size={22} />
           </button>
@@ -61,6 +110,7 @@ export default function MobileFilterSheet({
                 <button
                   key={opt.value}
                   className={`sheet-chip ${sortOption === opt.value ? "active" : ""}`}
+                  aria-pressed={sortOption === opt.value}
                   onClick={() => onSortChange && onSortChange(opt.value)}
                 >
                   {opt.label}
@@ -77,6 +127,7 @@ export default function MobileFilterSheet({
                 <button
                   key={cat}
                   className={`sheet-chip ${activeTab === cat ? "active" : ""}`}
+                  aria-pressed={activeTab === cat}
                   onClick={() => onCategoryChange(cat)}
                 >
                   {cat === "all" ? "전체 자재" : cat}
@@ -100,6 +151,7 @@ export default function MobileFilterSheet({
                     <button
                       key={b}
                       className={`sheet-chip ${isBrandActive ? "active" : ""}`}
+                  aria-pressed={isBrandActive}
                       onClick={() => onBrandChange(b === "LX하우시스" ? "LX" : b)}
                     >
                       {b === "all" ? "전체 브랜드" : getDisplayBrandName(b, activeTab)}
@@ -119,6 +171,7 @@ export default function MobileFilterSheet({
                   <button
                     key={t}
                     className={`sheet-chip ${activeThickness === t ? "active" : ""}`}
+                  aria-pressed={activeThickness === t}
                     onClick={() => onThicknessChange(t)}
                   >
                     {t === "all" ? "전체 두께" : t}
@@ -140,6 +193,7 @@ export default function MobileFilterSheet({
                     <button
                       key={cat}
                       className={`sheet-chip ${activeDongshinMajor === cat ? "active" : ""}`}
+                  aria-pressed={activeDongshinMajor === cat}
                       onClick={() => onDongshinMajorChange && onDongshinMajorChange(cat)}
                     >
                       {cat}
@@ -156,6 +210,7 @@ export default function MobileFilterSheet({
                       <button
                         key={det}
                         className={`sheet-chip ${activeDongshinDetail === det ? "active" : ""}`}
+                  aria-pressed={activeDongshinDetail === det}
                         onClick={() => onDongshinDetailChange && onDongshinDetailChange(det)}
                       >
                         {det}
@@ -178,6 +233,7 @@ export default function MobileFilterSheet({
                     <button
                       key={l}
                       className={`sheet-chip ${activeLine === l ? "active" : ""}`}
+                  aria-pressed={activeLine === l}
                       onClick={() => onLineChange(l)}
                     >
                       {l === "all" ? "전체 라인업" : `${formatShapeOrPattern(l)}${thick ? ` (${thick})` : ''}`}
@@ -197,6 +253,7 @@ export default function MobileFilterSheet({
                   <button
                     key={s}
                     className={`sheet-chip ${activeShape === s ? "active" : ""}`}
+                  aria-pressed={activeShape === s}
                     onClick={() => onShapeChange && onShapeChange(s)}
                   >
                     {s === "all" ? "전체 형태" : s}
@@ -217,7 +274,10 @@ export default function MobileFilterSheet({
             상품 {totalCount}개 보기
           </button>
         </div>
-      </div>
-    </div>
+      </m.div>
+        </m.div>
+      )}
+      </AnimatePresence>
+    </LazyMotion>
   );
 }

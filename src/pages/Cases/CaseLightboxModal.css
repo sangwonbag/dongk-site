@@ -218,3 +218,11 @@
   .case-lightbox-nav.next { right: 8px; }
 }
 
+
+.case-lightbox-img-wrap { touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) {
+  .case-lightbox-overlay { animation: none; }
+  .case-lightbox-btn, .case-lightbox-nav, .strip-thumb-btn { transition: none; }
+  .strip-thumb-btn.active { transform: none; }
+  .case-lightbox-nav:hover { transform: translateY(-50%); }
+}
