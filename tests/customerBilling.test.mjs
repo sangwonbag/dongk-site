@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { billingView, customerOrder, won } from "../src/services/customerBilling.mjs";
+import { billingView, customerOrder, won, matchingOrders, buyerNote } from "../src/services/customerBilling.mjs";
 
 const base = {
   status: "submitted", payment_status: "unpaid", payment_method: "bank_transfer",
@@ -44,4 +44,17 @@ test("a store order restored from its memo never exposes transfer details", () =
   assert.equal(billingView(row).visit,true);
   assert.equal(billingView(row).transfer,false);
   assert.equal(billingView(row).due,100000);
+});
+
+test("reorder search normalizes SKU and address, only showing verified outstanding orders in the balance filter", () => {
+  const a = {...base,address:"경기 하남시 예시로 1",order_items:[{product_code:"TS 5548P"}]};
+  const rows = [a,{...a,status:"cancelled"},{...a,payment_status:"paid",outstanding_balance:0,total_paid_amount:100000},{...a,billing_verified:false}];
+  assert.equal(matchingOrders(rows,"ts-5548",false).length,4);
+  assert.deepEqual(matchingOrders(rows,"하남시예시",true),[a]);
+  assert.equal(matchingOrders(rows,"없는품번",false).length,0);
+});
+test("show customer note separately from generated checkout tags", () => {
+  assert.equal(buyerNote("[현장정보] 내용\n[요청사항] 도착 전 연락"), "도착 전 연락");
+  assert.equal(buyerNote("[요청사항] 없음"), "");
+  assert.equal(buyerNote("이전 요청"), "이전 요청");
 });

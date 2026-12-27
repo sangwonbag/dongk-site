@@ -36,3 +36,25 @@ export function billingView(order) {
     label: settled ? "입금완료" : !due ? "결제할 금액 없음" : !open ? "결제 상태 확인 필요"
       : partial ? "부분입금" : store ? "방문결제 대기" : "입금대기" };
 }
+
+const compact = value => String(value ?? "").normalize("NFKC").toLowerCase().replace(/[\s-]+/g,"");
+
+export function matchingOrders(rows, query, dueOnly) {
+  const key = compact(query);
+  return rows.filter(row => {
+    if (dueOnly && !billingView(row).open) return false;
+    if (!key) return true;
+    const fields = [row.order_no, row.customer_name, row.company_name, row.address, row.address_detail,
+      ...(row.order_items || []).flatMap(item => [item.product_code, item.brand, item.product_name])];
+    return fields.some(value => compact(value).includes(key));
+  });
+}
+
+export function buyerNote(value) {
+  const memo = String(value || "");
+  const marker = "[요청사항]";
+  const start = memo.indexOf(marker);
+  if (start < 0) return memo.trim();
+  const note = memo.slice(start + marker.length).trim();
+  return note === "없음" ? "" : note;
+}

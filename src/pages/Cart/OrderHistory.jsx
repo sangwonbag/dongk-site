@@ -12,7 +12,7 @@ import { isDecoTile } from "../../utils/decotileUtils";
 import SEO from "../../components/seo/SEO";
 import "./OrderHistory.css";
 import CustomerPayment from "./CustomerPayment";
-import { billingView, won } from "../../services/customerBilling.mjs";
+import { billingView, won, matchingOrders, buyerNote } from "../../services/customerBilling.mjs";
 import { useOrderRefresh } from "./useOrderRefresh";
 
 
@@ -31,6 +31,9 @@ export default function OrderHistory() {
   const [retry, refresh] = useOrderRefresh();
   const [fresh, setFresh] = useState(null);
   const restoredFor = useRef(null);
+  const [search, setSearch] = useState("");
+  const [dueOnly, setDueOnly] = useState(false);
+  const visibleOrders = matchingOrders(orders, search, dueOnly);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +46,8 @@ export default function OrderHistory() {
       const currentOrders = data || [];
       if (restoredFor.current?.ownerId !== ownerId || restoredFor.current?.location !== location) {
         const restored = returnReorderDraft(location, ownerId, currentOrders);
+        setSearch("");
+        setDueOnly(false);
         setDraft(restored);
         setReorderId(restored?.orderId ?? null);
         setExpandedOrders(new Set());
@@ -100,7 +105,7 @@ export default function OrderHistory() {
       cleanMemo = cleanMemo.replace(/\[희망시간:\s*[^\]]+\]/, "").trim();
     }
 
-    return { cleanMemo, deliveryDate, deliveryTime };
+    return { cleanMemo:buyerNote(cleanMemo), deliveryDate, deliveryTime };
   };
 
   // Format YYYY-MM-DD and HH:mm to Korean display date
@@ -162,11 +167,20 @@ export default function OrderHistory() {
           />
         ) : (
           <div className="orders-list">
-            {orders.map((order) => {
+            <div className="dk-order-search" role="search" aria-label="내 주문 검색">
+              <input type="search" value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="품번, 상품명, 현장 주소, 주문번호 검색" aria-label="품번, 상품명, 현장 주소, 주문번호 검색" />
+              <button type="button" aria-pressed={dueOnly} onClick={() => setDueOnly(previous => !previous)}>잔액 있는 주문만</button>
+              <span role="status">{fresh === retry ? visibleOrders.length + "건" : "확인 중…"}</span>
+              {(dueOnly || search) && <button type="button" onClick={() => { setSearch(""); setDueOnly(false); }}>초기화</button>}
+            </div>
+            {fresh === retry && !visibleOrders.length && <p role="status">조건에 맞는 주문이 없어요. 검색어나 필터를 바꿔 주세요.</p>}
+            {visibleOrders.map((order) => {
               const isExpanded = expandedOrders.has(order.id);
               const bill = billingView(order);
               const current = fresh === retry;
               const { cleanMemo, deliveryDate, deliveryTime } = extractDeliveryDateAndTime(order.memo);
+              const isPickup = order.delivery_method === "pickup" || order.office_pickup_requested;
               const displayDeliveryDate = order.delivery_request_date || deliveryDate;
               return (
                 <div key={order.id} className="order-card-wrapper">
@@ -265,12 +279,12 @@ export default function OrderHistory() {
                             <span className="val">{order.phone}</span>
                           </div>
                           <div className="info-row">
-                            <span className="label">배송/시공 주소</span>
+                            <span className="label">{isPickup ? "수령 장소" : "배송/시공 주소"}</span>
                             <span className="val">{order.address} {order.address_detail || ""}</span>
                           </div>
                           {displayDeliveryDate && (
                             <div className="info-row">
-                              <span className="label">희망 배송일시</span>
+                              <span className="label">{isPickup ? "희망 수령일시" : "희망 배송일시"}</span>
                               <span className="val text-blue font-bold">
                                 {formatKoreanDateTime(displayDeliveryDate, deliveryTime)}
                               </span>
@@ -283,6 +297,11 @@ export default function OrderHistory() {
                               {order.payment_method}
                             </span>
                           </div>
+                          {order.freight_branch_name && <div className="info-row">
+                            <span className="label">수령 지점</span><span className="val">{order.freight_branch_name}</span>
+                          </div>}
+                          {order.memo?.split("[요청사항]")[0].includes("[세금계산서 발행 요청]") &&
+                            <div className="info-row"><span className="label">세금계산서</span><span className="val">발행 요청 접수</span></div>}
                           {cleanMemo && (
                             <div className="info-row full-width">
                               <span className="label">요청사항</span>

@@ -9,7 +9,7 @@ import SEO from "../../components/seo/SEO";
 import { getStoredShippingSummary, readShippingMemo } from "../../utils/shippingSnapshot.js";
 import { getMyOrders } from "../../services/orderService";
 import CustomerPayment from "./CustomerPayment";
-import { billingView, won } from "../../services/customerBilling.mjs";
+import { billingView, buyerNote, won } from "../../services/customerBilling.mjs";
 import { useOrderRefresh } from "./useOrderRefresh";
 import "./OrderComplete.css";
 
@@ -241,9 +241,14 @@ export default function OrderComplete() {
                     {order.address} {order.address_detail ? `, ${order.address_detail}` : ""}
                   </span>
                 </div>
+                {order.freight_branch_name && (
+                  <div className="details-row"><span className="details-lbl">수령 지점</span><span className="details-val">{order.freight_branch_name}</span></div>
+                )}
+                {order.memo?.split("[요청사항]")[0].includes("[세금계산서 발행 요청]") &&
+                  <div className="details-row"><span className="details-lbl">세금계산서</span><span className="details-val">발행 요청 접수</span></div>}
                 {deliveryDate && (
                   <div className="details-row">
-                    <span className="details-lbl">희망 배송일시</span>
+                    <span className="details-lbl">{order.office_pickup_requested ? "희망 수령일시" : "희망 배송일시"}</span>
                     <strong className="details-val text-blue">
                       {formatKoreanDateTime(deliveryDate, deliveryTime)}
                     </strong>
@@ -251,7 +256,7 @@ export default function OrderComplete() {
                 )}
                 <div className="details-row">
                   <span className="details-lbl">{quoted ? "견적 내용" : "배송 요청사항"}</span>
-                  <span className="details-val">{quoted ? <button className="checkout-text-action" type="button" onClick={()=>navigate("/mypage/estimates")}>내 견적 보기</button> : memoText || "없음"}</span>
+                  <span className="details-val">{quoted ? <button className="checkout-text-action" type="button" onClick={()=>navigate("/mypage/estimates")}>내 견적 보기</button> : buyerNote(memoText) || "없음"}</span>
                 </div>
               </div>
             </div>
