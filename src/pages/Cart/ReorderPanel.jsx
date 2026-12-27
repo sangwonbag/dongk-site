@@ -9,7 +9,7 @@ import {
 import {
   MAX_QUOTE_QUANTITY, QUOTE_QUANTITY_ERROR, stepQuoteQuantity, validQuoteQuantity
 } from "../../utils/quickOrder.mjs";
-import { vatIncluded } from "../../utils/vatIncluded.js";
+import { getItemUnitPrice } from "../../utils/orderPricing.mjs";
 import "./ReorderPanel.css";
 
 export default function ReorderPanel({ order, ownerId, draft, onClose }) {
@@ -26,7 +26,12 @@ export default function ReorderPanel({ order, ownerId, draft, onClose }) {
     setLoading(true);
     setError("");
     resolveReorder(ownerId, order.order_items, controller.signal).then(result => {
-      if (!controller.signal.aborted) setRows(restoreReorderRows(result, draft, ownerId, order));
+      if (!controller.signal.aborted) {
+        // Refresh live availability without losing quantities edited before switching tabs.
+        setRows(previous => restoreReorderRows(result,
+          previous.length ? createReorderDraft(ownerId, order.id, previous) : draft,
+          ownerId, order));
+      }
     }).catch(err => {
       if (!controller.signal.aborted) setError(err.message || "현재 자재 정보를 확인하지 못했습니다.");
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -42,7 +47,7 @@ export default function ReorderPanel({ order, ownerId, draft, onClose }) {
   const { selected, invalid, needsQuote, checkoutItems, overLimit } = splitReorderRows(rows);
   const canQuote = selected.length > 0 && !invalid;
   const mixed = Boolean(checkoutItems && needsQuote.length);
-  const subtotal = checkoutItems?.reduce((sum, item) => sum + vatIncluded(item.price) * item.quantity, 0);
+  const subtotal = checkoutItems?.reduce((sum, item) => sum + getItemUnitPrice(item, item.quantity) * item.quantity, 0);
 
   function draftForReturn() {
     const current = createReorderDraft(ownerId, order.id, rows);
@@ -96,7 +101,7 @@ export default function ReorderPanel({ order, ownerId, draft, onClose }) {
             <span>{[old.brand, old.category].filter(Boolean).join(" · ")}</span>
             <strong>{old.product_code || title}</strong>
             <small>{[old.product_code && old.product_code !== title ? title : "", old.spec].filter(Boolean).join(" · ")}</small>
-            {item ? <b>{vatIncluded(item.price).toLocaleString("ko-KR")}원/{item.unit === "BOX" ? "박스" : item.unit}</b> :
+            {item ? <b>{getItemUnitPrice(item, item.quantity).toLocaleString("ko-KR")}원/{item.unit === "BOX" ? "박스" : item.unit}</b> :
               <em>{row.reason || "견적 필요"}</em>}
             {fraction && <em>소수 수량은 견적문의로 접수</em>}
             {checked && item && !fraction && overLimit.has(item.id) && <em>같은 자재 합계가 100,000을 넘으면 견적문의로 접수</em>}

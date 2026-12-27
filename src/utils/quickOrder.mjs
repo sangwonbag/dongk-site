@@ -78,7 +78,7 @@ export function receiverForDelivery(customer, pickup, officeAddress) {
 }
 export function checkoutFieldError(customer, pickup, agreeOrderTerms, agreeDeliveryPrivacy) {
   if (!str(customer.name)) return { id: "customer_name", message: "받는 사람 이름을 입력해 주세요." };
-  if (str(customer.phone).replace(/\D/g, "").length < 10) return { id: "customer_phone", message: "연락처는 숫자 10자리 이상 입력해 주세요." };
+  if (!/^[0-9 +()-]+$/.test(str(customer.phone)) || !/^\d{10,15}$/.test(str(customer.phone).replace(/\D/g, ""))) return { id: "customer_phone", message: "연락처는 숫자 10~15자리로 입력해 주세요." };
   if (!pickup && !str(customer.address)) return { id: "customer_address", message: "배송주소를 입력해 주세요." };
   if (str(customer.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(customer.email))) return { id: "customer_email", message: "올바른 이메일 주소를 입력해 주세요." };
   if (!agreeOrderTerms) return { id: "checkout-agree-terms", message: "구매 조건과 환불·교환 정책 확인에 동의해 주세요." };

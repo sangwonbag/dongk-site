@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { customerOrder } from "../src/services/customerBilling.mjs";
 import { getShippingQuote, getShippingOrderFields } from "../src/utils/shippingUtils.js";
 import {
   SHIPPING_SNAPSHOT_TAG,
@@ -175,6 +176,7 @@ const makeMockService=(hasShippingColumns,trafficFields={})=>{
   }};
   const api=vm.runInNewContext(serviceSource+"\n({createOrder,mapOrderToKo});",{
     supabase,
+    customerOrder,
     trafficInsertFields:()=>trafficFields,
     requireCustomerOrderIdentity:async()=>"00000000-0000-4000-8000-000000000001",
     formatFlooringProductName:item=>item.name,

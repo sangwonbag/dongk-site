@@ -78,11 +78,11 @@ function QuotePayment({user, state, onSignIn}) {
     try {
       const saved = await checkoutConfirmedQuote(info,user.id,form);
       const order = mapOrderToKo(saved);
-      try { sessionStorage.setItem("last_completed_order", JSON.stringify(order)); } catch { /* receipt remains in router state */ }
+      try { sessionStorage.setItem("last_completed_order", JSON.stringify({ id:order.id, user_id:user.id, confirmed_quote:true })); } catch { /* receipt remains in router state */ }
       if (!saved.repeat_request && user.email) {
         try { void Promise.resolve(sendOrderNotification({...order,email:user.email},"customer")).catch(()=>{}); } catch { /* order already recorded */ }
       }
-      navigate("/order-complete",{replace:true,state:{order}});
+      navigate("/order-complete",{replace:true,state:{order:{ id:order.id, user_id:user.id, confirmed_quote:true }}});
     } catch (error) {
       setWarning(error.message || "접수 결과를 내 견적에서 확인해 주세요.");
       setBlocked(true);setBusy(false);inFlight.current=false;
@@ -93,7 +93,7 @@ function QuotePayment({user, state, onSignIn}) {
   const {quote:q,totals:t} = info;
   return <>
     <Link to={detailPath} className="cq-back"><ArrowLeft size={17}/>견적 상세</Link>
-    <h1>확정 견적 결제</h1>
+    <h1>확정 견적 주문</h1>
     <form className="cq-grid" onSubmit={submit} noValidate>
       <div className="cq-stack">
         <section className="cq-box">
@@ -133,8 +133,9 @@ function QuotePayment({user, state, onSignIn}) {
             {fees.map(([key,label])=>Number(q[key])>0 && <div key={key}><dt>{label}</dt><dd>{won(q[key])}</dd></div>)}
             {Number(t.discount)>0 && <div><dt>할인</dt><dd>−{won(t.discount)}</dd></div>}
             <div><dt>부가세</dt><dd>{q.vatIncluded?"금액에 포함":won(t.vat)}</dd></div>
-            <div className="cq-total"><dt>합계</dt><dd>{won(t.total)}</dd></div>
+            <div className="cq-total"><dt>총액 (부가세 포함)</dt><dd>{won(t.total)}</dd></div>
           </dl>
+          <p>결제 방법과 세금계산서 신청 여부에 따라 금액이 달라지지 않아요.</p>
           <BusinessOrderVerification userId={user.id} {...check} onRefresh={refresh} onSignIn={onSignIn}/>
           <label className="cq-check"><input type="checkbox" required checked={form.agreeOrder} onChange={e=>patch({agreeOrder:e.target.checked})}/><span>확정 견적과 <a href="/refund-policy" target="_blank" rel="noreferrer">환불·교환 조건</a>에 동의합니다. (필수)</span></label>
           <label className="cq-check"><input type="checkbox" required checked={form.agreeDelivery} onChange={e=>patch({agreeDelivery:e.target.checked})}/><span>배송 위탁 및 <a href="/privacy" target="_blank" rel="noreferrer">개인정보 제공</a>에 동의합니다. (필수)</span></label>

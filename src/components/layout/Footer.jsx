@@ -21,10 +21,10 @@ export default function Footer() {
                     <div className="footer-details">
                         <p>대표자: {COMPANY_CONFIG.ownerName}</p>
                         <p>사업자등록번호: {COMPANY_CONFIG.businessNumber}</p>
-                        <p>통신판매업신고: {COMPANY_CONFIG.ecommerceNumber}</p>
+                        <p>통신판매업 신고번호: {COMPANY_CONFIG.ecommerceNumber?.trim() || "확인 중"}</p>
                         <p>호스팅서비스 제공: {COMPANY_CONFIG.hostingProvider}</p>
                         <p>사업장 주소: {COMPANY_CONFIG.address}</p>
-                        <p>고객센터: {COMPANY_CONFIG.phone}</p>
+                        <p>고객센터: <a href={`tel:${COMPANY_CONFIG.phone}`}>{COMPANY_CONFIG.phone}</a></p>
                         <p>팩스: {COMPANY_CONFIG.fax}</p>
                         <p>이메일: {COMPANY_CONFIG.email}</p>
                         <p>개인정보 보호책임자: {COMPANY_CONFIG.privacyOfficer}</p>
