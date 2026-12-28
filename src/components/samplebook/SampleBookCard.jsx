@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget } from '../../utils/samplebookResolver';
+import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget, getOriginalPdfLink } from '../../utils/samplebookResolver';
 import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
 import { maruCatalogPath } from '../../utils/maruCatalogSeo';
@@ -14,6 +14,7 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
     const brandName = rawBrandName.replace(/^LX(\s|$)/, 'LX하우시스$1');
     const target = getSampleBookTarget(book);
     const catalogDetails = maruCatalogPath(book);
+    const originalPdf = getOriginalPdfLink(book);
 
     return (
         <div 
@@ -53,10 +54,10 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
                 <div className="sb-brand-tag">{brandName}</div>
                 <div className="sb-card-title">{book.title}</div>
                 <div className="sb-card-desc">{book.description}</div>
-                {book.pdfPages && book.pages?.length > 0 && (
-                    <a className="sb-original-pdf" href={book.pdf} target="_blank" rel="noopener noreferrer"
+                {originalPdf && (
+                    <a className="sb-original-pdf" href={originalPdf.url} target="_blank" rel="noopener noreferrer"
                        onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                        원본 PDF 보기 ({book.pdfPages}쪽) ↗
+                        {originalPdf.label} ↗
                     </a>
                 )}
                 {catalogDetails && (

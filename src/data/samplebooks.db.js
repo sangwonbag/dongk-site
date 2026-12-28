@@ -21,7 +21,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_5.0T/LX장판_5.0T.png",
-        "pdf": "/samplebook-assets/장판/LX/2025 엑스컴포트(5.0T).pdf",
+        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/6/pdf.pdf",
         "description": "고급 안심 매트 장판",
         "isRecommended": false,
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/xcomfort/",
@@ -29,7 +29,10 @@ export const sampleBooks = [
         "catalogProvider": "LX하우시스",
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
-        "unverifiedReason": null
+        "unverifiedReason": null,
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-unhaengmok-2025",
@@ -37,14 +40,17 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.0T/LX장판_2.0T.png",
-        "pdf": "/samplebook-assets/장판/LX/2025 은행목(2.0T).pdf",
+        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/5/pdf.pdf",
         "description": "LX 실용적인 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/eunhaengmok/",
         "catalogType": "external_viewer",
         "catalogProvider": "LX하우시스",
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
-        "unverifiedReason": null
+        "unverifiedReason": null,
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-jiasarang-2025",
@@ -52,14 +58,17 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.7T_3.2T/LX장판_2.7T_3.2T.png",
-        "pdf": "/samplebook-assets/장판/LX/2025 지아사랑애(3.2T,2.7T).pdf",
+        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/7/pdf.pdf",
         "description": "친환경 지아(ZIA) 컬렉션",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeasarangae/",
         "catalogType": "external_viewer",
         "catalogProvider": "LX하우시스",
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
-        "unverifiedReason": null
+        "unverifiedReason": null,
+        "pdfLabel": "2.7T 공식 PDF 보기 (3.2T 제외)",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-jiasorijam-2025",
@@ -67,14 +76,17 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/images/Thumbnail_Image/materials/%EC%9E%A5%ED%8C%90/LX/LX%ED%95%98%EC%9A%B0%EC%8B%9C%EC%8A%A4_%EC%A7%80%EC%95%84%EC%86%8C%EB%A6%AC%EC%9E%A0_4.5T/ZS80021-11.jpg",
-        "pdf": "/samplebook-assets/장판/LX/2025 지아소리잠(4.5T).pdf",
+        "pdf": "https://www.ebooklxfloors.com/pc/sheet/heterogeneous/10/pdf.pdf",
         "description": "충격 흡수 및 소음 저감 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeasorijam/",
         "catalogType": "external_viewer",
         "catalogProvider": "LX하우시스",
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
-        "unverifiedReason": null
+        "unverifiedReason": null,
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-jiajayeonae-2026",
@@ -82,14 +94,17 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.2T/LX장판_2.2T.png",
-        "pdf": "/samplebook-assets/장판/LX/2026 지아자연애(2.2T).pdf",
+        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/3/pdf.pdf",
         "description": "트렌디한 디자인의 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeajayeonae/",
         "catalogType": "external_viewer",
         "catalogProvider": "LX하우시스",
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
-        "unverifiedReason": null
+        "unverifiedReason": null,
+        "pdfLabel": "2026 공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-botanic-2025",
@@ -97,7 +112,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 보타닉/cover.png",
-        "pdf": "/samplebook-assets/데코타일/LX/2025 보타닉.pdf",
+        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/13/pdf.pdf",
         "description": "친환경 주거용 바닥재",
         "isRecommended": false,
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/botanic/",
@@ -151,7 +166,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 보타닉/42.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 보타닉/43.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 보타닉/44.jpg"
-        ]
+        ],
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-econoplus-2025",
@@ -202,7 +220,7 @@ export const sampleBooks = [
         "title": "2025 LX 프레스티지",
         "brand": "LX",
         "category": "데코타일",
-        "pdf": "/samplebook-assets/데코타일/LX/2025 프레스티지.pdf",
+        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/1/2025_prestg.pdf",
         "description": "프리미엄 데코타일 컬렉션",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 프레스티지/02.jpg",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/prestg/",
@@ -234,7 +252,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 프레스티지/20.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 프레스티지/21.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 프레스티지/22.jpg"
-        ]
+        ],
+        "pdfLabel": "2025 공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-house-2025",
@@ -242,7 +263,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 하우스/cover.png",
-        "pdf": "/samplebook-assets/데코타일/LX/2025 하우스.pdf",
+        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/5/pdf.pdf",
         "description": "주거용 리모델링 최적화 데코타일",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/house/",
         "catalogType": "internal_pages",
@@ -278,7 +299,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스/25.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스/26.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스/27.jpg"
-        ]
+        ],
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-housestyle-2025",
@@ -286,7 +310,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 하우스스타일/cover.png",
-        "pdf": "/samplebook-assets/데코타일/LX/2025 하우스스타일.pdf",
+        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/4/pdf.pdf",
         "description": "LX 하우스스타일 컬렉션",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/housestyle/",
         "catalogType": "internal_pages",
@@ -320,7 +344,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스스타일/23.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스스타일/24.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스스타일/25.jpg"
-        ]
+        ],
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "lx-eq-floor-2025",
@@ -389,7 +416,7 @@ export const sampleBooks = [
         "brand": "KCC",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/KCC/KCC센스타일/page_01.webp",
-        "pdf": "/samplebook-assets/데코타일/KCC/센스타일 트랜디_카탈로그_KCC글라스.pdf",
+        "pdf": "https://ymoshkaiwvnmhhcglpjj.supabase.co/storage/v1/object/public/samplebooks/kcc_senstyle_trendy.pdf",
         "description": "KCC 글라스 대표 데코타일",
         "isRecommended": true,
         "catalogUrl": "https://www.homecc.com/catalog/lvt/sensetiletrendy/hcc.do?/tjqvi/afmy",
@@ -413,7 +440,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/KCC/KCC센스타일/page_12.webp",
             "/images/샘플북/샘플북내용/데코타일/KCC/KCC센스타일/page_13.webp",
             "/images/샘플북/샘플북내용/데코타일/KCC/KCC센스타일/page_14.webp"
-        ]
+        ],
+        "pdfLabel": "보관된 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "public_storage_metadata"
     },
     {
         "id": "dongshin-polyma-samplebook",
@@ -506,14 +536,17 @@ export const sampleBooks = [
         "brand": "녹수",
         "category": "데코타일",
         "cover": "/samplebook-assets/Thumbnail_image/데코타일/녹수/에코홈2000/ecohome2000_page1.png",
-        "pdf": "/samplebook-assets/데코타일/녹수/에코홈2000.pdf",
+        "pdf": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
         "description": "녹수 에코홈 2000 데코타일 샘플북",
-        "catalogUrl": null,
-        "catalogType": "none",
+        "catalogUrl": "https://www.noxglobal.com/kor/m/page/support/support_dc.php",
+        "catalogType": "official_page",
         "catalogProvider": "녹수(NOX)",
-        "catalogStatus": "unverified",
-        "verifiedAt": "2026-10-12",
-        "unverifiedReason": "제조사 공식 온라인 E-카탈로그 뷰어 미확인"
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "unverifiedReason": null,
+        "pdfLabel": "녹수 종합 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "noxo-orchid-3000",
@@ -521,14 +554,17 @@ export const sampleBooks = [
         "brand": "녹수",
         "category": "데코타일",
         "cover": "/samplebook-assets/Thumbnail_image/데코타일/녹수/오키드3000/orchid3000_page1.png",
-        "pdf": "/samplebook-assets/데코타일/녹수/오키드3000.pdf",
+        "pdf": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
         "description": "녹수 오키드 3000 데코타일 샘플북",
-        "catalogUrl": null,
-        "catalogType": "none",
+        "catalogUrl": "https://www.noxglobal.com/kor/m/page/support/support_dc.php",
+        "catalogType": "official_page",
         "catalogProvider": "녹수(NOX)",
-        "catalogStatus": "unverified",
-        "verifiedAt": "2026-10-12",
-        "unverifiedReason": "제조사 공식 온라인 E-카탈로그 뷰어 미확인"
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "unverifiedReason": null,
+        "pdfLabel": "녹수 종합 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "noxo-prime-1500",
@@ -536,14 +572,17 @@ export const sampleBooks = [
         "brand": "녹수",
         "category": "데코타일",
         "cover": "/samplebook-assets/Thumbnail_image/데코타일/녹수/프라임1500/prime1500_page1.png",
-        "pdf": "/samplebook-assets/데코타일/녹수/프라임1500.pdf",
+        "pdf": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
         "description": "녹수 프라임 1500 데코타일 샘플북",
-        "catalogUrl": null,
-        "catalogType": "none",
+        "catalogUrl": "https://www.noxglobal.com/kor/m/page/support/support_dc.php",
+        "catalogType": "official_page",
         "catalogProvider": "녹수(NOX)",
-        "catalogStatus": "unverified",
-        "verifiedAt": "2026-10-12",
-        "unverifiedReason": "제조사 공식 온라인 E-카탈로그 뷰어 미확인"
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "unverifiedReason": null,
+        "pdfLabel": "녹수 종합 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "yuseong-fineo-deluxe",
@@ -551,15 +590,18 @@ export const sampleBooks = [
         "brand": "유성",
         "category": "데코타일",
         "cover": "/images/Thumbnail_Image/materials/%EB%8D%B0%EC%BD%94%ED%83%80%EC%9D%BC/%EC%9C%A0%EC%84%B1/%EC%9C%A0%EC%84%B1_%EB%94%94%EB%9F%AD%EC%8A%A4_%EC%A0%9C%ED%92%88%EC%9D%B4%EB%AF%B8%EC%A7%80_%EC%BD%94%EB%93%9C%EB%AA%85/%ED%94%BC%EB%84%A4%EC%98%A4%EA%B3%A8%EB%93%9C/FG01_%ED%94%BC%EB%84%A4%EC%98%A4%EA%B3%A8%EB%93%9C.png",
-        "pdf": "/samplebook-assets/데코타일/유성/유성_피네오 디럭스타일/유성_피네오 디럭스타일.pdf",
+        "pdf": "https://c19f865f-ad9d-4cef-82dd-9a9bb3eab326.filesusr.com/ugd/742774_b117edcb432347028a51b142af497e7d.pdf",
         "description": "유성 피네오 디럭스타일 데코타일 샘플북",
         "isRecommended": false,
-        "catalogUrl": null,
-        "catalogType": "none",
+        "catalogUrl": "https://www.fineoflooring.com/blank-10",
+        "catalogType": "official_page",
         "catalogProvider": "유성씨앤에프",
-        "catalogStatus": "unverified",
-        "verifiedAt": "2026-10-12",
-        "unverifiedReason": "제조사 공식 온라인 E-카탈로그 뷰어 미확인"
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "unverifiedReason": null,
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
     },
     {
         "id": "yuseong-fineo-unique",
@@ -584,13 +626,13 @@ export const sampleBooks = [
         "category": "데코타일",
         "cover": "/images/Thumbnail_Image/materials/%EB%8D%B0%EC%BD%94%ED%83%80%EC%9D%BC/%EC%9C%A0%EC%84%B1/%ED%94%BC%EC%98%A4%EB%84%A4%20%EB%AA%A8%EB%8D%98/600%EA%B0%81/FSM%205101.jpg",
         "pdf": "/samplebook-assets/데코타일/유성/유성_피오네 모던2/유성_피오네 모던2.pdf",
-        "description": "유성 피오네 모던2 데코타일 샘플북",
-        "catalogUrl": null,
-        "catalogType": "none",
+        "description": "유성 피오네 모던2 데코타일 샘플북 · 제조사 자료실에서 모던 2 카탈로그를 선택하세요. PDF 직접 열람은 확인 중입니다.",
+        "catalogUrl": "https://www.fineoflooring.com/blank-10",
+        "catalogType": "official_page",
         "catalogProvider": "유성씨앤에프",
-        "catalogStatus": "unverified",
-        "verifiedAt": "2026-10-12",
-        "unverifiedReason": "제조사 공식 온라인 E-카탈로그 뷰어 미확인"
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "unverifiedReason": null
     },
     {
         "id": "hyundai-goldtile-classic",
@@ -2067,5 +2109,76 @@ export const sampleBooks = [
         "verifiedAt": "2026-12-25",
         "pdfPages": 26,
         "isRecommended": false
+    },
+    {
+        "id": "nox-setagrip",
+        "title": "녹수 어쿠스틱 세타그립",
+        "brand": "녹수",
+        "category": "데코타일",
+        "description": "녹수 공식 LVT 종합 카탈로그에 수록된 어쿠스틱 세타그립 제품군",
+        "catalogProvider": "녹수",
+        "catalogUrl": "https://www.noxglobal.com/kor/m/page/support/support_dc.php",
+        "catalogStatus": "verified",
+        "catalogType": "official_page",
+        "verifiedAt": "2026-12-28",
+        "pdf": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
+        "pdfLabel": "녹수 종합 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
+    },
+    {
+        "id": "daejin-decoria-tile-2024",
+        "title": "대진 2024 데코리아 타일 카탈로그",
+        "brand": "대진",
+        "category": "데코타일",
+        "description": "제조사 자료실에 게시된 데코리아 타일 카탈로그(2024.03). 공식 게시물에서 PDF를 선택하세요.",
+        "catalogProvider": "대진데코리아",
+        "catalogUrl": "https://www.decoria.co.kr/ko/board/index.php?fn=view&no=2024032011415825642&page=1&table_nm=catalog",
+        "catalogType": "official_page",
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_listing_only"
+    },
+    {
+        "id": "hansol-sb-strong",
+        "title": "한솔 SB마루 강",
+        "brand": "한솔홈데코",
+        "category": "마루",
+        "description": "제조사 자료실의 SB마루 강 컬렉션. 별도 공식 PDF 원문도 제공됩니다.",
+        "catalogProvider": "한솔홈데코",
+        "catalogUrl": "https://www.hansolhomedeco.com/home/customer/cus06_catalog.jsp",
+        "catalogType": "official_page",
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "pdf": "https://www.hansolhomedeco.com/download/catalogue_sb_kang.pdf",
+        "pdfLabel": "공식 PDF 보기",
+        "pdfCheckedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_pdf_content"
+    },
+    {
+        "id": "hansol-sb-stone-vol4",
+        "title": "한솔 SB마루 스톤 컬렉션 VOL.4",
+        "brand": "한솔홈데코",
+        "category": "마루",
+        "description": "제조사 카탈로그 목록에서 SB마루 스톤 컬렉션 VOL.4를 선택하세요. PDF 직접 열람은 확인 중입니다.",
+        "catalogProvider": "한솔홈데코",
+        "catalogUrl": "https://www.hansolhomedeco.com/home/customer/cus06_catalog.jsp",
+        "catalogType": "official_page",
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_listing_only"
+    },
+    {
+        "id": "hansol-ultrastrong",
+        "title": "한솔 울트라강",
+        "brand": "한솔홈데코",
+        "category": "마루",
+        "description": "제조사 카탈로그 목록에서 울트라강을 선택하세요. PDF 직접 열람은 확인 중입니다.",
+        "catalogProvider": "한솔홈데코",
+        "catalogUrl": "https://www.hansolhomedeco.com/home/customer/cus06_catalog.jsp",
+        "catalogType": "official_page",
+        "catalogStatus": "verified",
+        "verifiedAt": "2026-12-28",
+        "pdfCheckMethod": "manufacturer_listing_only"
     }
 ];

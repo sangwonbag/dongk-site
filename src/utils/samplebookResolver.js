@@ -90,6 +90,28 @@ export const getAutoMatchedCover = (book) => {
  * 2. 정상 작동이 확인된 기존 원격 PDF (HTTP/HTTPS)
  * 3. 공식 카탈로그 확인 중 상태 (로컬 PDF 경로는 404 방지를 위해 unverified 처리)
  */
+
+// Only expose newly reviewed PDF links; legacy local paths were often placeholders.
+// Existing local PDF + page-viewer records keep their original behavior.
+export const getOriginalPdfLink = (book) => {
+    if (!book || typeof book.pdf !== "string") return null;
+    const reviewed = ["manufacturer_pdf_content", "public_storage_metadata"].includes(book.pdfCheckMethod);
+    const hasLegacyOriginal = Number.isInteger(book.pdfPages) && book.pdfPages > 0 &&
+        Array.isArray(book.pages) && book.pages.length > 0;
+    if (!reviewed && !hasLegacyOriginal) return null;
+    const url = safeEncodeURI(book.pdf);
+    if (url.startsWith("/") && !url.startsWith("//")) {
+        return { url, label: book.pdfLabel || `원본 PDF 보기 (${book.pdfPages}쪽)` };
+    }
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+        return { url, label: book.pdfLabel || "원본 PDF 보기" };
+    } catch {
+        return null;
+    }
+};
+
 export const getSampleBookTarget = (book) => {
     if (!book) {
         return {
