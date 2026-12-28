@@ -1,11 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getItemUnitPrice, includedAmounts } from "../src/utils/orderPricing.mjs";
+import { getItemUnitPrice, getSupplyPrice, includedAmounts } from "../src/utils/orderPricing.mjs";
 import { recentDeliveries, koreaClock, deliveryDateError } from "../src/utils/checkoutDelivery.mjs";
 import { getShippingQuote } from "../src/utils/shippingUtils.js";
 import { checkoutFieldError } from "../src/utils/quickOrder.mjs";
 
 const tile = { code:"TS5548P", category:"데코타일", brand:"KCC", price:27000, quantity:1 };
+test("direct purchase requires a registered price, ignoring hidden and historical prices", () => {
+  assert.equal(getSupplyPrice({ price: "27,000.00원" }), 27000);
+  assert.equal(getSupplyPrice({ rawPrice: 27000, unit_price: 27000 }), 0);
+  for (const price of [0, null, -100, "미정", "27000.50", "27,000~29,000"]) {
+    assert.equal(getSupplyPrice({price, rawPrice:27000}), 0);
+  }
+});
+
 test("VAT enters the checkout once, without a surcharge", () => {
   for (const [qty, gross] of [[1,29700],[2,59400],[50,1485000]]) {
     const line = { ...tile, quantity:qty };

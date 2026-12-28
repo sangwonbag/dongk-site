@@ -4,6 +4,7 @@ import { MapPin, Box, Edit2, Eye, EyeOff, ArrowUpRight, ZoomIn } from 'lucide-re
 import { getCaseImageUrl, getCaseImageSrcSet } from '../../utils/caseImageUtils';
 import { resolveCaseMaterialLinks } from '../../utils/caseMaterialUtils';
 import { formatCaseTitle } from '../../utils/caseTitleUtils';
+import CaseQuoteLink from './CaseQuoteLink';
 
 const MAX_VISIBLE_GALLERY = 3;
 
@@ -179,6 +180,8 @@ function CaseCardComponent({
             </div>
           )}
         </div>
+
+        <CaseQuoteLink item={item} title={displayTitle} materialLinks={materialLinks} />
 
         {/* Admin Inline Actions */}
         {isAdmin && (

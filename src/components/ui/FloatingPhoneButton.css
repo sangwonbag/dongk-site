@@ -67,12 +67,6 @@
     vertical-align: middle;
 }
 
-.phone-icon {
-    font-size: 16px;
-    line-height: 1;
-    display: inline-block;
-}
-
 .kakao-text, .phone-text {
     font-size: 14px;
     font-weight: 700;
@@ -93,9 +87,6 @@
     .kakao-svg-icon {
         width: 17px;
         height: 17px;
-    }
-    .phone-icon {
-        font-size: 14px;
     }
     .kakao-text, .phone-text {
         font-size: 13.5px;
@@ -122,4 +113,21 @@
     .kakao-text, .phone-text {
         font-size: 13px;
     }
+}
+
+@media (max-width: 1500px) {
+    .floating-buttons-container {
+        right: 8px;
+        gap: 6px;
+    }
+    .floating-buttons-container a {
+        flex-direction: column;
+        padding: 0;
+        width: 46px;
+        height: 46px;
+        gap: 2px;
+        border-radius: 15px;
+    }
+    .floating-buttons-container span { font-size: 11px; }
+    .floating-buttons-container span span { display: none; }
 }

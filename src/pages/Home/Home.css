@@ -1557,7 +1557,7 @@
   color: #ffffff;
 }
 
-/* Quick links for free estimates and after-sales support */
+/* Order, estimate and consultation shortcuts */
 .home-service-section {
   background: #ffffff;
   padding: 0 0 10px;
@@ -1565,9 +1565,22 @@
 
 .home-service-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
+
+@media (max-width: 940px) {
+  .home-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.home-service-grid .home-service-order,
+.home-service-grid .home-service-order:is(:hover,:focus-visible) {
+  background: #30463b;
+  border-color: #30463b;
+  color: white;
+}
+.home-service-order .home-service-icon,
+.home-service-order .home-service-copy span { color: #edf4ee; }
 
 .home-service-link {
   display: flex;
@@ -1651,7 +1664,7 @@
   }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 410px) {
   .home-service-arrow {
     display: none;
   }

@@ -6,7 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { scrollToPageTop } from "../../utils/mobileRouteScroll";
 import "./MobileBottomNavigation.css";
 
-export default function MobileBottomNavigation() {
+export default function MobileBottomNavigation({ quoteState }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { cartCount } = useEstimateCart();
@@ -37,7 +37,7 @@ export default function MobileBottomNavigation() {
   const handleEstimateClick = (e) => {
     e.preventDefault();
     resetCurrentPage("/estimate/request");
-    navigate("/estimate/request");
+    if (pathname !== "/estimate/request") navigate("/estimate/request", { state: quoteState });
   };
 
   const navItems = [

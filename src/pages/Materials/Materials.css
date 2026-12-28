@@ -1020,6 +1020,40 @@
 .materials-view-switch svg {flex-shrink:0}
 .materials-view-switch button:focus-visible,.materials-compare-link:focus-visible {outline:3px solid #6585b2;outline-offset:2px}
 .materials-compare-link {display:inline-flex;align-items:center;min-height:44px;padding:7px 11px;border:1px solid #a2bda8;border-radius:9px;color:#30583e;background:#eff5ee;font-size:13px;font-weight:700;text-decoration:none;box-sizing:border-box}
+.materials-product-grid .ui-empty-state-card {
+  padding: 24px 16px;
+  margin: 20px auto 14px;
+}
+.materials-search-error .ui-error-banner-alert {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.materials-product-grid .materials-search-quote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0 auto 24px;
+  padding: 10px 20px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.materials-product-grid .materials-search-quote:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.materials-product-grid .materials-search-quote:focus-visible {
+  outline: 3px solid #6585b2;
+  outline-offset: 2px;
+}
 .materials-photo-hint {color:#657068;font-size:12px;line-height:1.5;margin:-5px 0 12px;word-break:keep-all}
 .materials-showcase-layout .materials-grid.materials-grid-photos {grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr))!important;gap:10px!important;align-items:stretch}
 .materials-showcase-layout .material-card-compact {display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}

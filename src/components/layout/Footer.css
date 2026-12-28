@@ -68,6 +68,16 @@
     font-size: 13px;
 }
 
+.footer-links .footer-install {
+    background: transparent;
+    border: 0;
+    padding: 8px 0;
+    font: inherit;
+    color: #e0d7cd;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .footer-links a {
     color: #A69E96; /* 따뜻한 중간 그레이 */
     text-decoration: none;

@@ -57,7 +57,7 @@ const HEADER_SEARCH_CATEGORIES = [
   { value: "부자재", label: "부자재" }
 ];
 
-export default function Header() {
+export default function Header({ quoteState }) {
   const nav = useNavigate();
   const location = useLocation();
 
@@ -88,7 +88,7 @@ export default function Header() {
 
   const handleEstimateNav = () => {
     preloadRoute('/estimate');
-    nav('/estimate/request');
+    nav('/estimate/request', { state: quoteState });
   };
 
   // Scroll responsive styling states
@@ -399,7 +399,10 @@ export default function Header() {
 
                 {searchResults.type === "empty" && (
                   <div className="search-empty">
-                    검색 결과가 없습니다.
+                    검색 결과가 없습니다.{" "}
+                    <Link to="/estimate/request" state={{ requestMemo: `‘${q.trim().slice(0, 100)}’ 자재를 찾고 있어요. 구매 가능한 제품과 단가를 알려 주세요.` }}>
+                      이 검색어로 견적문의
+                    </Link>
                   </div>
                 )}
                 {searchResults.type === "loading" && (
@@ -416,7 +419,7 @@ export default function Header() {
             <button className="cart-nav-btn" onClick={() => nav("/cart")} style={{ position: 'relative' }} title="장바구니" aria-label="장바구니">
               <ShoppingCart size={20} />
               <span>장바구니</span>
-              {currentUser && estimateCount > 0 && <span className="estimate-badge">{estimateCount}</span>}
+              {estimateCount > 0 && <span className="estimate-badge">{estimateCount}</span>}
             </button>
             
             {currentUser ? (
@@ -489,6 +492,7 @@ export default function Header() {
 
               <Link 
                 to="/estimate/request"
+                state={quoteState}
                 className={`menu-link ${location.pathname === '/estimate/request' || location.pathname === '/estimate' ? 'active' : ''}`} 
                 onMouseEnter={() => preloadRoute('/estimate')}
                 onTouchStart={() => preloadRoute('/estimate')}
@@ -534,7 +538,7 @@ export default function Header() {
         <div className="drawer-actions">
           <button className="drawer-cart-btn" onClick={() => { nav("/cart"); setMobileMenuOpen(false); }}>
             <ShoppingCart size={18} style={{ marginRight: '6px' }} />
-            장바구니 ({currentUser ? estimateCount : 0})
+            장바구니 ({estimateCount})
           </button>
           {currentUser ? (
             <div className="drawer-account-group">

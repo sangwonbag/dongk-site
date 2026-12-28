@@ -1,4 +1,5 @@
 import React from "react";
+import { Phone } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
 import "./FloatingPhoneButton.css";
@@ -25,7 +26,7 @@ export default function FloatingPhoneButton() {
                 <svg className="kakao-svg-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path fill="currentColor" d="M12 3c-4.97 0-9 3.185-9 7.115 0 2.558 1.707 4.8 4.27 6.054-.189.656-.68 2.361-.778 2.756-.122.499.182.493.385.357.16-.107 2.508-1.56 3.53-2.254.512.071 1.04.11 1.58.11 4.97 0 9-3.186 9-7.115C21 6.185 16.97 3 12 3z"/>
                 </svg>
-                <span className="kakao-text">카톡 문의</span>
+                <span className="kakao-text">카톡<span> 상담</span></span>
             </a>
             <a 
               href={`tel:${phoneTel}`} 
@@ -33,8 +34,8 @@ export default function FloatingPhoneButton() {
               title="동경바닥재 전화 문의"
               aria-label="동경바닥재 전화 문의"
             >
-                <span className="phone-icon" aria-hidden="true">📞</span>
-                <span className="phone-text">전화 문의</span>
+                <Phone size={17} aria-hidden="true" />
+                <span className="phone-text">전화<span> 상담</span></span>
             </a>
         </aside>
     );

@@ -475,6 +475,36 @@
 }
 
 /* Main Cart and Buy Actions */
+.detail-purchase-section-block .detail-price-inquiry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  background: #304b3d;
+  color: white;
+  border: 1px solid #304b3d;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.detail-purchase-section-block .detail-price-inquiry.secondary {
+  background: #fff;
+  color: #304b3d;
+  margin-top: 10px;
+}
+.detail-qty-error { margin: 8px 0; font-size: 14px; color: #a02517; }
+.product-detail-page .showroom-main-actions button { gap: 5px; }
+.product-detail-page .btn-main-buy,
+.product-detail-page .mobile-cta-main-btn.btn-buy { background: #914d24; color: white; }
+.product-detail-page .mobile-cta-summary-row { color: #385042; }
+.product-detail-page :is(.showroom-main-actions,.mobile-cta-main-row) button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
 .showroom-main-actions {
   display: flex;
   gap: 12px;

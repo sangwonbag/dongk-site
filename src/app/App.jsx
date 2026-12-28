@@ -91,7 +91,8 @@ export default function App() {
   }, [navigate]);
 
   const handleAuthSuccess = (u) => {
-    console.log('Auth success', u);
+    // Signing in during a quote must not resume an earlier Buy Now selection.
+    if (location.pathname.startsWith("/estimate") || location.pathname === "/quote") return;
     const pending = getPendingDirectOrder();
     if (pending) {
       navigate("/checkout");
@@ -108,7 +109,7 @@ export default function App() {
       <CookieConsentBanner />
       {toast.visible && (
         <div className="estimate-toast">
-          <span>{toast.message}</span>
+          <span role="status">{toast.message}</span>
           <div className="estimate-toast-actions">
             <button className="btn-secondary" onClick={hideToast}>계속 둘러보기</button>
             <button className="btn-primary" onClick={() => {

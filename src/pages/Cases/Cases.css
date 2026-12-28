@@ -375,6 +375,42 @@
   transform: translate(1px, -1px);
 }
 
+.cases-page-container .case-quote-link,
+.case-lightbox-actions .case-quote-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.case-lightbox-actions .case-quote-link {
+  margin-top: 0;
+  padding: 8px 12px;
+  background: #fff;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.case-quote-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.case-quote-link:focus-visible {
+  outline: 3px solid var(--point-gold);
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
   .cases-banner {
     padding: 40px 24px;

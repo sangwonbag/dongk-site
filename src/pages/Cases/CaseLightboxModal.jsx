@@ -1,11 +1,13 @@
 import React, { useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { getCaseImageUrl } from '../../utils/caseImageUtils';
+import CaseQuoteLink from './CaseQuoteLink';
 import './CaseLightboxModal.css';
 
 export default function CaseLightboxModal({
   isOpen,
   onClose,
+  item,
   title,
   images = [],
   currentIndex = 0,
@@ -49,6 +51,7 @@ export default function CaseLightboxModal({
             <span className="case-lightbox-title">{title}</span>
           </div>
           <div className="case-lightbox-actions">
+            <CaseQuoteLink item={item} title={title} compact />
             <a
               href={originalUrl}
               target="_blank"

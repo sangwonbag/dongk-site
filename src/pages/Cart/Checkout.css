@@ -1621,6 +1621,39 @@
 .checkout-item-identity>span{font-size:12px;color:#66706a}
 .checkout-items-total{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e4e8e4;padding-top:12px;margin-top:6px;font-size:14px}
 .checkout-items-total strong{font-size:18px;white-space:nowrap;color:#193d29}
+.checkout-entry {
+  margin: clamp(18px, 5vw, 64px) auto;
+  width: min(440px, 90%);
+  text-align: center;
+  word-break: keep-all;
+}
+.checkout-entry h1 { font-size: 24px; }
+.checkout-entry p { margin: 18px 0; font-size: 15px; line-height: 1.6; color: #475569; }
+.checkout-entry-selection {
+  display: grid;
+  gap: 5px;
+  border-radius: 12px;
+  margin-top: 20px;
+  padding: 16px;
+  background: #f4f6f3;
+  overflow-wrap: anywhere;
+}
+.checkout-entry-selection strong { font-size: 18px; }
+.checkout-entry-selection small { color: #52615a; }
+.checkout-entry > button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 10px;
+  border: 1px solid #304b3d;
+  background: #304b3d;
+  color: #fff;
+}
+.checkout-entry > .btn-secondary { background: #fff; color: #304b3d; }
+
 .checkout-quote-fallback{width:100%}
 .checkout-verification-notice{display:grid;gap:8px;margin-top:14px;padding:13px;background:#fff9eb;border:1px solid #e7d6b0;border-radius:9px;color:#604a20;font-size:13px;line-height:1.5}
 .checkout-verification-notice p{margin:0;font-size:12px;color:#655b48}
