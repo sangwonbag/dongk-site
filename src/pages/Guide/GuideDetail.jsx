@@ -156,6 +156,7 @@ export default function GuideDetail() {
       {
         "@type": "Article",
         "headline": article.title,
+        ...(article.photos?.length ? { image: article.photos.map(p => 'https://dkfloor.co.kr' + p.src) } : {}),
         "description": article.metaDescription,
         "author": {
           "@type": "Organization",
@@ -172,6 +173,8 @@ export default function GuideDetail() {
         title={article.metaTitle || `${article.title} | 동경바닥재`}
         description={article.metaDescription}
         canonical={`https://dkfloor.co.kr/guide/${article.slug}`}
+        ogImage={article.photos?.length ? "https://dkfloor.co.kr" + article.photos[0].src : undefined}
+        ogType={article.photos?.length ? "article" : undefined}
         jsonLd={jsonLdSchema}
       />
 
@@ -207,7 +210,21 @@ export default function GuideDetail() {
       )}
 
       {/* GEO / AI Direct Answer Box */}
-      {article.aiSummary && (
+      {article.photos?.length > 0 ? (
+        <section aria-label="시공 사진 비교" style={{marginBottom: 36, wordBreak: "keep-all", overflowWrap: "anywhere"}}>
+          <p style={{fontSize: 17, lineHeight: 1.7, margin: "0 0 20px"}}>{article.aiSummary}</p>
+          <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: 20}}>
+            {article.photos.map(p => (
+              <a key={p.src} href={p.href} style={{display: "block", color: "#232629", textDecoration: "none"}}>
+                <img src={p.src} alt={p.alt} width="1200" height="900" style={{display: "block", width: "100%", height: "auto", borderRadius: 10}} />
+                <strong style={{display: "block", marginTop: 10, lineHeight: 1.5}}>{p.caption}</strong>
+                <span style={{display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, color: "#76531b"}}>현장 사진 {p.count}장 보기 <ArrowRight size={16} /></span>
+              </a>
+            ))}
+          </div>
+          <Link to="/estimate/request" style={{display: "inline-flex", alignItems: "center", gap: 10, padding: "13px 20px", marginTop: 24, borderRadius: 8, color: "#fff", background: "#25272a", fontWeight: 700, textDecoration: "none"}}>자재·시공 견적 문의 <ArrowRight size={16} /></Link>
+        </section>
+      ) : article.aiSummary && (
         <div className="ai-summary-box">
           <div className="ai-summary-header">
             <Sparkles size={16} /> GEO / AI 핵심 답변

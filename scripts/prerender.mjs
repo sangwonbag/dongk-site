@@ -53,6 +53,10 @@ async function runPrerender() {
   ).join('') + '</ul>';
 
   function renderGuide(g) {
+    const photos = (g.photos || []).map(p =>
+      `<a href="${htmlEscape(p.href)}" style="display:block;color:inherit"><img src="${htmlEscape(p.src)}" alt="${htmlEscape(p.alt)}" style="width:100%;height:auto;display:block"><strong>${htmlEscape(p.caption)}</strong> · 사진 ${p.count}장 보기</a>`
+    ).join('');
+    const gallery = photos ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px">${photos}</div><p><a href="/estimate/request">자재·시공 견적 문의</a></p>` : '';
     const sections = (g.sections || []).map(s =>
       `<section><h2>${htmlEscape(s.heading)}</h2><p>${htmlEscape(s.content)}</p>` +
       (s.bullets || []).map(b => `<p>${htmlEscape(b)}</p>`).join('') + '</section>'
@@ -70,7 +74,7 @@ async function runPrerender() {
     return `<main style="max-width:760px;margin:auto;padding:20px;line-height:1.7">
       <a href="/guide">바닥재 가이드</a><h1>${htmlEscape(g.title)}</h1>
       ${g.slug === "commercial-flooring" ? `<p>${link(["무료 견적 신청하기","/estimate/request"])}</p><p>제품 규격·품번 확인: ${COMMERCIAL_PRODUCT_LINKS.map(({label,path})=>link([label,path])).join(" · ")}</p>` : ""}
-      <p>${htmlEscape(g.aiSummary)}</p>${table}${sections}
+      <p>${htmlEscape(g.aiSummary)}</p>${gallery}${table}${sections}
       <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}${recommendedHtml}${categoryIndex?'<p>'+link([g.relatedCategory+' 품번 목록',categoryIndex.route])+'</p>':''}
       <a href="/estimate/request">견적문의</a></main>`;
   }
@@ -140,11 +144,13 @@ async function runPrerender() {
       description: article.metaDescription,
       canonical: `${BASE_URL}/guide/${article.slug}`,
       ogType: 'article',
+      ogImage: article.photos?.length ? BASE_URL + article.photos[0].src : undefined,
       contentHtml: renderGuide(article),
       jsonLd: {
         '@context': 'https://schema.org', '@type': 'Article', inLanguage: 'ko-KR',
         headline: article.title, description: article.metaDescription,
         mainEntityOfPage: `${BASE_URL}/guide/${article.slug}`,
+        ...(article.photos?.length ? { image: article.photos.map(p => BASE_URL + p.src) } : {}),
         author: { '@type': 'Organization', name: '동경바닥재', url: BASE_URL }
       }
     })),
