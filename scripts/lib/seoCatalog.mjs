@@ -378,13 +378,13 @@ function sourceCommitFromEnvironment(env) {
 }
 
 function isProductionEnvironment(env) {
-  return ['1', 'true'].includes(String(env.CI).toLowerCase()) || env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production';
+  return ['1', 'true'].includes(String(env.CI).toLowerCase()) || ['1', 'true'].includes(String(env.VERCEL).toLowerCase()) || ['production', 'preview'].includes(env.VERCEL_ENV) || env.NODE_ENV === 'production';
 }
 
 export async function prepareSeoCatalog(rootDir, { env = process.env, fetchImpl = globalThis.fetch, now = new Date() } = {}) {
   const mode = env.SEO_CATALOG_MODE || 'live';
   if (!['live', 'local', 'fixture'].includes(mode)) throw new Error('SEO_CATALOG_MODE must be live, local, or fixture.');
-  if (mode !== 'live' && isProductionEnvironment(env)) throw new Error('Offline SEO catalog modes are only for local audits, never production/CI builds.');
+  if (mode !== 'live' && isProductionEnvironment(env)) throw new Error('Offline SEO catalog modes are only for local audits, never production/preview/CI builds.');
   const local = await readLocalSources(rootDir);
   let databaseRows = [];
   if (mode === 'live') {
@@ -434,7 +434,7 @@ export async function loadSeoCatalog(rootDir, { env = process.env } = {}) {
     throw new Error('SEO catalog snapshot validation failed. Regenerate the complete snapshot.');
   }
   if (snapshot.mode !== 'live' && isProductionEnvironment(env)) {
-    throw new Error('Offline SEO snapshots cannot be consumed in production/CI. Prepare a live snapshot for this build.');
+    throw new Error('Offline SEO snapshots cannot be consumed in production/preview/CI. Prepare a live snapshot for this build.');
   }
   const currentCommit = sourceCommitFromEnvironment(env);
   if (currentCommit && snapshot.sourceCommit !== currentCommit) throw new Error('SEO snapshot belongs to another source commit. Regenerate the catalog for this build.');

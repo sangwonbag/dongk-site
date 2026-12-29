@@ -147,6 +147,7 @@ test('prepared snapshot is shared, detects corruption and refuses offline produc
   await fs.writeFile(visibilityPath, 'export const filterVisibleProducts = products => products.filter(product => product.category !== "부자재");');
   await assert.rejects(loadSeoCatalog(dir), /Run scripts/);
   await assert.rejects(prepareSeoCatalog(dir, { env: { SEO_CATALOG_MODE: 'local', VERCEL_ENV: 'production' } }), /never production/);
+  await assert.rejects(prepareSeoCatalog(dir, { env: { SEO_CATALOG_MODE: 'local', VERCEL_ENV: 'preview' } }), /never production/);
   const fixtureEnv = { SEO_CATALOG_MODE: 'local', GITHUB_SHA: 'f'.repeat(40) };
   const snapshot = await prepareSeoCatalog(dir, { env: fixtureEnv });
   assert.equal(snapshot.publicProductCount, 1);
@@ -154,6 +155,7 @@ test('prepared snapshot is shared, detects corruption and refuses offline produc
   assert.equal(snapshot.sources.at(-1).path, 'src/config/categoryConfig.js');
   assert.deepEqual(await loadSeoCatalog(dir), snapshot.products);
   await assert.rejects(loadSeoCatalog(dir, { env: { CI: 'true' } }), /cannot be consumed in production/);
+  await assert.rejects(loadSeoCatalog(dir, { env: { VERCEL_ENV: 'preview' } }), /cannot be consumed in production/);
   await assert.rejects(loadSeoCatalog(dir, { env: { GITHUB_SHA: 'e'.repeat(40) } }), /another source commit/);
   const file = path.join(dir, '.seo-build/catalog.json');
   const tampered = JSON.parse(await fs.readFile(file, 'utf8'));

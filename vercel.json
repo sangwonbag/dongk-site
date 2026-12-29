@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "media/**": false
+    }
+  },
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
