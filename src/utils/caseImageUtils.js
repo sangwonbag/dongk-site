@@ -1,3 +1,5 @@
+import { mirrorCasePhoto } from './casePhotoMirrors.js';
+
 /**
  * Image optimization utilities for Construction Cases (시공사례).
  * Eliminates massive 50MB raw camera payload and enables blazing fast loading.
@@ -11,6 +13,9 @@
  */
 export function getCaseImageUrl(rawUrl, size = '800') {
   if (!rawUrl || typeof rawUrl !== 'string') return '/images/no-image.svg';
+
+  const local = mirrorCasePhoto(rawUrl);
+  if (local !== rawUrl) return local;
 
   // Decode URI first to handle encoded Korean paths
   let cleanUrl = rawUrl;
@@ -63,7 +68,6 @@ export function getCaseImageSrcSet(rawUrl) {
   const url800 = getCaseImageUrl(rawUrl, '800');
 
   // A card never needs a 1600px preview; reserve that for the lightbox.
-  if (url400 === rawUrl) return ''; // fallback to standard src
+  if (url400 === rawUrl || url400 === url800) return ''; // fallback to standard src
   return `${url400} 400w, ${url800} 800w`;
 }
-
