@@ -2,6 +2,7 @@ import { getItemUnitPrice } from "../../utils/orderPricing.mjs";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
+import ConsultationLinks from "../../components/ui/ConsultationLinks";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { Trash2, Plus, Minus } from "lucide-react";
@@ -75,10 +76,8 @@ export default function Cart() {
     removePendingDirectOrder();
     nav("/checkout", { state: { purchaseMode: "cart" } });
   };
-  const handleProceedEstimate = () => {
-    // Guest inquiries are already supported by the write-only inquiry service.
-    nav("/estimate/request", { state: { fromCart: true, cartItems: payableCartItems } });
-  };
+  const quoteState = payableCartItems.length ? { fromCart: true, cartItems: payableCartItems } : undefined;
+  const handleProceedEstimate = () => nav("/estimate/request", { state: quoteState });
 
   const handleDeleteItem = (id, name) => {
     if (window.confirm(`“${name}” 상품을 장바구니에서 삭제할까요?`)) {
@@ -93,7 +92,7 @@ export default function Cart() {
   };
 
   return (
-    <MainLayout hideFloatingContact>
+    <MainLayout hideFloatingContact quoteState={quoteState}>
       <SEO title="장바구니 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/cart" />
       <div className="cart-page-container">
         {/* 장바구니 헤더 */}
@@ -103,12 +102,16 @@ export default function Cart() {
         </div>
 
         {totalItemsCount === 0 ? (
-          <EmptyState 
-            title="장바구니에 담긴 자재가 없습니다" 
-            description="다양한 브랜드와 규격의 고품질 데코타일, 장판, 친환경 바닥재를 담아보세요." 
-            actionLabel="자재 보러가기"
-            onAction={() => nav("/materials")}
-          />
+          <div className="cart-empty-actions">
+            <EmptyState
+              title="아직 담은 자재가 없어요"
+              description="품번을 모르셔도 견적문의에서 자재 추천을 요청할 수 있어요."
+              actionLabel="자재 찾기"
+              onAction={() => nav("/materials")}
+            />
+            <button type="button" className="btn-proceed-estimate" onClick={handleProceedEstimate}>자재 선택 없이 무료 견적문의</button>
+            <ConsultationLinks />
+          </div>
         ) : (
           <>
             {/* 상단 요약 바 */}
@@ -342,7 +345,7 @@ export default function Cart() {
                     </p>
                   </div>
 
-                  <p className="cart-next-hint">주문 접수 후 안내된 계좌로 입금하거나 매장에 방문해 결제해 주세요.</p>
+                  {canOrder && <p className="cart-next-hint">주문 접수 후 안내된 계좌로 입금하거나 매장에 방문해 결제해 주세요.</p>}
 
                   <div className={`summary-buttons ${!canOrder ? "quote-first" : ""}`}>
                     <button 
@@ -350,17 +353,17 @@ export default function Cart() {
                       onClick={handleProceedOrder}
                       disabled={!canOrder}
                     >
-                      {loggedIn ? "주문하기" : "로그인 후 주문"}
+                      {!canOrder ? "주문 불가" : loggedIn ? "주문하기" : "로그인 후 주문"}
                       {canOrder && <span className="cart-mobile-total">{totalText}</span>}
                     </button>
                     <button 
                       className="btn-proceed-estimate"
                       onClick={handleProceedEstimate}
-                      disabled={payableCartItems.length === 0}
                     >
                       무료 견적문의
                     </button>
                   </div>
+                  <ConsultationLinks items={payableCartItems} />
                 </div>
               </div>
             </div>

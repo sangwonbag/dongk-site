@@ -143,6 +143,11 @@
   }
 }
 
+/* Keep back, search and cart available in the existing mobile header. */
+@media (max-width: 767.98px) {
+  .scroll-reveal-menu { display: none; }
+}
+
 /* Hide main header when scroll reveal menu is visible to prevent overlap */
 .scroll-reveal-menu.is-visible ~ .header-wrapper {
   transform: translateY(-100%);

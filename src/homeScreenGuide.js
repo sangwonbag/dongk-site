@@ -1,17 +1,8 @@
-const key = "dk.homeGuide.v1";
-
-function showHomeGuide() {
+export function showHomeGuide() {
+  if (document.getElementById("dk-home-guide")) return;
   const ua = navigator.userAgent;
   const apple = /iPhone|iPad|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const manual = /[?&]homeGuide=1(?:&|$)/.test(location.search);
-  const landing = /^\/(?:index\.html|materials|cases|company|customer-center|samplebooks|guide)?(?:\/|$)/i.test(location.pathname);
-  if (!manual) {
-    if (!landing || navigator.standalone || window.matchMedia?.("(display-mode: standalone)")?.matches) return;
-    try {
-      if (localStorage.getItem(key)) return;
-    } catch { /* Private browsing may block storage. */ }
-  }
 
   const desktop = !apple && !/Android/i.test(ua);
   const samsung = /SamsungBrowser/i.test(ua);
@@ -65,13 +56,9 @@ function showHomeGuide() {
       <ol>${steps.map((step,i) => "<li><span>" + (i+1) + "</span><span>" + step + "</span></li>").join("")}</ol>
     </section>
     <form method="dialog">
-      <button value="hide">다시 보지 않기</button>
       <button value="close" autofocus>닫기</button>
     </form>`;
   dialog.addEventListener("close", () => {
-    try {
-      if (dialog.returnValue === "hide") localStorage.setItem(key, "1");
-    } catch { /* Closing should always work. */ }
     dialog.remove();
   }, { once: true });
   document.body.append(dialog);
@@ -88,4 +75,4 @@ function showHomeGuide() {
   }
 }
 
-showHomeGuide();
+if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("homeGuide") === "1") showHomeGuide();

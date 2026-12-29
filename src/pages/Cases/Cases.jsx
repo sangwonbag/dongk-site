@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import MainLayout from '../../components/layout/MainLayout';
 import { supabase } from '../../lib/supabaseClient';
@@ -121,6 +121,7 @@ export default function Cases() {
 
     setLightboxState({
       isOpen: true,
+      item,
       title: formatCaseTitle(item),
       images,
       currentIndex: Math.max(0, Math.min(index, images.length - 1))
@@ -248,6 +249,13 @@ export default function Cases() {
           <div className="cases-empty">
             <h3>등록된 시공사례가 없습니다.</h3>
             <p>{caseQuery.trim()?'지역명이나 제품번호만 입력해 보세요.':'다른 카테고리를 선택해 보세요.'}</p>
+            <Link
+              className="case-quote-link"
+              to="/estimate/request"
+              state={{ workType: '시공', requestMemo: caseQuery.trim() ? `시공사례 검색어: ${caseQuery.trim()}` : '' }}
+            >
+              원하는 시공 견적 문의
+            </Link>
           </div>
         ) : (
           <>
@@ -294,6 +302,7 @@ export default function Cases() {
         <CaseLightboxModal
           isOpen={lightboxState.isOpen}
           onClose={handleCloseLightbox}
+          item={lightboxState.item}
           title={lightboxState.title}
           images={lightboxState.images}
           currentIndex={lightboxState.currentIndex}

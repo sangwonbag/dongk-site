@@ -1057,6 +1057,12 @@ export default function Materials() {
   const handleRetry = useCallback(() => setRetryCount(count => count + 1), []);
   const visibleCategories = searching || appearanceActive || activeTab === "all" ? ["all", ...CATEGORIES] : CATEGORIES;
   const scopedSearch = searching && (activeTab !== "all" || activeBrand !== "all" || activeThickness !== "all");
+  const quoteSearch = [
+    debouncedQuery,
+    ...[activeTab, activeBrand, activeThickness].filter(value => value !== "all"),
+    COLOR_OPTIONS.find(([id]) => id === activeColor)?.[1],
+    PATTERN_OPTIONS.find(([id]) => id === activePattern)?.[1]
+  ].filter(Boolean).join(" · ");
 
   const seoTitle = searching ? `“${debouncedQuery}” 자재 검색 | 동경바닥재` : activeTab
     ? `${activeTab}${activeBrand !== 'all' ? ` (${activeBrand})` : ''} 자재조회 | 동경바닥재`
@@ -1723,7 +1729,7 @@ export default function Materials() {
                   ))}
                 </div>
               ) : error && materialsList.length === 0 ? (
-                <div style={{ padding: '60px 0' }}>
+                <div className="materials-search-error">
                   <ErrorState 
                     title="자료를 불러오지 못했습니다" 
                     message={error} 
@@ -1767,6 +1773,15 @@ export default function Materials() {
                   actionLabel={appearanceActive ? "색상·패턴 해제" : scopedSearch ? "전체 자재에서 검색" : debouncedQuery ? "검색어 초기화" : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? "전체 필터 초기화" : "")}
                   onAction={appearanceActive ? clearAppearance : scopedSearch ? searchAllMaterials : debouncedQuery ? handleClearSearch : (SHOW_ADVANCED_FILTERS && activeFilterCount > 0 ? handleResetFilters : null)}
                 />
+              )}
+              {!loading && visibleProducts.length === 0 && (
+                <Link
+                  className="materials-search-quote"
+                  to="/estimate/request"
+                  state={{ requestMemo: quoteSearch ? `찾는 자재: ${quoteSearch}\n공급 가능 여부와 견적을 알고 싶습니다.` : "" }}
+                >
+                  {debouncedQuery ? "이 검색어로 자재 견적 문의" : "원하는 자재 견적 문의"}
+                </Link>
               )}
             </div>
           </section>

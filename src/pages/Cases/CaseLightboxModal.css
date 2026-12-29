@@ -72,7 +72,9 @@
 .case-lightbox-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
+  margin-left: 8px;
 }
 
 .case-lightbox-btn {
@@ -207,6 +209,23 @@
     max-height: 98vh;
     border-radius: 8px;
   }
+  .case-lightbox-header {
+    padding: 8px;
+  }
+  .case-lightbox-title-wrap,
+  .case-lightbox-actions {
+    gap: 4px;
+  }
+  .case-lightbox-counter {
+    padding: 2px 5px;
+    white-space: nowrap;
+  }
+  .case-lightbox-actions .case-lightbox-btn {
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
   .case-lightbox-btn .btn-label {
     display: none;
   }
@@ -216,5 +235,18 @@
   }
   .case-lightbox-nav.prev { left: 8px; }
   .case-lightbox-nav.next { right: 8px; }
+}
+
+@media (max-height: 600px) {
+  .case-lightbox-container {
+    max-height: calc(100dvh - 32px);
+  }
+  .case-lightbox-body {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .case-lightbox-img {
+    max-height: max(64px, calc(100dvh - 212px));
+  }
 }
 

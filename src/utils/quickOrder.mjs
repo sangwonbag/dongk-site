@@ -67,7 +67,7 @@ export function quotePayloadItems(items) {
     product_id: item.product_id ?? item.id,
     product_name: item.name, code: item.code || null, product_code: item.code || null,
     category: item.category || null, brand: item.brand || null,
-    spec: [...new Set([item.selectedSize, item.spec].filter(Boolean))].join(" · ") || null,
+    spec: [...new Set([item.selectedSize, item.spec, item.thickness].filter(Boolean))].join(" · ") || null,
     quantity: clampQuoteQuantity(item.quantity), unit: item.unit || "개",
     // The existing inquiry service intentionally does not save prices.
     unit_price: 0, supply_amount: 0

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
+import ConsultationLinks from '../../components/ui/ConsultationLinks';
 import { OFFICE_PHONE, OFFICE_ADDRESS, NAVER_MAP_URL } from '../../constants/contact';
 import { useEstimateCart } from '../../contexts/EstimateCartContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -358,6 +359,7 @@ export default function EstimateRequest() {
                 <button type="button" onClick={() => navigate('/mypage/estimates?quote=' + encodeURIComponent(receipt.id))}>내 견적 확인하기</button>
               </div>
             ) : <GuestQuoteLink receipt={receipt} />}
+            <ConsultationLinks />
             <div className="consult-section-title">상담 방법 선택 및 안내</div>
 
             <div className="consult-cards-grid">
@@ -506,7 +508,7 @@ export default function EstimateRequest() {
         <div className="est-header">
           <h1>무료 견적문의</h1>
           <p>로그인 없이 이름, 연락처, 현장 지역만 입력해 무료 견적을 신청하세요. 자재나 평수를 몰라도 상담받을 수 있어요.</p>
-          <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
+          <ConsultationLinks items={quoteItems} />
         </div>
 
         <form className="est-form quote-quick-form" onSubmit={handleSubmit} noValidate>
@@ -649,7 +651,7 @@ export default function EstimateRequest() {
           </section>
 
           <details className="form-section quote-optional" open={detailsOpen || undefined} onToggle={e => setDetailsOpen(e.currentTarget.open)}>
-            <summary>작업 유형·평수·요청사항 (선택)</summary>
+            <summary>{site.workType} · 작업 유형 변경 및 요청사항 (선택)</summary>
             <div className="quote-optional-body">
             <div className="form-row">
               <div className="form-group half">

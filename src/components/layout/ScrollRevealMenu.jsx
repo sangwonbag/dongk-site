@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { preloadRoute } from '../../utils/routePreloader';
 import './ScrollRevealMenu.css';
 
-export default function ScrollRevealMenu() {
+export default function ScrollRevealMenu({ quoteState }) {
   const [isVisible, setVisible] = useState(false);
   const { pathname } = useLocation();
 
@@ -108,6 +108,7 @@ export default function ScrollRevealMenu() {
           </Link>
           <Link 
             to="/estimate/request" 
+            state={quoteState}
             className={`scroll-reveal-menu-link ${pathname.startsWith('/estimate') ? 'active' : ''}`}
             onMouseEnter={() => preloadRoute('/estimate')}
             onTouchStart={() => preloadRoute('/estimate')}
@@ -117,6 +118,7 @@ export default function ScrollRevealMenu() {
         </nav>
         <Link 
           to="/estimate/request" 
+          state={quoteState}
           className="scroll-reveal-menu-cta"
           onMouseEnter={() => preloadRoute('/estimate')}
           onTouchStart={() => preloadRoute('/estimate')}

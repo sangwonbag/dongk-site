@@ -5,28 +5,26 @@ import Footer from "./Footer";
 import MobileAppHeader from "./MobileAppHeader";
 import MobileBottomNavigation from "./MobileBottomNavigation";
 import FloatingPhoneButton from "../ui/FloatingPhoneButton";
-import RightFloatingBox from "../ui/RightFloatingBox";
 import AdminOrderNotifier from "../admin/AdminOrderNotifier";
 import ScrollRevealMenu from "./ScrollRevealMenu";
 import "./MainLayout.css";
 
-export default function MainLayout({ children, className = "", hideFloatingContact = false }) {
+export default function MainLayout({ children, className = "", hideFloatingContact = false, quoteState }) {
     const location = useLocation();
     const isHome = location.pathname === '/';
     const isAdminRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/admin-orders');
 
     return (
         <div className="main-layout">
-            <ScrollRevealMenu />
+            <ScrollRevealMenu quoteState={quoteState} />
             <MobileAppHeader />
-            <Header />
+            <Header quoteState={quoteState} />
             <main className={`main-content ${isHome ? "home-main-content" : ""} ${isAdminRoute ? "admin-main-content" : ""} ${className}`}>
                 {children}
             </main>
             <Footer />
-            <MobileBottomNavigation />
+            <MobileBottomNavigation quoteState={quoteState} />
             {!isAdminRoute && !hideFloatingContact && <FloatingPhoneButton />}
-            {!isAdminRoute && !hideFloatingContact && <RightFloatingBox />}
             <AdminOrderNotifier />
         </div>
     );

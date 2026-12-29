@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Landmark, Store } from "lucide-react";
 import MainLayout from "../../components/layout/MainLayout";
+import ConsultationLinks from "../../components/ui/ConsultationLinks";
 import SEO from "../../components/seo/SEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { getMyQuote, checkoutConfirmedQuote } from "../../services/confirmedQuote";
@@ -27,6 +28,7 @@ export default function ConfirmedQuoteCheckout() {
           <button className="cq-submit" onClick={openLoginModal} type="button">고객 계정 로그인</button>
           <Link to="/mypage/estimates">내 견적 보기</Link>
         </div> : <QuotePayment key={user.id} user={user} state={state} onSignIn={openLoginModal}/>}
+      {!loading && <ConsultationLinks />}
     </main>
   </MainLayout>;
 }

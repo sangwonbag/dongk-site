@@ -43,6 +43,8 @@ export function EstimateCartProvider({ children }) {
     return [];
   });
   const [toast, setToast] = useState({ visible: false, message: '' });
+  const toastTimer = useRef(null);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const prevUserRef = useRef(user);
 
@@ -245,9 +247,8 @@ export function EstimateCartProvider({ children }) {
     setToast({ visible: true, message: '장바구니에 담았습니다.' });
     
     // Auto-hide toast after 5 seconds
-    setTimeout(() => {
-      hideToast();
-    }, 5000);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(hideToast, 5000);
   };
 
   const removeFromCart = (id) => {
@@ -284,6 +285,7 @@ export function EstimateCartProvider({ children }) {
   };
 
   const hideToast = () => {
+    clearTimeout(toastTimer.current);
     setToast(prev => ({ ...prev, visible: false }));
   };
 

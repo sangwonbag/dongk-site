@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { COMPANY_CONFIG } from "../../data/companyConfig";
+import { showHomeGuide } from "../../homeScreenGuide";
 import "./Footer.css";
 
 export default function Footer() {
@@ -15,6 +16,8 @@ export default function Footer() {
                     <Link to="/refund-policy">환불·교환·취소정책</Link>
                     <span className="footer-link-divider">|</span>
                     <Link to="/cookie-policy">쿠키정책</Link>
+                    <span className="footer-link-divider">|</span>
+                    <button type="button" className="footer-install" onClick={showHomeGuide}>홈 화면에 추가하는 방법</button>
                 </div>
                 <div className="footer-info">
                     <p className="footer-corp">{COMPANY_CONFIG.companyName} ({COMPANY_CONFIG.serviceName})</p>

@@ -299,6 +299,9 @@
 }
 
 /* Sticky order summary */
+.cart-empty-actions { text-align: center; }
+.cart-empty-actions .btn-proceed-estimate { width: min(100%, 440px); margin: 0 auto; }
+
 .cart-summary-sticky-card {
     background-color: #ffffff;
     border: 1px solid var(--border);

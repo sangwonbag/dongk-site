@@ -1,0 +1,40 @@
+.dk-consult-links {
+  width: min(100%, 440px);
+  margin: 16px auto 0;
+  text-align: center;
+}
+.dk-consult-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dk-consult-links .dk-consult-actions a,
+.dk-consult-links .dk-consult-copy {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.dk-consult-links .dk-consult-phone {
+  background: #fff;
+  color: #24382f;
+  border: 1px solid #bdcdc5;
+}
+.dk-consult-links .dk-consult-kakao { color: #261c12; background: #fee500; }
+.dk-consult-links .dk-consult-copy {
+  background: transparent;
+  color: #435449;
+  font-size: 13px;
+  border: 0;
+  padding: 4px 8px;
+}
+.dk-consult-links :is(a,button):hover { text-decoration: underline; }
+.dk-consult-status { font-size: 13px; color: #24533d; line-height: 1.5; }
+.dk-consult-status textarea { display: block; width: 100%; padding: 8px; font-size: 16px; }

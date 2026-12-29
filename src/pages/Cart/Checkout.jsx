@@ -6,7 +6,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { useAuth } from "../../contexts/AuthContext";
-import { getCurrentUser } from "../../lib/auth";
+import ConsultationLinks from "../../components/ui/ConsultationLinks";
 import { verifyReorderPrices } from "../../services/reorderService";
 import { reorderStateOwned } from "../../utils/reorder.mjs";
 import { createOrder } from "../../services/orderService";
@@ -67,7 +67,6 @@ function CartCheckout() {
   } = useEstimateCart();
   const { user, loading: authLoading, openLoginModal } = useAuth();
 
-  const hasAutoOpened = useRef(false);
   const isReorder = location.state?.purchaseMode === "reorder";
 
   // 바로구매용 임시 품목 상태 결정
@@ -400,15 +399,7 @@ function CartCheckout() {
     setCheckoutItems(targetItems);
     setIsDirectOrder(isDirect);
 
-    // 로그인하지 않은 사용자라면 로그인 유도 (인증 검사 완료 및 로컬 세션 확인 후)
-    const activeUser = user || getCurrentUser();
-    if (!activeUser && !authLoading) {
-      if (!hasAutoOpened.current) {
-        hasAutoOpened.current = true;
-        openLoginModal();
-      }
-    }
-  }, [globalCartItems, navigate, openLoginModal, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading, isReorder]);
+  }, [globalCartItems, navigate, location.state, getPendingDirectOrder, isOrderSuccess, loading, user, authLoading, isReorder]);
 
   // Account-specific prefill; late profile enrichment fills missing fields
   // without overwriting edits or carrying one account's address to another.
@@ -769,22 +760,30 @@ function CartCheckout() {
   if (isReorder && !reorderStateOwned(location.state, user)) {
     return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문내역에서 다시 선택해 주세요.</p><button type="button" className="btn-primary" onClick={() => navigate("/orders", { replace: true })}>주문내역</button></div></MainLayout>;
   }
+  const quoteState = { quoteItems: [...checkoutItems, ...remaining], workType: "자재만 구매", reorderDraft: draft };
+  const openQuote = () => navigate("/estimate/request", { state: quoteState });
   if (!user?.isLoggedIn) {
     return (
-      <MainLayout hideFloatingContact>
+      <MainLayout hideFloatingContact quoteState={quoteState}>
         <SEO title="주문결제 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/checkout" />
-        <div className="checkout-page-container" style={{ padding: "70px 20px", textAlign: "center" }}>
-          <h1>주문 진행을 위해 로그인해 주세요</h1>
-          <p style={{ margin: "16px 0 24px" }}>첫 주문에는 사업자등록증 확인이 필요해요. 견적문의는 로그인 없이 할 수 있어요.</p>
-          <button type="button" onClick={openLoginModal} className="btn-primary">로그인</button>
-          <button type="button" onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems.length ? checkoutItems : globalCartItems, workType: "자재만 구매" } })} className="btn-secondary" style={{ marginLeft: "12px" }}>견적문의</button>
+        <div className="checkout-entry">
+          <h1>주문 전 확인해 주세요</h1>
+          {checkoutItems.length > 0 && <div className="checkout-entry-selection">
+            <span>{checkoutItems[0].code || checkoutItems[0].name} {checkoutItems.length > 1 ? `외 ${checkoutItems.length - 1}종` : `· ${checkoutItems[0].quantity}${checkoutItems[0].unit || "개"}`}</span>
+            <strong>상품 합계 {calculateTotal().toLocaleString("ko-KR")}원</strong>
+            <small>부가세 포함 · 배송비는 수령 방법에 따라 달라요</small>
+          </div>}
+          <p>첫 주문에는 로그인과 사업자등록증 확인이 필요해요. 개인 고객도 로그인 없이 견적을 요청할 수 있어요.</p>
+          <button type="button" onClick={openLoginModal} className="btn-primary">로그인하고 주문 계속하기</button>
+          <button type="button" onClick={openQuote} disabled={!checkoutItems.length} className="btn-secondary">선택한 자재로 비회원 견적문의</button>
+          <ConsultationLinks items={checkoutItems} />
         </div>
       </MainLayout>
     );
   }
 
   return (
-    <MainLayout hideFloatingContact>
+    <MainLayout hideFloatingContact quoteState={quoteState}>
       <SEO title="주문결제 | 동경바닥재" noindex={true} canonical="https://dkfloor.co.kr/checkout" />
       <div className="checkout-page-container">
         {/* 주문서 헤더 */}
@@ -1280,7 +1279,8 @@ function CartCheckout() {
               </button>
               
               {remaining.length > 0 && <p className="dk-remaining-note">견적이 필요한 {remaining.length}종은 이 주문에 포함되지 않아요. 주문 접수 후 이어서 문의할 수 있어요.</p>}
-              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={() => navigate("/estimate/request", { state: { quoteItems: [...checkoutItems, ...remaining], workType: "자재만 구매", reorderDraft:draft } })}>{remaining.length ? "전체 자재로 무료 견적문의" : "지금 결제가 어렵다면 무료 견적문의"}</button>
+              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={openQuote}>{remaining.length ? "전체 자재로 무료 견적문의" : "선택한 자재로 무료 견적문의"}</button>
+              <ConsultationLinks items={quoteState.quoteItems} />
               <button 
                 type="button" 
                 className="btn-back-to-cart"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
+import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import LazySection from "../../components/common/LazySection";
 import SEO from "../../components/seo/SEO";
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "../../data/localBusinessSeo.js";
@@ -21,6 +22,7 @@ import {
   Dumbbell, 
   Home as HomeIcon,
   PhoneCall,
+  ShoppingCart,
   MessageSquare
 } from "lucide-react";
 import { getCaseImageUrl, getCaseImageSrcSet } from "../../utils/caseImageUtils";
@@ -689,6 +691,7 @@ function getRecentPublishedCases(cases, count = PREVIEW_CASE_COUNT) {
 }
 
 export default function Home() {
+  const { cartCount } = useEstimateCart();
   const navigate = useNavigate();
 
   const [recommendedCategory, setRecommendedCategory] = useState("decotile");
@@ -829,9 +832,17 @@ export default function Home() {
         {/* ================= 2.5. AUTO-ROTATING PROMO BANNER (중앙 자동 전환 홍보 배너) ================= */}
         <HomePromoBanner recentCases={recentCases} />
 
-        <section className="home-service-section" aria-label="무료 견적 및 A/S 문의">
+        <section className="home-service-section" aria-label="자재 주문과 견적·상담">
           <div className="container">
             <div className="home-service-grid">
+              <Link to={cartCount ? "/cart" : "/materials"} className="home-service-link home-service-order">
+                <ShoppingCart className="home-service-icon" size={22} aria-hidden="true" />
+                <div className="home-service-copy">
+                  <strong>{cartCount ? "장바구니 확인" : "자재 찾기·주문"}</strong>
+                  <span>{cartCount ? "수량·금액 확인" : "품번으로 검색"}</span>
+                </div>
+                <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
+              </Link>
               <Link
                 to="/estimate/request"
                 className="home-service-link home-service-estimate"
@@ -840,22 +851,30 @@ export default function Home() {
               >
                 <FileText className="home-service-icon" size={22} aria-hidden="true" />
                 <div className="home-service-copy">
-                  <strong>무료 견적</strong>
-                  <span>자재 선택부터 시공 견적까지</span>
+                  <strong>무료 견적문의</strong>
+                  <span>로그인 없이 신청</span>
                 </div>
                 <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
               </Link>
+              <a className="home-service-link" href={`tel:${OFFICE_PHONE}`}>
+                <PhoneCall className="home-service-icon" size={22} aria-hidden="true" />
+                <div className="home-service-copy">
+                  <strong>전화 상담</strong>
+                  <span>{OFFICE_PHONE}</span>
+                </div>
+                <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
+              </a>
               <a
                 href={KAKAO_CHAT_URL}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="home-service-link"
-                aria-label="A/S 문의 (카카오톡 상담, 새 창)"
+                aria-label="카카오톡 상담 및 A/S 문의 (새 창)"
               >
                 <MessageSquare className="home-service-icon" size={22} aria-hidden="true" />
                 <div className="home-service-copy">
-                  <strong>A/S 문의</strong>
-                  <span>자재 · 시공 후 불편사항 상담</span>
+                  <strong>카톡 상담</strong>
+                  <span>사진·A/S 문의</span>
                 </div>
                 <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
               </a>
