@@ -1,6 +1,6 @@
 import React, { useState, memo, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Box, Edit2, Eye, EyeOff, ArrowUpRight, ZoomIn } from 'lucide-react';
+import { MapPin, Box, Edit2, Eye, EyeOff, ArrowUpRight, ZoomIn, FileText } from 'lucide-react';
 import { getCaseImageUrl, getCaseImageSrcSet } from '../../utils/caseImageUtils';
 import { resolveCaseMaterialLinks } from '../../utils/caseMaterialUtils';
 import { formatCaseTitle } from '../../utils/caseTitleUtils';
@@ -179,6 +179,22 @@ function CaseCardComponent({
             </div>
           )}
         </div>
+
+        {(!isAdmin || item.is_published) && (
+          <Link
+            className="case-quote-action"
+            to="/estimate/request"
+            state={{
+              workType: "시공",
+              quoteItems: [],
+              requestMemo: `참고 시공사례: ${displayTitle}${item.material_summary ? ` / 사용 자재: ${item.material_summary}` : ""}`.slice(0, 1200)
+            }}
+          >
+            <FileText size={16} aria-hidden="true" />
+            <span>이런 시공 견적 문의</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        )}
 
         {/* Admin Inline Actions */}
         {isAdmin && (

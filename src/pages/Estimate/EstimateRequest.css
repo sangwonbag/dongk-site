@@ -1845,3 +1845,25 @@
 .quote-selection input[aria-invalid=true]{outline:2px solid #ac4417;outline-offset:-2px}
 .quote-selection .quote-help[role=alert]{color:#a03b16}
 .quote-selection .qty-control-box input[type=number]{width:clamp(76px,20vw,100px);min-width:0;max-width:100px;font-size:16px}
+
+.quote-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.quote-kakao {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #fee500;
+  color: #191919;
+  font-weight: 700;
+  text-decoration: none;
+}
+.quote-kakao:hover { background: #ebd300; color: #191919; }
+@media (prefers-reduced-motion: reduce) { .quote-kakao, .quote-phone { transition: none; } }

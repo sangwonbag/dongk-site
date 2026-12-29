@@ -829,7 +829,7 @@ export default function Home() {
         {/* ================= 2.5. AUTO-ROTATING PROMO BANNER (중앙 자동 전환 홍보 배너) ================= */}
         <HomePromoBanner recentCases={recentCases} />
 
-        <section className="home-service-section" aria-label="무료 견적 및 A/S 문의">
+        <section className="home-service-section" aria-label="무료 견적 및 구매·시공 상담">
           <div className="container">
             <div className="home-service-grid">
               <Link
@@ -850,12 +850,21 @@ export default function Home() {
                 target="_blank"
                 rel="noreferrer noopener"
                 className="home-service-link"
-                aria-label="A/S 문의 (카카오톡 상담, 새 창)"
+                aria-label="구매·시공·A/S 카카오톡 상담 (새 창)"
               >
                 <MessageSquare className="home-service-icon" size={22} aria-hidden="true" />
                 <div className="home-service-copy">
-                  <strong>A/S 문의</strong>
-                  <span>자재 · 시공 후 불편사항 상담</span>
+                  <strong>카톡 상담</strong>
+                  <span>구매 · 시공 · A/S 문의</span>
+                </div>
+                <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
+              </a>
+              <a href={`tel:${OFFICE_PHONE.replace(/[^0-9]/g, '')}`}
+                className="home-service-link" aria-label={`전화 상담 ${OFFICE_PHONE}`}>
+                <PhoneCall className="home-service-icon" size={22} aria-hidden="true" />
+                <div className="home-service-copy">
+                  <strong>전화 상담</strong>
+                  <span>{OFFICE_PHONE}</span>
                 </div>
                 <ChevronRight className="home-service-arrow" size={16} aria-hidden="true" />
               </a>

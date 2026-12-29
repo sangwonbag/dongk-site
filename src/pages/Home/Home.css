@@ -1565,7 +1565,7 @@
 
 .home-service-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1629,9 +1629,12 @@
 
 @media (max-width: 600px) {
   .home-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .home-service-estimate { grid-column: 1 / -1; }
   .home-service-link {
+    min-height: 48px;
     padding: 10px;
     gap: 7px;
   }
@@ -2073,5 +2076,19 @@
 
   .home-case-body-compact .project-case-title {
     font-size: 14px;
+  }
+}
+/* Keep sales actions responsive without delaying navigation. */
+.home-service-link {
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-service-link:hover { transform: translateY(-2px); }
+}
+.home-service-link:active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) {
+  .home-service-link, .home-service-link:hover, .home-service-link:active {
+    transition: none;
+    transform: none;
   }
 }

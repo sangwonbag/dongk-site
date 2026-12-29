@@ -37,17 +37,20 @@ export function useSamplebookDraft() {
   }, []);
   return { refs, change, notice };
 }
+export function CatalogContactLinks({ quoteState, label = "자재·시공 상담" }) {
+  return <nav className="catalog-contact-links" aria-label={label}>
+    <Link to="/estimate/request" state={quoteState}><FileText size={15} aria-hidden="true" /> 견적 문의</Link>
+    <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> 카톡 문의</a>
+    <a href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={15} aria-hidden="true" /> 전화 문의</a>
+  </nav>;
+}
 export function SamplebookDraftBar({ draft }) {
   return <section className="sharebook-bar" aria-label="공유 샘플북">
     <div className="sharebook-bar-copy"><strong>나만의 공유 샘플북</strong><p>자재를 담아 사진·규격을 비교하고 공유하세요. 공유 목록에는 가격이 표시되지 않습니다.</p>
       {draft.notice && <p role="status" className="sharebook-notice">{draft.notice}</p>}
     </div>
     <Link className="sharebook-primary" to={SHARE_PATH}><Share2 size={17} aria-hidden="true" /> 담은 목록 {draft.refs.length}/{MAX_SHARE_ITEMS}</Link>
-    <nav className="catalog-contact-links" aria-label="자재·시공 상담">
-      <Link to="/estimate/request"><FileText size={15} aria-hidden="true" /> 견적 문의</Link>
-      <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> 카톡 문의</a>
-      <a href={"tel:" + OFFICE_PHONE.replace(/-/g, "")}><Phone size={15} aria-hidden="true" /> 전화 문의</a>
-    </nav>
+    <CatalogContactLinks />
   </section>;
 }
 export function SamplebookToggle({ selected, onToggle, compact = false }) {

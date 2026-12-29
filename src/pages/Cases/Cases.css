@@ -627,3 +627,26 @@
   outline: 2px solid var(--point-gold);
   outline-offset: 2px;
 }
+
+/* Contextual quote entry: do not imply the photographed site is the new address. */
+.case-quote-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--dk-design-gold-strong, #8a6b38);
+  border-radius: 6px;
+  background: var(--dk-design-gold-tint, #fbf7ee);
+  color: #28231c;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.case-quote-action svg { flex-shrink: 0; }
+.case-quote-action:hover { background: #f0e4d0; border-color: #705529; }
+@media (prefers-reduced-motion: reduce) { .case-quote-action { transition: none; } }

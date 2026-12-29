@@ -1,4 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { LazyMotion, domAnimation, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { X, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { getCaseImageUrl } from '../../utils/caseImageUtils';
 import './CaseLightboxModal.css';
@@ -11,6 +13,8 @@ export default function CaseLightboxModal({
   currentIndex = 0,
   onIndexChange
 }) {
+  const reduceMotion = useReducedMotion();
+  const startTouch = useRef(null);
   useEffect(() => {
     if (!isOpen) return;
 
@@ -78,9 +82,28 @@ export default function CaseLightboxModal({
             </button>
           )}
 
-          <div className="case-lightbox-img-wrap">
-            <img
+          <div className="case-lightbox-img-wrap"
+            onTouchStart={(event) => {
+              startTouch.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+            }}
+            onTouchCancel={() => { startTouch.current = null; }}
+            onTouchEnd={(event) => {
+              const start = startTouch.current;
+              startTouch.current = null;
+              if (!start || images.length < 2 || !event.changedTouches.length) return;
+              const dx = event.changedTouches[0].clientX - start.x;
+              const dy = event.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                onIndexChange((currentIndex + (dx < 0 ? 1 : -1) + images.length) % images.length);
+              }
+            }}>
+            <LazyMotion features={domAnimation} strict>
+            <m.img
+              key={`${currentIndex}:${currentRawUrl}`}
               src={previewUrl}
+              initial={reduceMotion ? false : { opacity: 0.6 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16 }}
               alt={`${title} 현장 사진 ${currentIndex + 1}`}
               className="case-lightbox-img"
               decoding="async"
@@ -89,11 +112,13 @@ export default function CaseLightboxModal({
                   e.target.dataset.triedRaw = 'true';
                   e.target.src = currentRawUrl;
                 } else {
-                  e.target.onerror = null;
+                  if (e.target.dataset.triedPlaceholder === 'true') return;
+                  e.target.dataset.triedPlaceholder = 'true';
                   e.target.src = "/images/no-image.svg";
                 }
               }}
             />
+            </LazyMotion>
           </div>
 
           {images.length > 1 && (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
-import { OFFICE_PHONE, OFFICE_ADDRESS, NAVER_MAP_URL } from '../../constants/contact';
+import { OFFICE_PHONE, OFFICE_ADDRESS, NAVER_MAP_URL, KAKAO_CHAT_URL } from '../../constants/contact';
 import { useEstimateCart } from '../../contexts/EstimateCartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { 
@@ -10,6 +10,7 @@ import {
   Minus, 
   CheckCircle, 
   Phone, 
+  MessageCircle,
   MapPin, 
   FileText, 
   X, 
@@ -506,7 +507,10 @@ export default function EstimateRequest() {
         <div className="est-header">
           <h1>무료 견적문의</h1>
           <p>로그인 없이 이름, 연락처, 현장 지역만 입력해 무료 견적을 신청하세요. 자재나 평수를 몰라도 상담받을 수 있어요.</p>
-          <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
+          <div className="quote-contact-actions" aria-label="다른 상담 방법">
+            <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
+            <a className="quote-kakao" href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> 카톡 상담</a>
+          </div>
         </div>
 
         <form className="est-form quote-quick-form" onSubmit={handleSubmit} noValidate>
