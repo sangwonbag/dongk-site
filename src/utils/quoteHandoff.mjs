@@ -46,8 +46,9 @@ const guideTopics = {
   'decotile-quantity': '데코타일 필요 수량',
   'wallpaper-quantity': '벽지 필요 수량',
 };
-export function guideQuote(slug) {
-  return Object.hasOwn(guideTopics, slug) ? { requestMemo: guideTopics[slug] + ' 상담 요청' } : {};
+export function guideQuote(slug, fallback = '') {
+  const topic = Object.hasOwn(guideTopics, slug) ? guideTopics[slug] : fallback;
+  return topic ? { requestMemo: topic + ' 상담 요청' } : {};
 }
 
 // Estimates are editable. Never overwrite a memo the customer has edited.

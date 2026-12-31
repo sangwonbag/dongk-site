@@ -1,3 +1,6 @@
+import { GUIDE_ARTICLES } from '../src/data/guideData.js';
+import { guideMeta, guideIndexMeta } from '../src/data/guideSeo.mjs';
+import { comparePacks } from '../src/data/guidePacks.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,12 +35,24 @@ assert.match(homeHtml, /02-487-9775/);
 const homeLd = JSON.parse(homeHtml.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/)[1]);
 assert.equal(homeLd.telephone, '02-487-9775');
 assert.equal(homeLd.address.addressLocality, '하남시');
-for (const slug of ['decotile-quantity', 'wallpaper-quantity']) {
-  const canonical = 'https://dkfloor.co.kr/guide/' + slug;
-  assert.ok(unique.has(canonical), 'Quantity guide missing from sitemap: ' + slug);
-  const html = await fs.readFile(path.join(distDir, 'guide', slug, 'index.html'), 'utf8');
-  assert.ok(html.includes('rel="canonical" href="' + canonical + '"'));
-  assert.match(html, /<h1>[^]*?<\/h1>/);
+const guides = Object.values(GUIDE_ARTICLES);
+for (const g of [null, ...guides]) {
+  const meta = g ? guideMeta(g) : guideIndexMeta(guides);
+  const html = await fs.readFile(path.join(distDir, 'guide', g?.slug || '', 'index.html'), 'utf8');
+  assert.ok(unique.has(meta.canonical), 'Missing guide in sitemap ' + meta.canonical);
+  assert.ok(html.includes('rel="canonical" href="' + meta.canonical + '"'));
+  assert.equal((html.match(/<h1[ >]/g) || []).length, 1, meta.canonical);
+  assert.ok(html.includes('<title>' + htmlEscape(meta.title) + '</title>'));
+  const ld = html.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/);
+  assert.deepEqual(JSON.parse(ld[1]), meta.jsonLd);
+  if (!g) continue;
+  assert.ok(html.includes(htmlEscape(g.aiSummary)), g.slug);
+  for (const [label, url] of g.links || []) {
+    if (url.startsWith('/guide/')) assert.ok(unique.has('https://dkfloor.co.kr' + url), label);
+  }
+  for (const row of comparePacks(g.packCodes || [])) {
+    assert.ok(html.includes(row.path) && html.includes(row.quantity + '박스'), row.code);
+  }
 }
 const knowledge = JSON.parse(await fs.readFile(path.join(rootDir,'.seo-build/knowledge-routes.json'),'utf8'));
 const brandLinks=new Set();

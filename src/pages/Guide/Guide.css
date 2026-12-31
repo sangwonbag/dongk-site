@@ -618,3 +618,62 @@
 .dk-guide-prompt strong { font-size: 16px; line-height: 1.5; }
 .dk-guide-prompt p { font-size: 14px; line-height: 1.6; margin: 4px 0 0; }
 .dk-guide-prompt .guide-cta-btn { background: #18483d; color: white; margin: 0; min-height: 44px; padding: 12px 18px; font-size: 14px; }
+
+/* Guide landing pages and SKU comparison */
+.guide-container { word-break: keep-all; overflow-wrap: anywhere; }
+.guide-intro { margin: 0 0 24px; }
+.guide-intro h1, .guide-container header h1 { font-size: clamp(25px, 3vw, 34px); line-height: 1.35; letter-spacing: -.035em; color: #171717; }
+.guide-intro p { max-width: 720px; font-size: 16px; line-height: 1.7; color: #525252; margin: 10px 0; }
+.guide-shortcuts { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0,1fr)); margin-bottom: 22px; }
+.guide-shortcuts a { display: grid; gap: 8px; padding: 20px; border: 1px solid #deded9; background: #fafaf8; border-radius: 12px; color: #171717; text-decoration: none; }
+.guide-shortcuts a:hover { border-color: #8a6b38; background: #fbf7ee; }
+.guide-shortcuts strong { font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+.guide-shortcuts span, .guide-byline { font-size: 14px; color: #595959; }
+.guide-byline { margin: 8px 0; }
+.guide-breadcrumb { flex-wrap: wrap; }
+.guide-lead { padding: 16px 20px; margin: 0 0 24px; font-size: clamp(16px,1.6vw,18px); color: #242424; line-height: 1.8; background: #f7f7f5; border-left: 3px solid #8a6b38; }
+.guide-evidence { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px),1fr)); margin: 0 0 24px; }
+.guide-evidence a { display: flex; align-items: center; gap: 18px; color: #735729; font-size: 14px; text-decoration: none; }
+.guide-evidence img { width: min(44%,250px); height: auto; border-radius: 10px; }
+.guide-evidence strong { display: block; color: #171717; line-height: 1.55; font-size: 17px; margin-bottom: 8px; }
+.guide-evidence svg { vertical-align: middle; }
+.guide-pack { padding: clamp(14px,2.3vw,28px); border: 1px solid #deded9; border-radius: 14px; margin: 0 0 24px; }
+.guide-pack-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.guide-pack h2 { font-size: clamp(19px,2vw,23px); color: #171717; line-height: 1.4; }
+.guide-pack label { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
+.guide-pack input { box-sizing: border-box; font-size: 16px; padding: 10px; min-height: 44px; width: 120px; border: 1px solid #aaa; background: #fff; color: #171717; border-radius: 8px; }
+.guide-pack p, .guide-pack span { display: block; font-size: 14px; line-height: 1.65; color: #595959; margin: 4px 0 0; }
+.guide-pack ul { padding: 0; margin: 16px 0; list-style: none; border-top: 1px solid #deded9; }
+.guide-pack li { display: grid; grid-template-columns: minmax(0,1fr) 86px 110px; align-items: center; gap: 12px; border-bottom: 1px solid #e9e9e7; padding: 12px 0; }
+.guide-pack strong { font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; }
+.guide-pack a { font-size: 16px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; color: #1a3e37; }
+.guide-pack > a { display: inline-block; font-size: 14px; margin: 8px 0; }
+.guide-pack a.guide-pack-quote { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px; font-size: 14px; color: white; background: #18483d; text-decoration: none; }
+.guide-pack a.guide-pack-quote:hover, .dk-guide-prompt a:hover { background: #10352d; }
+.guide-pack-presets [aria-pressed=true] { background: #18483d; color: white; border-color: #18483d; }
+.guide-container button.guide-faq-question { border: 0; width: 100%; font-family: inherit; text-align: left; }
+.guide-container .guide-faq-toggle-icon { flex-shrink: 0; }
+.guide-container .guide-card-link, .guide-container .guide-faq-link { color: #775821; }
+.guide-container .guide-cta-banner .guide-cta-btn { background: #fbf7ee; color: #262626; }
+.guide-container .guide-table tbody th { color: #171717; background: #f7f7f5; border-bottom: 1px solid #e5e5e5; }
+.guide-container :focus-visible { outline: 3px solid #276b89; outline-offset: 2px; }
+.guide-container .guide-faq-question:focus-visible { outline-offset: -4px; }
+@media(max-width: 780px) {
+  .guide-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .guide-shortcuts a { padding: 12px; line-height: 1.5; }
+  .guide-shortcuts strong { font-size: 15px; }
+  .guide-shortcuts span { font-size: 13px; }
+  .guide-container .guide-table :is(th,td) { padding: 12px 10px; min-width: 86px; line-height: 1.6; }
+}
+@media(max-width: 560px) {
+  .guide-pack li { grid-template-columns: minmax(0,1fr) 82px; gap: 6px 10px; }
+  .guide-pack li > div { grid-row: span 2; }
+  .guide-pack strong { text-align: center; font-size: 16px; }
+  .guide-pack span { font-size: 13px; }
+  .guide-pack a { font-size: 15px; line-height: 1.65; }
+  .guide-evidence a { gap: 12px; }
+  .guide-evidence strong { font-size: 15px; }
+  .guide-shortcuts svg { display: none; }
+  .guide-container .guide-calc-field { min-width: 0; }
+  .guide-container .guide-calc-field input { box-sizing: border-box; min-height: 44px; font-size: 16px; }
+}

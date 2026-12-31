@@ -1,9 +1,11 @@
 import { buyingGuides } from "../../data/buyingGuides";
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
+import { guideIndexMeta, GUIDE_HEADLINE, GUIDE_INTRO, GUIDE_SHORTCUTS } from "../../data/guideSeo.mjs";
 import SEO from "../../components/seo/SEO";
 import {
+  GUIDE_ARTICLES,
   GUIDE_CATEGORIES,
   MAIN_FLOORING_TYPES,
   SPACE_RECOMMENDATIONS,
@@ -22,40 +24,26 @@ export default function GuideMain() {
     setOpenFaqIndex(openFaqIndex === idx ? null : idx);
   };
 
-  const jsonLdFaq = useMemo(() => {
-    return {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": ALL_GUIDE_FAQS.map(f => ({
-        "@type": "Question",
-        "name": f.question,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": f.answer
-        }
-      }))
-    };
-  }, []);
-
   return (
     <MainLayout>
       <div className="guide-container">
-      <SEO
-        title="어떤 바닥재가 맞을까요? | 바닥재 가이드 | 동경바닥재"
-        description="집, 상가, 사무실 등 공간과 예산에 맞는 바닥재(장판, 데코타일, 강마루)를 비교하고 실제 판매 제품과 예상 견적까지 확인해 보세요."
-        canonical="https://dkfloor.co.kr/guide"
-        jsonLd={jsonLdFaq}
-      />
-
-      {/* Header */}
-      <header className="guide-header">
-        <span className="guide-header-badge">FLOORING GUIDE SYSTEM</span>
-        <h1>어떤 바닥재가 맞을까요?</h1>
-        <p>
-          집, 상가, 사무실 등 공간 특성과 시공 예산에 꼭 맞는 바닥재를 손쉽게 비교하고,<br />
-          실제 판매 중인 브랜드 자재와 맞춤 견적문의까지 원스톱으로 확인해 보세요.
-        </p>
+      <SEO {...guideIndexMeta(Object.values(GUIDE_ARTICLES))} />
+      <header className="guide-intro">
+        <h1>{GUIDE_HEADLINE}</h1>
+        <p>{GUIDE_INTRO}</p>
       </header>
+      <nav className="guide-shortcuts" aria-label="견적 전 자주 찾는 가이드">
+        {GUIDE_SHORTCUTS.map(([label, slug, detail]) => (
+          <Link key={slug} to={'/guide/' + slug}>
+            <strong>{label} <ArrowRight size={16} /></strong><span>{detail}</span>
+          </Link>
+        ))}
+      </nav>
+      <div className="dk-guide-prompt">
+        <div><strong>도면이나 품번이 없어도 견적을 받을 수 있어요.</strong>
+        <p>자재만 필요한지, 철거와 시공도 필요한지 알려 주세요.</p></div>
+        <Link className="guide-cta-btn" to="/estimate/request" state={{requestMemo: '바닥재 선택 및 견적 상담 요청'}}>무료 견적 문의 <ArrowRight size={16}/></Link>
+      </div>
 
       <p><a href={MARU_CATALOG_HUB} className="guide-card-link">{MARU_CATALOG_LABEL} 보기 <ArrowRight size={16} /></a></p>
 
@@ -66,6 +54,7 @@ export default function GuideMain() {
           <button
             key={cat.id}
             className={`guide-tab-btn ${activeTab === cat.id ? "active" : ""}`}
+            aria-pressed={activeTab === cat.id}
             onClick={() => setActiveTab(cat.id)}
           >
             {cat.name}
@@ -73,26 +62,15 @@ export default function GuideMain() {
         ))}
       </div>
 
-      {/* AI Search GEO Direct Answer Banner */}
-      <div className="ai-summary-box">
-        <div className="ai-summary-header">
-          <Sparkles size={16} /> GEO / AI 추천 핵심 요약
-        </div>
-        <div className="ai-summary-text">
-          주거용 아파트·빌라에는 난방 전달이 빠르고 청소가 용이한 <b>2.2T~3.2T 가정용 장판</b>이나 <b>강마루</b>가 가장 추천됩니다.
-          반면, 신발을 신고 이동하거나 가구 긁힘이 빈번한 상가, 매장, 사무실에는 표면 강도가 높고 낱개 보수가 쉬운 <b>3.0mm 데코타일</b>이 최선의 선택입니다.
-        </div>
-      </div>
-
       {buying.length > 0 && (
         <section className="guide-section">
-          <h2 className="guide-section-title">자재 선택과 주문 전 실측</h2>
+          <h2 className="guide-section-title">시공 사진과 자재별 주문 가이드</h2>
           <div className="guide-card-grid">
             {buying.map(g => (
               <div key={g.slug} className="guide-card">
                 <h3 className="guide-card-title">{g.title}</h3>
                 <p className="guide-card-tagline">{g.aiSummary}</p>
-                <Link className="guide-card-link" to={`/guide/${g.slug}`}>{g.relatedCategory} 가이드 보기 <ArrowRight size={16} /></Link>
+                <Link className="guide-card-link" to={`/guide/${g.slug}`}>{g.relatedCategory || "시공 비교"} 자세히 보기 <ArrowRight size={16} /></Link>
               </div>
             ))}
           </div>
@@ -143,10 +121,10 @@ export default function GuideMain() {
 
           <div className="guide-card-grid">
             <div className="guide-card">
-              <span className="guide-card-badge">인기 비교 1위</span>
+              <span className="guide-card-badge">시공 방식 비교</span>
               <h3 className="guide-card-title">장판 vs 데코타일</h3>
               <p className="guide-card-tagline">
-                물에 강하고 폭신한 장판과, 스크래치에 강하고 낱개 교체되는 데코타일의 9가지 차이점
+                주문 단위, 이음선, 부분 교체와 비용 등 8가지 기준을 실제 시공 사진과 함께 비교하세요.
               </p>
               <Link to="/guide/vinyl-vs-decotile" className="guide-card-link">
                 비교표 및 상세 가이드 보기 <ArrowRight size={16} />
@@ -157,7 +135,7 @@ export default function GuideMain() {
               <span className="guide-card-badge">두께별 선택</span>
               <h3 className="guide-card-title">장판 두께별 차이 (1.8T ~ 5.0T)</h3>
               <p className="guide-card-tagline">
-                원룸 알뜰 1.8T부터 표준 가정용 2.2T, 층간소음 완화 3.2T/4.5T 쿠션 장판 비교
+                원룸과 거실에 맞는 두께를 고르고 문턱 높이, 난방 적합 여부와 제품별 샘플을 확인하세요.
               </p>
               <Link to="/guide/vinyl-thickness" className="guide-card-link">
                 두께 가이드 보기 <ArrowRight size={16} />
@@ -233,20 +211,18 @@ export default function GuideMain() {
               key={idx}
               className={`guide-faq-item ${openFaqIndex === idx ? "open" : ""}`}
             >
-              <div className="guide-faq-question" onClick={() => toggleFaq(idx)}>
+              <button type="button" className="guide-faq-question" aria-expanded={openFaqIndex === idx} aria-controls={"guide-answer-" + idx} onClick={() => toggleFaq(idx)}>
                 <span>Q. {faq.question}</span>
                 <ChevronDown className="guide-faq-toggle-icon" />
-              </div>
-              {openFaqIndex === idx && (
-                <div className="guide-faq-answer">
+              </button>
+                  <div id={"guide-answer-" + idx} className="guide-faq-answer" hidden={openFaqIndex !== idx}>
                   <p style={{ marginTop: "12px", marginBottom: "8px" }}>{faq.answer}</p>
                   {faq.linkText && (
-                    <Link to={faq.linkUrl} className="guide-faq-link">
-                      👉 {faq.linkText}
+                    <Link to={faq.linkUrl} state={faq.linkUrl === "/estimate/request" ? {requestMemo: "바닥재 시공비 상담 요청"} : undefined} className="guide-faq-link">
+                      {faq.linkText} →
                     </Link>
                   )}
                 </div>
-              )}
             </div>
           ))}
         </div>
@@ -254,11 +230,11 @@ export default function GuideMain() {
 
       {/* CTA Banner */}
       <div className="guide-cta-banner">
-        <h2>우리 집 기준 실제 비용이 궁금하신가요?</h2>
+        <h2>우리 현장에 필요한 수량과 비용이 궁금하신가요?</h2>
         <p>
-          평수와 원하시는 브랜드 자재를 직접 선택해 견적문의를 남겨주시면 담당자가 맞춤 견적을 상세히 안내해 드립니다.
+          현장 지역과 원하는 작업 범위를 남겨 주세요. 면적과 품번은 아는 만큼만 적으셔도 됩니다.
         </p>
-        <Link to="/estimate/request" className="guide-cta-btn">
+        <Link to="/estimate/request" state={{requestMemo: "바닥재 선택 및 견적 상담 요청"}} className="guide-cta-btn">
           견적문의 접수하기 <ArrowRight size={18} />
         </Link>
       </div>

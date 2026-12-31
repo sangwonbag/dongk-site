@@ -1,7 +1,8 @@
 import { catalogHubLink, writeCatalogPages } from './maruCatalogPages.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import { SAMPLEBOOK_SEO_TITLE, SAMPLEBOOK_SEO_DESCRIPTION, KCC_CATALOG_LINKS } from '../src/data/buyingGuides.js';
-import { COMMERCIAL_PRODUCT_LINKS } from '../src/data/quoteSearchSeo.mjs';
+import { guideMeta, guideIndexMeta, GUIDE_INTRO, GUIDE_HEADLINE, GUIDE_SHORTCUTS } from '../src/data/guideSeo.mjs';
+import { comparePacks } from '../src/data/guidePacks.mjs';
 import { COMPANY_CONFIG } from '../src/data/companyConfig.js';
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from '../src/data/localBusinessSeo.js';
 import fs from 'fs';
@@ -52,7 +53,17 @@ async function runPrerender() {
     `<li>${link([g.title, '/guide/' + g.slug])}</li>`
   ).join('') + '</ul>';
 
+  const shortcuts = GUIDE_SHORTCUTS.map(([label, slug]) =>
+    link([label, '/guide/' + slug])).join(' · ');
   function renderGuide(g) {
+    const byline = '<p>동경바닥재' + (g.updated ?
+      ' · <time datetime="' + htmlEscape(g.updated) + '">' + htmlEscape(g.updated) + '</time> 수정' : '') + '</p>';
+    const packs = g.packCodes ? '<section><h2>품번별로 몇 박스가 필요할까요?</h2>' +
+      '<p>20평 예시 · 재단 여유 5%를 더한 뒤 박스 단위로 올림</p><ul>' +
+      comparePacks(g.packCodes).map(row => '<li>' + link([row.label, row.path]) +
+        ' · ' + htmlEscape(row.thickness) + ' · ' + htmlEscape(row.size) + ' · ' + row.pieces +
+        '장 / ' + row.coverage + '㎡ · ' + row.quantity + '박스</li>').join('') +
+      '</ul><p>' + link(['재단 여유율별 박스 수 계산', '/guide/decotile-quantity']) + '</p></section>' : '';
     const photos = (g.photos || []).map(p =>
       `<a href="${htmlEscape(p.href)}" style="display:block;color:inherit"><img src="${htmlEscape(p.src)}" alt="${htmlEscape(p.alt)}" style="width:100%;height:auto;display:block"><strong>${htmlEscape(p.caption)}</strong> · 사진 ${p.count}장 보기</a>`
     ).join('');
@@ -72,9 +83,10 @@ async function runPrerender() {
     const recommendedHtml = recommended.length ? '<h2>관련 제품 상세 정보</h2><ul>'+recommended.map(p=>`<li>${link([[p.brand,p.name,p.code].filter(Boolean).join(' '),productPath(p.id)])}</li>`).join('')+'</ul>' : '';
     const categoryIndex = g.relatedCategory ? productIndexPages.find(p=>p.route===productIndexCategory(g.relatedCategory).path) : null;
     return `<main style="max-width:760px;margin:auto;padding:20px;line-height:1.7">
-      <a href="/guide">바닥재 가이드</a><h1>${htmlEscape(g.title)}</h1>
-      ${g.slug === "commercial-flooring" ? `<p>${link(["무료 견적 신청하기","/estimate/request"])}</p><p>제품 규격·품번 확인: ${COMMERCIAL_PRODUCT_LINKS.map(({label,path})=>link([label,path])).join(" · ")}</p>` : ""}
-      <p>${htmlEscape(g.aiSummary)}</p>${gallery}${table}${sections}
+      <nav><a href="/">홈</a> · <a href="/guide">바닥재 가이드</a></nav>
+      <h1>${htmlEscape(g.title)}</h1>${byline}
+      ${g.subtitle ? '<p>' + htmlEscape(g.subtitle) + '</p>' : ''}
+      <p>${htmlEscape(g.aiSummary)}</p>${packs}${gallery}${table}${sections}
       <nav>${links.map(link).join(' · ')}${g.slug === 'wood-floor-comparison' ? ' · ' + catalogHubLink : ''}</nav>${questions}${recommendedHtml}${categoryIndex?'<p>'+link([g.relatedCategory+' 품번 목록',categoryIndex.route])+'</p>':''}
       <a href="/estimate/request">견적문의</a></main>`;
   }
@@ -132,27 +144,16 @@ async function runPrerender() {
     {
       route: '/guide',
       outPath: path.join(distDir, 'guide', 'index.html'),
-      title: '어떤 바닥재가 맞을까요? | 바닥재 가이드 | 동경바닥재',
-      description: '집, 상가, 사무실 등 공간과 예산에 맞는 바닥재(장판, 데코타일, 강마루)를 비교하고 실제 판매 제품과 예상 견적까지 확인해 보세요.',
-      canonical: `${BASE_URL}/guide`,
-      contentHtml: `<main><h1>바닥재 가이드</h1><p>${catalogHubLink}</p><p><a href="/knowledge">바닥재·벽지 전문 정보센터</a> · <a href="/knowledge/calculators">자재 수량 계산기</a></p>${guideList}</main>`
+      ...guideIndexMeta(articles),
+      contentHtml: `<main><h1>${htmlEscape(GUIDE_HEADLINE)}</h1><p>${htmlEscape(GUIDE_INTRO)}</p>
+        <nav>${shortcuts}</nav><p><a href="/estimate/request">무료 견적 문의</a></p><p>${catalogHubLink}</p>
+        <p><a href="/knowledge">바닥재·벽지 전문 정보센터</a> · <a href="/knowledge/calculators">자재 수량 계산기</a></p>${guideList}</main>`
     },
     ...articles.map(article => ({
       route: `/guide/${article.slug}`,
       outPath: path.join(distDir, 'guide', article.slug, 'index.html'),
-      title: article.metaTitle,
-      description: article.metaDescription,
-      canonical: `${BASE_URL}/guide/${article.slug}`,
-      ogType: 'article',
-      ogImage: article.photos?.length ? BASE_URL + article.photos[0].src : undefined,
-      contentHtml: renderGuide(article),
-      jsonLd: {
-        '@context': 'https://schema.org', '@type': 'Article', inLanguage: 'ko-KR',
-        headline: article.title, description: article.metaDescription,
-        mainEntityOfPage: `${BASE_URL}/guide/${article.slug}`,
-        ...(article.photos?.length ? { image: article.photos.map(p => BASE_URL + p.src) } : {}),
-        author: { '@type': 'Organization', name: '동경바닥재', url: BASE_URL }
-      }
+      ...guideMeta(article),
+      contentHtml: renderGuide(article)
     })),
     {
       route: '/privacy-policy',

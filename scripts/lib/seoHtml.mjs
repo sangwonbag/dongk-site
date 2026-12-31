@@ -198,7 +198,7 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
       ${item.description ? `<p>${htmlEscape(item.description)}</p>` : ''}
       <p>현장별 납품·시공 조건과 수량에 따른 견적은 문의해 주세요.</p>
       ${uni ? '<p><a href="/samplebooks?bookId=kdf-unideco-2023">KDF 유니데코 2023 샘플북</a> · <a href="/materials?category=%EB%8D%B0%EC%BD%94%ED%83%80%EC%9D%BC&amp;brand=%EC%9C%A0%EB%8B%88">전체 유니데코 제품</a></p><p>카탈로그의 부분 재단 견본이며 실제 색상과 무늬는 실물로 확인하세요. 동일 브랜드 데코타일 50평 이상 무료배송, 박스별 실제 시공면적 및 운임은 견적 시 확인합니다.</p>' : ''}
-      <a href="/estimate?materialId=${encodeURIComponent(String(item.id))}">이 자재 견적문의</a>${targeted ? '<p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a></p>' : ''}
+      <a href="/estimate?materialId=${encodeURIComponent(String(item.id))}">이 자재 견적문의</a>${targeted ? '<p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a>' + (String(item.id).startsWith('데코타일-kcc-') ? ' · <a href="/guide/kcc-senselay">KCC 센스레이와 센스타일 포장 비교</a>' : '') + '</p>' : ''}
     </article>`;
   return { title: uni ? `${displayName} 데코타일 | 동경바닥재` : targeted?.title || `${displayName} ${category} | 동경바닥재`, description, canonical,
     ogImage: imageUrl, ogType: 'product', jsonLd: [product, breadcrumb], contentHtml };

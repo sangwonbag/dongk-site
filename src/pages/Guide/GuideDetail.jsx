@@ -3,10 +3,11 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import SEO from "../../components/seo/SEO";
 import { GUIDE_ARTICLES } from "../../data/guideData";
-import { COMMERCIAL_PRODUCT_LINKS } from "../../data/quoteSearchSeo.mjs";
+import { guideMeta } from "../../data/guideSeo.mjs";
+import PackComparison from "./PackComparison";
 import { fetchAllProducts } from "../../utils/supabaseFetcher";
 import MaterialCard from "../../components/material/MaterialCard";
-import { ChevronDown, ArrowRight, Sparkles, Calculator, HelpCircle, ChevronRight } from "lucide-react";
+import { ChevronDown, ArrowRight, Calculator, HelpCircle, ChevronRight } from "lucide-react";
 import "./Guide.css";
 import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 import { calculateTileQuantity, calculateTileMaterialCost } from "../../utils/guideQuantity.mjs";
@@ -17,8 +18,8 @@ export default function GuideDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const article = GUIDE_ARTICLES[slug];
-  const topic = guideQuote(slug);
+  const article = Object.hasOwn(GUIDE_ARTICLES, slug) ? GUIDE_ARTICLES[slug] : null;
+  const topic = guideQuote(slug, article?.quoteTopic || article?.title);
   const [measurements, setMeasurements] = useState(null);
   const [wallpaper, setWallpaper] = useState(null);
 
@@ -41,6 +42,7 @@ export default function GuideDetail() {
       }
       try {
         setLoadingProducts(true);
+        setProducts([]);
         const all = await fetchAllProducts();
         const categoryTarget = article.relatedCategory;
         const preferredBrand = article.preferredBrand || (categoryTarget === "장판" ? "LX" : null);
@@ -69,9 +71,9 @@ export default function GuideDetail() {
             const matcher = (p) => {
               const c = norm(p.product_code || p.code || '');
               const n = norm(p.name || '');
-              return c === targetNorm || c.includes(targetNorm) || n.includes(targetNorm);
+              return c === targetNorm || (!c && n === targetNorm);
             };
-            const found = categoryProducts.find(matcher) || allowedProducts.find(matcher);
+            const found = categoryProducts.find(matcher) || (categoryTarget === "장판" && allowedProducts.find(matcher));
             if (found && !finalProducts.some(p => p.id === found.id)) {
               finalProducts.push(found);
             }
@@ -79,7 +81,7 @@ export default function GuideDetail() {
         }
 
         // 3. Fill remaining slots prioritizing preferred brand (LX for 장판)
-        if (finalProducts.length < 6) {
+        if (!article.packCodes && finalProducts.length < 6) {
           const existingIds = new Set(finalProducts.map(p => p.id));
           const remaining = categoryProducts.filter(p => !existingIds.has(p.id));
 
@@ -113,6 +115,7 @@ export default function GuideDetail() {
   }, [article, slug]);
 
   useEffect(() => {
+    setOpenFaqIndex(null);
     setMeasurements(null);
     setWallpaper(null);
     setCalcPyung("20");
@@ -157,43 +160,10 @@ export default function GuideDetail() {
     );
   }
 
-  const jsonLdSchema = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": article.breadcrumb.map((b, i) => ({
-          "@type": "ListItem",
-          "position": i + 1,
-          "name": b.label,
-          "item": b.link ? `https://dkfloor.co.kr${b.link}` : `https://dkfloor.co.kr/guide/${article.slug}`
-        }))
-      },
-      {
-        "@type": "Article",
-        "headline": article.title,
-        ...(article.photos?.length ? { image: article.photos.map(p => 'https://dkfloor.co.kr' + p.src) } : {}),
-        "description": article.metaDescription,
-        "author": {
-          "@type": "Organization",
-          "name": "동경바닥재"
-        }
-      }
-    ]
-  };
-
   return (
     <MainLayout>
       <div className="guide-container">
-      <SEO
-        title={article.metaTitle || `${article.title} | 동경바닥재`}
-        description={article.metaDescription}
-        canonical={`https://dkfloor.co.kr/guide/${article.slug}`}
-        ogImage={article.photos?.length ? "https://dkfloor.co.kr" + article.photos[0].src : undefined}
-        ogType={article.photos?.length ? "article" : undefined}
-        jsonLd={jsonLdSchema}
-      />
-
+      <SEO {...guideMeta(article)} />
       {/* Breadcrumb */}
       <nav className="guide-breadcrumb">
         {article.breadcrumb.map((b, i) => (
@@ -206,9 +176,10 @@ export default function GuideDetail() {
 
       {/* Article Header */}
       <header style={{ marginBottom: "36px" }}>
-        <h1 style={{ fontSize: "32px", fontWeight: "800", color: "#111827", marginBottom: "12px", lineHeight: "1.3" }}>
+        <h1>
           {article.title}
         </h1>
+        <p className="guide-byline">동경바닥재{article.updated && <> · <time dateTime={article.updated}>{article.updated}</time> 수정</>}</p>
         {article.subtitle && (
           <p style={{ fontSize: "17px", color: "#4b5563", lineHeight: "1.6" }}>
             {article.subtitle}
@@ -216,37 +187,29 @@ export default function GuideDetail() {
         )}
       </header>
 
-      {article.slug === 'commercial-flooring' && (
-        <section className="guide-section">
-          <Link to="/estimate/request" state={quoteState} className="guide-cta-btn">무료 견적 신청하기 <ArrowRight size={16} /></Link>
-          <p>제품 규격·품번 확인: {COMMERCIAL_PRODUCT_LINKS.map(({path,label}, i) => (
-            <React.Fragment key={path}>{i > 0 && ' · '}<Link to={path}>{label}</Link></React.Fragment>
-          ))}</p>
+      {article.aiSummary && <p className="guide-lead">{article.aiSummary}</p>}
+
+      {article.packCodes && <PackComparison key={slug} article={article} />}
+      {article.photos?.length > 0 && (
+        <section className="guide-evidence" aria-label="실제 시공 사진">
+          {article.photos.map(p => (
+            <a key={p.src} href={p.href}>
+              <img src={p.src} alt={p.alt} width="1200" height="900" loading="lazy" />
+              <span><strong>{p.caption}</strong>현장 사진 {p.count}장 보기 <ArrowRight size={15} /></span>
+            </a>
+          ))}
         </section>
       )}
 
-      {/* GEO / AI Direct Answer Box */}
-      {article.photos?.length > 0 ? (
-        <section aria-label="시공 사진 비교" style={{marginBottom: 36, wordBreak: "keep-all", overflowWrap: "anywhere"}}>
-          <p style={{fontSize: 17, lineHeight: 1.7, margin: "0 0 20px"}}>{article.aiSummary}</p>
-          <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: 20}}>
-            {article.photos.map(p => (
-              <a key={p.src} href={p.href} style={{display: "block", color: "#232629", textDecoration: "none"}}>
-                <img src={p.src} alt={p.alt} width="1200" height="900" style={{display: "block", width: "100%", height: "auto", borderRadius: 10}} />
-                <strong style={{display: "block", marginTop: 10, lineHeight: 1.5}}>{p.caption}</strong>
-                <span style={{display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, color: "#76531b"}}>현장 사진 {p.count}장 보기 <ArrowRight size={16} /></span>
-              </a>
-            ))}
-          </div>
-          <Link to="/estimate/request" state={quoteState} style={{display: "inline-flex", alignItems: "center", gap: 10, padding: "13px 20px", marginTop: 24, borderRadius: 8, color: "#fff", background: "#25272a", fontWeight: 700, textDecoration: "none"}}>자재·시공 견적 문의 <ArrowRight size={16} /></Link>
-        </section>
-      ) : article.aiSummary && (
-        <div className="ai-summary-box">
-          <div className="ai-summary-header">
-            <Sparkles size={16} /> GEO / AI 핵심 답변
-          </div>
-          <div className="ai-summary-text">{article.aiSummary}</div>
-        </div>
+      {article.packCodes && <div className="dk-guide-prompt">
+        <div><strong>아직 품번을 정하지 못하셨나요?</strong>
+          <p>지역과 용도를 알려 주세요. 자재만 구매하거나 시공까지 함께 상담할 수 있어요.</p></div>
+        <Link className="guide-cta-btn" to="/estimate/request" state={topic}>
+          {slug === "commercial-flooring" ? "사무실 견적 받기" : "센스레이 견적 받기"} <ArrowRight size={16} />
+        </Link>
+      </div>}
+      {slug === "tile-look-53603-ts5535m" && (
+        <Link className="guide-calc-btn" to="/estimate/request" state={topic}>자재·시공 견적 문의</Link>
       )}
 
       {["vinyl-thickness", "vinyl-vs-decotile"].includes(slug) && (
@@ -271,16 +234,16 @@ export default function GuideDetail() {
       {article.calculatorType && !isWallpaperCalculator && (
         <section className="guide-calc-widget">
           <h2 className="guide-calc-header">
-            <Calculator size={22} inline style={{ marginRight: "8px", verticalAlign: "middle" }} />
+            <Calculator size={22} style={{ marginRight: "8px", verticalAlign: "middle" }} />
             {isTileCalculator ? "데코타일 계산기" : "맞춤 견적문의"}
           </h2>
           <p className="guide-calc-desc">
-            {isTileCalculator ? "시공 평수, 박스 면적과 로스율을 입력해 필요한 박스 수를 계산하세요." : "현장에 맞는 자재·시공 조건을 확인하세요."}
+            {isTileCalculator ? "처음 보이는 20평은 예시입니다. 실제 평수를 직접 입력하면 계산한 수량으로 견적을 받을 수 있어요." : "현장에 맞는 자재·시공 조건을 확인하세요."}
           </p>
 
           {isTileCalculator && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }} aria-label="박스 면적 예시">
-              {[["457각 16장 · 3.34㎡", "3.34"], ["600각 9장 · 3.24㎡", "3.24"], ["센스레이 예시 · 2.51㎡", "2.51"]].map(([label, area]) => (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }} className="guide-pack-presets" aria-label="박스 면적 예시">
+              {[["457각 16장 · 3.34㎡", "3.34"], ["600각 9장 · 3.24㎡", "3.24"], ["센스레이 B3182J · 2.51㎡", "2.51"], ["센스레이 B0157M · 2.16㎡", "2.16"], ["동신 AB6741 · 3.31㎡", "3.31"]].map(([label, area]) => (
                 <button key={area} type="button" aria-pressed={boxArea === area} onClick={() => setBoxArea(area)} className="guide-tab-btn">{label}</button>
               ))}
             </div>
@@ -304,7 +267,7 @@ export default function GuideDetail() {
                 {isTileCalculator && unitPrice && tile && tileMaterialCost === null && <p role="status">박스 단가는 1원 이상 1억원 이하의 정수로 입력하세요.</p>}
                 {isTileCalculator && <p style={{ fontSize: "12px" }}>직접 입력한 단가의 계산값이며 실제 판매가격·배송·부자재·철거·시공비는 포함하지 않습니다.</p>}
               </div>
-              <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "8px" }}>
+              <div style={{ fontSize: "13px", color: "#595959", marginTop: "8px" }}>
                 {calcResult?.tip || "면적은 0보다 커야 하며 로스율은 0~100%입니다."}
               </div>
             </div>
@@ -329,7 +292,7 @@ export default function GuideDetail() {
               <thead>
                 <tr>
                   {article.comparisonTable.headers.map((h, i) => (
-                    <th key={i}>{h}</th>
+                    <th scope="col" key={i}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -337,9 +300,7 @@ export default function GuideDetail() {
                 {article.comparisonTable.rows.map((row, ri) => (
                   <tr key={ri}>
                     {row.map((cell, ci) => (
-                      <td key={ci} style={{ fontWeight: ci === 0 ? "700" : "normal" }}>
-                        {cell}
-                      </td>
+                      ci === 0 ? <th scope="row" key={ci}>{cell}</th> : <td key={ci}>{cell}</td>
                     ))}
                   </tr>
                 ))}
@@ -381,14 +342,16 @@ export default function GuideDetail() {
       {/* Calculator Widget */}
       {article.links && (
         <nav aria-label="관련 자재와 가이드" style={{display: "flex", flexWrap: "wrap", gap: "16px", marginBottom: "32px"}}>
-          {article.links.map(([label, to]) => <Link key={to} className="guide-card-link" to={to}>{label} <ArrowRight size={16} /></Link>)}
+          {article.links.map(([label, to]) => <Link key={to} className="guide-card-link" to={to}
+            reloadDocument={to.startsWith("/knowledge/")} state={to === "/estimate/request" ? quoteState : undefined}>
+            {label} <ArrowRight size={16} /></Link>)}
         </nav>
       )}
       {/* Real Category Products Grid */}
       {article.relatedCategory && (
         <section className="guide-section">
           <h2 className="guide-section-title">
-            현재 판매 중인 추천 {article.relatedCategory} 상품
+            관련 {article.relatedCategory} 품번과 규격
           </h2>
           <p className="guide-section-subtitle">
             제품을 선택해 규격과 품번을 확인하고 자재만 또는 시공 포함 견적을 요청하세요.
@@ -416,7 +379,7 @@ export default function GuideDetail() {
               className="guide-card-link"
               style={{ fontSize: "15px" }}
             >
-              더많은 {article.relatedCategory} 상품 보러가기 <ArrowRight size={16} />
+              더 많은 {article.relatedCategory} 상품 보러가기 <ArrowRight size={16} />
             </Link>
           </div>
         </section>
@@ -431,20 +394,18 @@ export default function GuideDetail() {
           <div className="guide-faq-list">
             {article.faqs.map((faq, idx) => (
               <div key={idx} className={`guide-faq-item ${openFaqIndex === idx ? "open" : ""}`}>
-                <div className="guide-faq-question" onClick={() => toggleFaq(idx)}>
+                <button type="button" className="guide-faq-question" aria-expanded={openFaqIndex === idx} aria-controls={"guide-answer-" + idx} onClick={() => toggleFaq(idx)}>
                   <span>Q. {faq.question}</span>
                   <ChevronDown className="guide-faq-toggle-icon" />
-                </div>
-                {openFaqIndex === idx && (
-                  <div className="guide-faq-answer">
+                </button>
+                  <div id={"guide-answer-" + idx} className="guide-faq-answer" hidden={openFaqIndex !== idx}>
                     <p style={{ marginTop: "12px", marginBottom: "8px" }}>{faq.answer}</p>
                     {faq.linkText && (
-                      <Link to={faq.linkUrl} className="guide-faq-link">
-                        👉 {faq.linkText}
+                      <Link to={faq.linkUrl} state={faq.linkUrl === "/estimate/request" ? quoteState : undefined} className="guide-faq-link">
+                        {faq.linkText} →
                       </Link>
                     )}
                   </div>
-                )}
               </div>
             ))}
           </div>
@@ -453,9 +414,9 @@ export default function GuideDetail() {
 
       {/* CTA Banner */}
       <div className="guide-cta-banner">
-        <h2>실제 내 공간 시공 비용이 궁금하신가요?</h2>
+        <h2>자재 구매와 시공 견적을 함께 상담하세요</h2>
         <p>
-          견적문의 페이지에 평수와 자재를 입력하시면 시공 부자재 포함 맞춤 견적을 상세히 안내해 드립니다.
+          로그인 없이 현장 지역과 연락처, 이름을 남기세요. 희망 품번이나 면적은 아는 만큼만 적으셔도 됩니다.
         </p>
         <Link to="/estimate/request" state={quoteState} className="guide-cta-btn">
           견적문의 접수하기 <ArrowRight size={18} />

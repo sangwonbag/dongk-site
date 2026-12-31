@@ -33,7 +33,7 @@ async function run() {
     { url: '/cases', priority: '0.8', changefreq: 'weekly' },
     { url: '/guide', priority: '0.9', changefreq: 'daily' },
     ...Object.keys(GUIDE_ARTICLES).map(slug => ({
-      url: `/guide/${slug}`, priority: '0.8', changefreq: 'weekly'
+      url: `/guide/${slug}`, lastmod: GUIDE_ARTICLES[slug].updated, priority: '0.8', changefreq: 'weekly'
     })),
     { url: '/estimate', priority: '0.8', changefreq: 'monthly' },
     { url: '/privacy-policy', priority: '0.5', changefreq: 'yearly' },

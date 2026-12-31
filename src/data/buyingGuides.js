@@ -1,3 +1,4 @@
+import { GUIDE_UPDATED } from "./guideSeo.mjs";
 // Shared by the React guide, static HTML and sitemap.
 function guide(slug, categoryGroup, relatedCategory, title, summary, sections, links) {
   return {
@@ -37,6 +38,26 @@ export const buyingGuides = [
       { src: '/images/cases/banggyo-kcc-ts5535m-20261229-01.webp', href: '/knowledge/cases/c-9bdb2af6799204a2', alt: '화성 방교동 35평 사무실의 긴 창 아래 시공한 회색 600각 데코타일', caption: '화성 사무실 · KCC TS5535M 데코타일', count: 3 }
     ]
   },
+  {
+    ...guide('kcc-senselay', 'price', '데코타일', 'KCC 센스레이 5T, 한 박스로 몇 평을 깔 수 있나요?',
+      'KCC 센스레이 B0157M은 한 박스에 2.16㎡(약 0.65평), B3182J와 B0114J는 2.51㎡(약 0.76평)입니다. 실면적 20평에 재단 여유를 5% 더하면 각각 33박스와 28박스가 필요합니다.', [
+        ['600각인데 왜 필요한 박스 수가 다른가요?', '가로세로 600mm인 타일 한 장의 면적은 0.36㎡입니다. 센스레이 B0157M은 한 박스에 6장이라 2.16㎡, 센스타일 프로 30192M은 9장이라 3.24㎡입니다. 20평에 여유 5%를 더한 약 69.42㎡를 덮으려면 각각 33박스와 22박스입니다. 두 제품의 전체 두께도 5mm와 3mm로 다릅니다.'],
+        ['B3182J와 B0114J는 어떻게 비교하나요?', '두 품번은 457.2×914.4mm 직사각형으로 한 박스에 6장씩 들어갑니다. 콘그레이와 텍스처 콘크리트의 색과 무늬를 샘플북에서 비교하고, 방의 긴 벽을 따라 놓을지 출입구를 기준으로 놓을지 확인하세요.'],
+        ['부분 교체를 위해 무엇을 확인해야 하나요?', '기존 박스 라벨에서 품번과 생산 로트를 확인하세요. 남은 자재가 없다면 한 장의 가로·세로와 두께를 재고 교체할 장수를 알려주세요. 같은 품번도 생산 시기에 따라 색이 달라질 수 있습니다.'],
+        ['어떤 조건으로 견적을 요청하면 될까요?', '자재만 구매할 때는 품번, 수량, 배송 지역이나 방문 수령일을 적어 주세요. 시공을 원하시면 기존 바닥 종류와 철거 여부, 작업 가능 시간도 함께 알려 주세요. 덧방이나 접착 방식은 제품별 시공 지침과 바닥 상태를 확인한 뒤 정합니다.']
+      ], [KCC_CATALOG_LINKS[2], KCC_CATALOG_LINKS[1], ['사무실 바닥 선택과 시공 사진','/guide/commercial-flooring'], ['박스 수 계산기','/guide/decotile-quantity'], ['센스레이 견적 문의','/estimate/request']]),
+    updated: GUIDE_UPDATED,
+    metaTitle: 'KCC 센스레이 5T | B0157M·B3182J 한 박스 평수와 수량 | 동경바닥재',
+    metaDescription: 'KCC 센스레이 600각 B0157M은 2.16㎡, 직사각 B3182J·B0114J는 2.51㎡입니다. 품번별 포장 매수와 내 사무실에 필요한 박스 수를 비교하세요.',
+    packCodes: ['B0157M','B3182J','B0114J','30192M'],
+    quoteTopic: 'KCC 센스레이 규격 비교',
+    preferredBrand: 'KCC',
+    recommendedCodes: ['B0157M','B3182J','B0114J','30192M'],
+    faqs: [
+      {question:'센스레이 5T는 모두 600각인가요?',answer:'5T는 전체 두께가 5mm라는 뜻입니다. 600×600mm인 B0157M과 457.2×914.4mm인 B3182J처럼 가로와 세로는 품번에 따라 다릅니다.'},
+      {question:'박스 가격이 낮으면 같은 평수에서 더 저렴한가요?',answer:'같은 시공 면적에 필요한 박스 수에 각 제품의 박스 단가를 곱해 비교하세요. 배송비와 부자재, 시공비 포함 여부도 같아야 합니다.'}
+    ]
+  },
   guide('kcc-flooring-catalogs', 'types', '데코타일', 'KCC 장판 샘플북·센스타일·센스레이 카탈로그 안내',
     'KCC 숲 도담 2.7T·3.2T, 숲 휴가온 4.5T·5.0T 장판과 센스타일 트랜디·프로, 센스레이의 등록된 샘플북을 열어 제품명과 품번을 확인하세요. 숲 옥 2.2T는 모델별 카탈로그 등록 여부를 별도로 확인해야 합니다.', [
       ['KCC 장판 2.2T 샘플북과 숲 옥', '사이트에서 숲 옥은 2.2T 라인으로 분류됩니다. 현재 확인된 정적 샘플북 목록에는 숲 옥 2.2T 개별 카탈로그가 없습니다. KCC 장판 제품 목록에서 품번을 확인하거나 정확한 제품명과 원하는 샘플북을 문의하세요. 다른 두께의 샘플북을 2.2T로 대체하지 않습니다.'],
@@ -44,7 +65,7 @@ export const buyingGuides = [
       ['KCC 센스타일 트랜디·프로 샘플북과 시공', '센스타일 트랜디와 센스타일 프로는 각각 등록된 샘플북이 있습니다. 실제 시공 예시는 제품번호, 빛의 방향, 타일 배치가 맞는 사진을 확인하고 타일 크기와 박스당 면적을 기준으로 주문량을 계산하세요.'],
       ['KCC 센스레이 1박스 평수 및 제품번호 확인', '등록된 B3182J 콘그레이 및 B0114J 텍스처 콘크리트 제품은 457.2×914.4mm, 6매/2.51㎡(약 0.76평)입니다. 다른 모델의 규격은 실제 박스 라벨 또는 제품 상세에서 확인하세요.'],
       ['샘플북 확인 후 자재를 선택하는 방법', '카탈로그에서 제품군과 품번을 기록하고 자재찾기에서 검색하세요. 화면 색상은 실제 자재와 다를 수 있습니다. 시공사례와 현장 샘플을 비교하고 면적, 희망 품번, 기존 바닥 상태를 알려 주시면 견적 상담을 받을 수 있습니다.']
-    ], [...KCC_CATALOG_LINKS, ['KCC 숲 옥 2.2T 제품 검색','/materials?category=장판&brand=KCC&q=숲%20옥'], ['KCC 장판 전체 보기','/materials?category=장판&brand=KCC'], ['KCC 데코타일 제품','/materials?category=데코타일&brand=KCC'], ['데코타일 계산기','/guide/decotile-quantity'], ['장판 두께 비교','/guide/vinyl-thickness'], ['시공사례','/cases'], ['무료 견적 문의','/estimate/request']]),
+    ], [...KCC_CATALOG_LINKS, ['KCC 센스레이 5T 품번별 포장 면적과 수량','/guide/kcc-senselay'], ['KCC 숲 옥 2.2T 제품 검색','/materials?category=장판&brand=KCC&q=숲%20옥'], ['KCC 장판 전체 보기','/materials?category=장판&brand=KCC'], ['KCC 데코타일 제품','/materials?category=데코타일&brand=KCC'], ['데코타일 계산기','/guide/decotile-quantity'], ['장판 두께 비교','/guide/vinyl-thickness'], ['시공사례','/cases'], ['무료 견적 문의','/estimate/request']]),
 
   guide('decotile-selection', 'types', '데코타일', '데코타일 고르는 법과 450각·600각 수량 비교',
     '데코타일은 같은 면적이라도 타일 크기와 한 박스에 든 매수에 따라 주문량이 달라집니다. 제품 규격과 시공할 방의 가로·세로를 함께 확인하세요.', [

@@ -5,7 +5,7 @@ function showHomeGuide() {
   const apple = /iPhone|iPad|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const manual = /[?&]homeGuide=1(?:&|$)/.test(location.search);
-  const landing = /^\/(?:index\.html|materials|cases|company|customer-center|samplebooks|guide)?(?:\/|$)/i.test(location.pathname);
+  const landing = /^\/(?:index\.html|materials|cases|company|customer-center|samplebooks)?(?:\/|$)/i.test(location.pathname);
   if (!manual) {
     if (!landing || navigator.standalone || window.matchMedia?.("(display-mode: standalone)")?.matches) return;
     try {

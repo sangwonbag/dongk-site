@@ -1723,7 +1723,7 @@ export default function MaterialDetail() {
   })();
 
   const brandName = getComputedBrand(item);
-  const targetedSeo = quoteProductSeo(item.id || id);
+  const targetedSeo = quoteProductSeo(item.id) || quoteProductSeo(id);
   const uniSeoName = uniSpec ? `KDF 유니데코 ${uniSpec.line} ${uniSpec.shape} ${item.code}` : null;
   const uniSeoImage = uniSpec ? `https://dkfloor.co.kr/images/catalog/uni/${String(item.code).toLowerCase().replace(/\s+/g,'')}.webp` : null;
   const detailSeoTitle = uniSeoName ? `${uniSeoName} 데코타일 | 동경바닥재` : targetedSeo?.title || dedupeAdjacentSeoText(`${brandName} ${item.line ? `${item.line} ` : ''}${displayName || item.code || ''} ${item.category || '바닥재'} | 동경바닥재`);
@@ -1802,7 +1802,8 @@ export default function MaterialDetail() {
           <button className="btn-showroom-back" onClick={handleBack}>
             <ArrowLeft size={16} /> 자재 목록으로
           </button>
-          {targetedSeo && <p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a></p>}
+          {targetedSeo && <p><a href="/guide/commercial-flooring">사무실 데코타일 선택·수량 가이드</a>
+            {isKccDeco && <> · <a href="/guide/kcc-senselay">KCC 센스레이와 센스타일 포장 비교</a></>}</p>}
           {uniSpec && <p><a href="/samplebooks?bookId=kdf-unideco-2023">KDF 유니데코 2023 샘플북</a> · <a href="/knowledge/brands/b-356eba741f692920">유니데코 제품·규격 정보</a></p>}
 
           {/* ==========================================
