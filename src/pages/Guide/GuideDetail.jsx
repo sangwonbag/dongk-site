@@ -154,7 +154,7 @@ export default function GuideDetail() {
 
   if (!article) {
     return (
-      <MainLayout>
+      <MainLayout className="guide-page">
         <div className="guide-container" style={{ textAlign: "center", padding: "80px 20px" }}>
           <h2>찾으시는 바닥재 가이드가 존재하지 않습니다.</h2>
           <p style={{ marginTop: "12px", color: "#6b7280" }}>
@@ -169,7 +169,7 @@ export default function GuideDetail() {
   }
 
   return (
-    <MainLayout>
+    <MainLayout className="guide-page">
       <div className="guide-container">
       <SEO {...guideMeta(article)} />
       {/* Breadcrumb */}

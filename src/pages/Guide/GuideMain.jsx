@@ -25,7 +25,7 @@ export default function GuideMain() {
   };
 
   return (
-    <MainLayout>
+    <MainLayout className="guide-page">
       <div className="guide-container">
       <SEO {...guideIndexMeta(Object.values(GUIDE_ARTICLES))} />
       <header className="guide-intro">

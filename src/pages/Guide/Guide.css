@@ -1,11 +1,58 @@
 /* 동경바닥재 - 바닥재 가이드 (Guide) 스타일시트 */
 
 .guide-container {
+  box-sizing: border-box;
   max-width: 1200px;
   margin: 0 auto;
   padding: 40px 20px 80px;
   color: #1f2937;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* The fixed contact panel is 180px wide, inset 24px from the right.
+   Keep the guide centred when both gutters can fit the panel. */
+@media (min-width: 1101px) {
+  .guide-container {
+    margin-right: max(204px, calc((100% - 1200px) / 2));
+  }
+}
+
+/* Keep one row of contact shortcuts above the bottom nav on guide pages. */
+@media (max-width: 1100px) {
+  .main-content.guide-page { padding-bottom: 84px; }
+  .guide-page :is(input, button, a) { scroll-margin-block: 130px 144px; }
+  .guide-page ~ .floating-buttons-container {
+    right: 12px;
+    bottom: 14px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .guide-page ~ .right-float-mobile:is(.collapsed, .expanded) {
+    left: 12px;
+    right: auto;
+    bottom: 14px;
+  }
+  .guide-page ~ .floating-buttons-container > a,
+  .guide-page ~ .right-float-mobile .rf-mobile-trigger {
+    min-height: 44px;
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .guide-page:has(input:focus) ~ .floating-buttons-container,
+  .guide-page:has(input:focus) ~ .right-float-mobile.collapsed { visibility: hidden; }
+}
+@media (max-width: 767.98px) {
+  .main-content.guide-page {
+    padding-bottom: calc(var(--mobile-bottom-nav-height, 58px) + 72px + env(safe-area-inset-bottom, 0px));
+  }
+  .guide-page ~ .floating-buttons-container,
+  .guide-page ~ .right-float-mobile:is(.collapsed, .expanded) {
+    bottom: calc(var(--mobile-bottom-nav-height, 58px) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 389px) {
+  .guide-page ~ .right-float-mobile .rf-mobile-trigger svg,
+  .guide-page ~ .floating-buttons-container :is(.phone-icon, .kakao-svg-icon) { display: none; }
 }
 
 /* Header & Intro */
