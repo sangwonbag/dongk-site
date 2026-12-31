@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget, getOriginalPdfLink } from '../../utils/samplebookResolver';
 import { getComputedBrand } from '../../utils/brandUtils';
@@ -71,6 +72,12 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
                     </button>
                     <SamplebookToggle selected={shareSelected} onToggle={onShareToggle} />
                 </div>
+                <Link className="sb-quote-link" to="/estimate/request"
+                      state={{ requestMemo: [brandName, book.category, book.title].filter(Boolean).join(' · ') + ' 샘플북 상담 요청' }}
+                      aria-label={book.title + ' 샘플북으로 견적 문의'}
+                      onClick={e => e.stopPropagation()}>
+                    이 샘플북으로 견적 문의
+                </Link>
             </div>
         </div>
     );

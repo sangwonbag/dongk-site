@@ -34,7 +34,7 @@ import { isProductSoldOut } from "../../utils/soldOutUtils";
 import BusinessOrderVerification from "../../components/checkout/BusinessOrderVerification";
 import { mayOrder, readBusinessOrderStatus } from "../../components/checkout/businessVerification";
 import { getProductImageUrl } from "../../utils/productImageResolver";
-import { receiverForDelivery, checkoutFieldError, isUncertainOrderError, getPendingAttempt, setPendingAttempt, clearPendingAttempt } from "../../utils/quickOrder.mjs";
+import { seedQuoteItems, receiverForDelivery, checkoutFieldError, isUncertainOrderError, getPendingAttempt, setPendingAttempt, clearPendingAttempt } from "../../utils/quickOrder.mjs";
 import ConfirmedQuoteCheckout from "./ConfirmedQuoteCheckout";
 import "./Checkout.css";
 
@@ -762,6 +762,18 @@ function CartCheckout() {
     }).sort((a, b) => b.score - a.score);
   };
 
+  // Keep only the current selection when the customer switches to a quote.
+  const requestItemQuote = () => {
+    if (!checkoutItems.length || loading || uncertainOrder || isOrderSuccess) return;
+    const quoteItems = seedQuoteItems({ quoteItems: checkoutItems });
+    if (!quoteItems.length) return;
+    if (isDirectOrder && !isReorder) {
+      const pending = getPendingDirectOrder();
+      if (pending?.id === checkoutItems[0]?.id) removePendingDirectOrder();
+    }
+    navigate("/estimate/request", { state: { quoteItems, workType: "자재만 구매" } });
+  };
+
   // A customer session is required to place orders.
   if (authLoading) {
     return <MainLayout hideFloatingContact><div className="checkout-page-container"><p role="status">주문 정보를 확인하고 있습니다…</p></div></MainLayout>;
@@ -777,7 +789,7 @@ function CartCheckout() {
           <h1>주문 진행을 위해 로그인해 주세요</h1>
           <p style={{ margin: "16px 0 24px" }}>첫 주문에는 사업자등록증 확인이 필요해요. 견적문의는 로그인 없이 할 수 있어요.</p>
           <button type="button" onClick={openLoginModal} className="btn-primary">로그인</button>
-          <button type="button" onClick={() => navigate("/estimate/request", { state: { quoteItems: checkoutItems.length ? checkoutItems : globalCartItems, workType: "자재만 구매" } })} className="btn-secondary" style={{ marginLeft: "12px" }}>견적문의</button>
+          <button type="button" disabled={!checkoutItems.length} onClick={requestItemQuote} className="btn-secondary" style={{ marginLeft: "12px" }}>선택한 자재로 무료 견적</button>
         </div>
       </MainLayout>
     );
@@ -820,6 +832,12 @@ function CartCheckout() {
                 operator={Boolean(user?.inquiryOperator)}
                 onSignIn={openLoginModal}
               />
+              {activeBusinessCheck && !activeBusinessCheck.loading && !mayOrder(activeBusinessCheck.gate) &&
+                !isReorder && !uncertainOrder && !isOrderSuccess && !getPendingAttempt(sessionStorage, user?.id) && (
+                  <button type="button" className="checkout-text-action" disabled={!checkoutItems.length || loading} onClick={requestItemQuote}>
+                    등록증이 준비되지 않았다면 선택한 자재로 견적 먼저 받기 →
+                  </button>
+                )}
             </div>
             
             <section className="checkout-card checkout-order-items" aria-labelledby="checkout-items-title">

@@ -16,7 +16,6 @@ import {
   Phone, 
   FileText, 
   BookOpen, 
-  ShoppingCart, 
   Clock, 
   MapPin, 
   ChevronRight,
@@ -24,7 +23,6 @@ import {
   CheckCircle,
   HelpCircle,
   AlertTriangle,
-  Calculator,
   X,
   Maximize2
 } from "lucide-react";
@@ -70,7 +68,7 @@ async function getLocalImageManifestData() {
   return cachedImageManifest || [];
 }
 
-import { isDecoTile, DECOTILE_NOTICE_TEXT } from "../../utils/decotileUtils";
+import { isDecoTile } from "../../utils/decotileUtils";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
 import { 
   isEagonProduct, 
@@ -120,6 +118,11 @@ import { NOX_IMAGE_MAP } from "../../data/noxImageMap.generated";
 import { getUniCatalogSpec, enrichUniCatalogProduct } from "../../utils/uniCatalogSpecs.js";
 import { dedupeAdjacentSeoText } from "../../utils/seoDisplayName.js";
 import "./MaterialDetail.css";
+import "./MaterialActions.css";
+import TileBoxPicker from "./TileBoxPicker";
+import { tileBoxArea } from "../../utils/quoteHandoff.mjs";
+import { MAX_QUOTE_QUANTITY } from "../../utils/quickOrder.mjs";
+import { catalogSupplyPrice } from "../../utils/orderPricing.mjs";
 
 // Eagon flooring sub-classification / upper category helper
 const getEagonUpperCategory = (line = "") => {
@@ -708,6 +711,8 @@ const enrichProduct = (raw) => {
   return enriched;
 };
 
+const DELIVERY_NOTE = "동일 브랜드 데코타일 무료배송 기준은 충북권까지 50평 이상, 충남 남부 이하는 100평 이상입니다. 배송지와 제품별 포장 면적을 확인해 운임을 안내합니다.";
+
 const isDirectPricingCategory = (product) => {
   if (!product) return false;
   if (isNoxConsultingProduct(product)) return false;
@@ -732,11 +737,8 @@ export default function MaterialDetail() {
   // 관리자·직원은 DB에 등록된 상품 매출가를 볼 수 있다. 다른 고객의 가격 노출은 기존 KCC 정책만 유지한다.
   const isKccDeco = isKccDecotileProduct(item);
   const isPrivilegedViewer = currentUser?.role === 'admin' || currentUser?.role === 'staff';
-  const parseDisplayPrice = (v) => {
-    const n = Number(String(v ?? 0).replace(/,/g, ''));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  };
-  const displayedPrice = vatIncluded(parseDisplayPrice(item?.price) || parseDisplayPrice(item?.rawPrice));
+  const supplyPrice = catalogSupplyPrice(item?.price);
+  const displayedPrice = vatIncluded(supplyPrice || (isPrivilegedViewer ? catalogSupplyPrice(item?.rawPrice) : 0));
   const showPrice = (isPrivilegedViewer || isKccDeco) && displayedPrice > 0;
   const [loading, setLoading] = useState(() => !initialData);
   const [error, setError] = useState(null);
@@ -760,7 +762,9 @@ export default function MaterialDetail() {
   const [showCartModal, setShowCartModal] = useState(false);
 
   const [selectedOption, setSelectedOption] = useState(null);
-  const isSubmitting = false;
+  const [calculated, setCalculated] = useState(null);
+  const changeQuantity = value => { setQty(value); setCalculated(null); };
+  const validQty = /^\d+$/.test(String(qty)) && Number(qty) > 0 && Number(qty) <= MAX_QUOTE_QUANTITY;
   const [detailImagesList, setDetailImagesList] = useState([]);
   const [isGalleryLightboxOpen, setIsGalleryLightboxOpen] = useState(false);
 
@@ -804,8 +808,10 @@ export default function MaterialDetail() {
     }
   }, [item?.id, item?.code]);
 
-  // Scroll to top on id change
+  // A new product never inherits the previous SKU's box count.
   useEffect(() => {
+    setQty(1);
+    setCalculated(null);
     window.scrollTo(0, 0);
   }, [id]);
 
@@ -1486,12 +1492,18 @@ export default function MaterialDetail() {
     );
   }
 
+  const canBuy = isDirectPricingCategory(item) && supplyPrice > 0 && !isSoldOut;
+  const canInstall = !['부자재', '부자재류'].includes(item.category);
+  const unitLabel = getProductUnit(item) === 'BOX' ? '박스' : getProductUnit(item);
+  const boxArea = tileBoxArea(item, selectedOption);
   // A product inquiry is independent of the customer's purchase cart.
   const openProductQuote = (workType = "상담 후 결정") => {
-    const finalQty = Math.max(1, parseInt(qty, 10) || 1);
+    if (!validQty) return;
+    const finalQty = Number(qty);
     navigate("/estimate/request", {
       state: {
-        fromProduct: true, workType,
+        fromProduct: true, workType, ...calculated,
+        ...(isSoldOut ? { requestMemo: "재입고 일정과 대체 제품 상담 요청" } : {}),
         quoteItems: [{
           id: selectedOption ? `${item.id}-${selectedOption.label}` : item.id,
           product_id: item.product_id || item.id,
@@ -1507,6 +1519,7 @@ export default function MaterialDetail() {
     });
   };
   const handleEstimate = () => openProductQuote();
+  const handleMaterialQuote = () => openProductQuote("자재만 구매");
 
   // Compute standard display name for product details
   const displayName = (() => {
@@ -1516,28 +1529,21 @@ export default function MaterialDetail() {
 
   const uniSpec = getUniCatalogSpec(item);
   const currentSpec = selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "");
-  const currentPacking = selectedOption ? (selectedOption.package || "1박스 단위 판매") : (item.specs?.packing || "1박스 단위 판매");
+  const currentPacking = selectedOption?.package || item.catalogPacking || item.specs?.packing || unitLabel + " 단위 판매";
 
   const handleAddToCart = () => {
     if (isSoldOut) {
       alert("현재 본 제품은 제조사/공급사 사정으로 일시 품절되었습니다. 견적문의를 이용해 주시기 바랍니다.");
       return;
     }
-    let itemPrice = isDirectPricingCategory(item) ? item.price : 0;
-    if (typeof itemPrice === 'string') {
-      itemPrice = parseInt(itemPrice.replace(/[^0-9]/g, ""), 10) || 0;
-    } else if (typeof itemPrice === 'number') {
-      itemPrice = Math.max(0, itemPrice);
-    } else {
-      itemPrice = 0;
-    }
-
+    const itemPrice = canBuy ? supplyPrice : 0;
     if (itemPrice <= 0) {
       alert("가격 확인이 필요한 자재입니다. 견적 요청을 이용해 주세요.");
       return;
     }
 
-    const finalQty = Math.max(1, parseInt(qty, 10) || 1);
+    if (!validQty) return;
+    const finalQty = Number(qty);
     const imgPath = getMaterialImagePath(item);
     const cartPayload = {
       id: selectedOption ? `${item.id}-${selectedOption.label}` : item.id,
@@ -1562,7 +1568,7 @@ export default function MaterialDetail() {
         size: selectedOption.spec,
         packing: selectedOption.package || ""
       } : (item.specs || null),
-      packing: selectedOption ? (selectedOption.package || "") : (item.specs?.packing || "1박스 단위 판매"),
+      packing: currentPacking,
       price: itemPrice,
       unit_price: itemPrice,
       unitPrice: itemPrice,
@@ -1586,21 +1592,14 @@ export default function MaterialDetail() {
       alert("현재 본 제품은 제조사/공급사 사정으로 일시 품절되었습니다. 견적문의를 이용해 주시기 바랍니다.");
       return;
     }
-    let itemPrice = isDirectPricingCategory(item) ? item.price : 0;
-    if (typeof itemPrice === 'string') {
-      itemPrice = parseInt(itemPrice.replace(/[^0-9]/g, ""), 10) || 0;
-    } else if (typeof itemPrice === 'number') {
-      itemPrice = Math.max(0, itemPrice);
-    } else {
-      itemPrice = 0;
-    }
-
+    const itemPrice = canBuy ? supplyPrice : 0;
     if (itemPrice <= 0) {
       alert("가격 확인이 필요한 자재입니다. 견적 요청을 이용해 주세요.");
       return;
     }
 
-    const finalQty = Math.max(1, parseInt(qty, 10) || 1);
+    if (!validQty) return;
+    const finalQty = Number(qty);
     const imgPath = getMaterialImagePath(item);
     const directOrderItem = {
       id: selectedOption ? `${item.id}-${selectedOption.label}` : item.id,
@@ -1625,7 +1624,7 @@ export default function MaterialDetail() {
         size: selectedOption.spec,
         packing: selectedOption.package || ""
       } : (item.specs || null),
-      packing: selectedOption ? (selectedOption.package || "") : (item.specs?.packing || "1박스 단위 판매"),
+      packing: currentPacking,
       price: itemPrice,
       unit_price: itemPrice,
       unitPrice: itemPrice,
@@ -2102,54 +2101,84 @@ export default function MaterialDetail() {
                 </div>
               )}
 
-              {/* Price display (visible to admin or shows consulting guide) */}
-              <div className="showroom-price-card">
-                {!showPrice ? (
-                  <div className="client-consulting-box">
-                    <strong className="consulting-title">가격문의</strong>
-                    <p className="consulting-guide-text">제품 코드와 규격을 확인하고 견적문의를 남겨주세요. 공급가 및 시공 조건은 상담 후 안내합니다.</p>
-                    {uniSpec && <p className="consulting-guide-text">이미지는 카탈로그의 부분 재단 견본입니다. 실제 색상과 전체 패턴은 실물로 확인해 주세요.</p>}
+              {/* Size Options Selector */}
+              {item.sizeOptions && item.sizeOptions.length >= 2 && (
+                <div className="detail-size-options" style={{ marginBottom: '20px' }}>
+                  <span className="qty-label" style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>규격 선택</span>
+                  <div className="detail-option-chips" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {item.sizeOptions.map(opt => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        className={`detail-option-chip ${selectedOption?.label === opt.label ? 'active' : ''}`}
+                        onClick={() => { if (selectedOption?.label !== opt.label) { setSelectedOption(opt); changeQuantity(1); } }}
+                        style={{
+                          padding: '8px 16px',
+                          fontSize: '12px',
+                          border: '1px solid #E6E2D8',
+                          background: selectedOption?.label === opt.label ? 'var(--point-orange)' : '#FAF8F2',
+                          color: selectedOption?.label === opt.label ? '#ffffff' : '#444',
+                          cursor: 'pointer',
+                          borderRadius: '4px',
+                          fontWeight: '700',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
-                ) : isDirectPricingCategory(item) ? (
-                  <div className="client-consulting-box kcc-price-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "12px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "12px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
-                      <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {item.price ? `₩${vatIncluded(item.price).toLocaleString()}원 / ${getProductUnit(item)} (부가세 포함)` : "가격문의"}
-                      </strong>
-                    </div>
-                    <span className="price-tag-label" style={{ fontSize: '12px', color: 'var(--text-light-gray)', display: 'block', marginBottom: '4px' }}>판매 단위</span>
-                    <strong className="price-num" style={{ fontSize: '18px', color: 'var(--text)', display: 'block', marginBottom: '8px' }}>1 {getProductUnit(item)}</strong>
-                    <span className="price-vat" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({getProductUnit(item)} 단위 판매 / VAT 10% 포함)</span>
+                </div>
+              )}
+
+              <section className="showroom-price-card dk-actions" aria-label="수량과 견적 선택">
+                <div className="dk-actions-top">
+                  <strong>{showPrice ? displayedPrice.toLocaleString('ko-KR') + '원 / ' + unitLabel : '가격문의'}</strong>
+                  <span>{showPrice ? '자재비 · 부가세 포함' : '로그인 없이 무료 견적'}</span>
+                </div>
+                {uniSpec && <p>이미지는 카탈로그의 부분 재단 견본입니다. 실제 색상과 전체 패턴은 실물로 확인해 주세요.</p>}
+                {boxArea && !isSoldOut && <TileBoxPicker
+                  key={[item.id, selectedOption?.label, boxArea].join(':')}
+                  coverage={boxArea} applied={calculated}
+                  onApply={({ boxes, state }) => { setQty(boxes); setCalculated(state); }}
+                />}
+                <div className="showroom-qty-selector">
+                  <label htmlFor="detail-count" className="qty-label">수량 ({unitLabel})</label>
+                  <div className="qty-counter-box">
+                    <button type="button" className="qty-btn" aria-label="수량 감소"
+                      onClick={() => changeQuantity(Math.max(1, (validQty ? Number(qty) : 1) - 1))}>−</button>
+                    <input type="number" id="detail-count" className="qty-input"
+                      min="1" max={MAX_QUOTE_QUANTITY} step="1" inputMode="numeric" value={qty}
+                      aria-invalid={!validQty} onChange={e => changeQuantity(e.target.value)} />
+                    <button type="button" className="qty-btn" aria-label="수량 증가"
+                      onClick={() => changeQuantity(Math.min(MAX_QUOTE_QUANTITY, (validQty ? Number(qty) : 0) + 1))}>+</button>
                   </div>
-                ) : isPrivilegedViewer ? (
-                  <div className="admin-price-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
-                      <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {displayedPrice > 0 ? `₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)` : "가격문의"}
-                      </strong>
-                    </div>
-                    <span className="price-tag-label">등록 판매가</span>
-                    <strong className="price-num">{displayedPrice > 0 ? `${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)` : "단가 문의"}</strong>
-                    <span className="price-vat">(판매 단위: {getProductUnit(item)})</span>
+                </div>
+                {!validQty ? <p role="alert">수량을 1~1,000,000 사이의 정수로 입력해 주세요.</p>
+                  : (boxArea || showPrice) && <div className="dk-actions-top" aria-live="polite">
+                    <span>{boxArea ? qty + '박스 · 포장 면적 ' + (boxArea * qty).toFixed(2) + '㎡' : ''}</span>
+                    {showPrice && <strong>합계 {(displayedPrice * qty).toLocaleString('ko-KR')}원</strong>}
+                  </div>}
+                {isSoldOut && <p role="status">일시 품절입니다. 재입고 일정이나 대체 제품을 문의하세요.</p>}
+                {canBuy && <>
+                  <div className="dk-action-pair">
+                    <button type="button" disabled={!validQty} onClick={handleAddToCart}>장바구니 담기</button>
+                    <button type="button" className="dk-primary" disabled={!validQty} onClick={handleDirectBuy}>
+                      {currentUser?.isLoggedIn ? '바로구매' : '로그인 후 주문'}
+                    </button>
                   </div>
-                ) : (
-                  <div className="client-consulting-box">
-                    <div className="showroom-detail-price" style={{ marginBottom: "16px", borderBottom: "1px solid var(--border-showroom-light)", paddingBottom: "16px" }}>
-                      <span style={{ fontSize: "14px", color: "var(--text-light-gray)", marginRight: "8px" }}>가격:</span>
-                      <strong style={{ fontSize: "22px", color: "var(--accent-showroom-green)" }}>
-                        {`₩${displayedPrice.toLocaleString('ko-KR')}원 / ${getProductUnit(item)} (부가세 포함)`}
-                      </strong>
-                    </div>
-                    <span className="consulting-title">시공 견적 및 공급가 문의</span>
-                    <p className="consulting-guide-text">
-                      현장 조건(평수, 기존 바닥 상태, 철거 범위) 및 시공 여부에 따라 자재 공급가와 단가가 상이하게 적용됩니다. 
-                      아래 견적 요청서를 작성해주시면 1:1 맞춤 견적서를 산출해 드립니다.
-                    </p>
-                  </div>
-                )}
-              </div>
+                  <p>첫 주문은 사업자등록증 확인이 필요해요. 배송비와 시공비는 별도예요.</p>
+                </>}
+                <div className="dk-action-pair">
+                  <button type="button" className={canBuy ? '' : 'dk-primary'} disabled={!validQty} onClick={handleMaterialQuote}>
+                    {isSoldOut ? '재입고 문의' : '자재만 견적'}
+                  </button>
+                  {canInstall && <button type="button" disabled={!validQty} onClick={handleInstallationConsult}>
+                    시공 포함 견적
+                  </button>}
+                </div>
+                <p>품번과 수량이 견적서에 담겨요. 로그인 없이 신청하고 다른 자재도 추가할 수 있어요.</p>
+              </section>
 
               {/* Technical Specifications Highlights */}
               <div className="quick-tech-specs">
@@ -2220,9 +2249,9 @@ export default function MaterialDetail() {
                       ? `${item.specs?.area || LX_PRESTIGE_SPEC_INFO[getLxPrestigeSpecType(item)]?.area} (${item.specs?.box_pyeong || LX_PRESTIGE_SPEC_INFO[getLxPrestigeSpecType(item)]?.pyeong})`
                       : isLxEconoPlusProduct(item)
                       ? (item.specs?.area ? `${item.specs.area} (${item.specs?.box_pyeong || '약 0.98평'})` : "3.24㎡ (약 0.98평)")
-                      : isKccTrendy ? (kccTrendyInfo?.spec?.area || kccTrendyInfo?.areaPerBox) : isDongshinDeco ? dongshinInfo?.spec?.area : isJaeyoungDeco ? jaeyoungInfo?.spec?.area : isNox ? noxInfo?.spec?.area : (
+                      : isKccTrendy ? (boxArea ? boxArea + "㎡" : "상담 확인 필요") : isDongshinDeco ? dongshinInfo?.spec?.area : isJaeyoungDeco ? jaeyoungInfo?.spec?.area : isNox ? noxInfo?.spec?.area : (
                       item.brand === 'KCC' && item.category === '데코타일' ? (
-                        item.specs?.area || "3.32㎡"
+                        boxArea ? boxArea + "㎡" : "상담 확인 필요"
                       ) : item.category === '장판' ? "M 단위 소요량 측정" : `1 ${getProductUnit(item)}당 시공 가능`
                     )}
                   </span>
@@ -2238,7 +2267,7 @@ export default function MaterialDetail() {
                 <div className="tech-spec-item">
                   <span className="tech-label">배송 조건</span>
                   <span className="tech-value">
-                    {isDecoTile(item) ? "동일 브랜드 데코타일 50평 이상 주문 시 무료배송" : (item.category === '장판' ? "m 단위 절단 배송" : "화물/택배 배송")}
+                    {isDecoTile(item) ? "브랜드·면적·배송지별 운임 확인" : (item.category === '장판' ? "m 단위 절단 배송" : "화물/택배 배송")}
                   </span>
                 </div>
               </div>
@@ -2327,274 +2356,6 @@ export default function MaterialDetail() {
                 </div>
               )}
  
-              {/* Size Options Selector */}
-              {item.sizeOptions && item.sizeOptions.length >= 2 && (
-                <div className="detail-size-options" style={{ marginBottom: '20px' }}>
-                  <span className="qty-label" style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>규격 선택</span>
-                  <div className="detail-option-chips" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    {item.sizeOptions.map(opt => (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        className={`detail-option-chip ${selectedOption?.label === opt.label ? 'active' : ''}`}
-                        onClick={() => setSelectedOption(opt)}
-                        style={{
-                          padding: '8px 16px',
-                          fontSize: '12px',
-                          border: '1px solid #E6E2D8',
-                          background: selectedOption?.label === opt.label ? 'var(--point-orange)' : '#FAF8F2',
-                          color: selectedOption?.label === opt.label ? '#ffffff' : '#444',
-                          cursor: 'pointer',
-                          borderRadius: '4px',
-                          fontWeight: '700',
-                          transition: 'all 0.2s ease'
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
- 
-              {/* Quantity Counter & Action Buttons */}
-              {(() => {
-                const displayQtyNum = parseInt(qty, 10) || 0;
-                const activeQty = Math.max(1, parseInt(qty, 10) || 1);
-                return (
-                  <>
-                    <div className="showroom-qty-selector">
-                      <span className="qty-label">
-                        수량: {displayQtyNum}박스 {isDecoTile(item) && <span style={{ color: 'var(--point-gold)', fontWeight: '700', marginLeft: '6px' }}>(주문 평수: {displayQtyNum}평)</span>}
-                      </span>
-                      <div className="qty-counter-box">
-                        <button 
-                          type="button" 
-                          onClick={() => setQty(Math.max(1, activeQty - 1))} 
-                          className="qty-btn" 
-                          aria-label="수량 감소"
-                        >
-                          -
-                        </button>
-                        <input 
-                          type="number" 
-                          min="1"
-                          step="1"
-                          value={qty} 
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            if (raw === "") {
-                              setQty("");
-                            } else {
-                              const parsed = parseInt(raw.replace(/[^0-9]/g, ""), 10);
-                              setQty(isNaN(parsed) ? "" : parsed);
-                            }
-                          }} 
-                          onBlur={() => {
-                            if (qty === "" || isNaN(parseInt(qty, 10)) || parseInt(qty, 10) < 1) {
-                              setQty(1);
-                            }
-                          }}
-                          className="qty-input" 
-                        />
-                        <button 
-                          type="button" 
-                          onClick={() => setQty(activeQty + 1)} 
-                          className="qty-btn" 
-                          aria-label="수량 증가"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    {uniSpec ? (
-                      <div className="detail-decotile-shipping-notice-box" style={{padding: '12px 16px', marginBottom: '16px', fontSize: '13px'}}>
-                        동일 브랜드 데코타일 50평 이상 무료배송. 제품별 박스 면적이 다르므로 실제 면적 및 운임은 견적 시 확인합니다.
-                      </div>
-                    ) : isDecoTile(item) && (
-                      <div className="detail-decotile-shipping-notice-box" style={{
-                        background: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '12px 16px',
-                        marginBottom: '16px',
-                        fontSize: '13px'
-                      }}>
-                        <div style={{ fontWeight: '800', color: 'var(--primary)', marginBottom: '4px' }}>🚚 데코타일 50평(50박스) 이상 무료배송</div>
-                        <div style={{ fontSize: '12px', color: '#475569', marginBottom: '8px' }}>
-                          * {DECOTILE_NOTICE_TEXT}
-                        </div>
-                        {activeQty >= 50 ? (
-                          <div style={{ color: '#059669', fontWeight: '700', backgroundColor: '#ecfdf5', padding: '4px 8px', borderRadius: '4px', width: 'fit-content' }}>
-                            50평(50박스) 이상 무료배송이 적용되었습니다.
-                          </div>
-                        ) : (
-                          <div style={{ color: '#d97706', fontWeight: '700', backgroundColor: '#fff7ed', padding: '4px 8px', borderRadius: '4px', width: 'fit-content' }}>
-                            무료배송까지 {50 - activeQty}박스({50 - activeQty}평) 남았습니다.
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {isDirectPricingCategory(item) && (
-                      <div className="kcc-calculation-summary" style={{
-                        background: '#FAF8F2',
-                        padding: '16px',
-                        borderRadius: 'var(--radius-md)',
-                        border: '1px solid #E6E2D8',
-                        marginBottom: '20px',
-                        fontSize: '13px',
-                        lineHeight: '1.6',
-                        color: 'var(--text)'
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                          <span style={{ color: 'var(--text-light-gray)' }}>주문 수량:</span>
-                          <strong>{displayQtyNum} {getProductUnit(item)}</strong>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                          <span style={{ color: 'var(--text-light-gray)' }}>주문 평수:</span>
-                          <strong>
-                            {isDecoTile(item) ? (
-                              `${displayQtyNum}평`
-                            ) : item.category === '카페트타일' ? (
-                              `${(displayQtyNum * 4).toFixed(2)}㎡ (약 ${(displayQtyNum * 1.21).toFixed(2)}평)`
-                            ) : (
-                              getProductUnit(item) === 'BOX' ? `약 ${displayQtyNum * 40}평 (20롤)` : `약 ${displayQtyNum * 5}평`
-                            )}
-                          </strong>
-                        </div>
-                        {isDecoTile(item) && (item.specs?.area || item.area_per_box) && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                            <span style={{ color: 'var(--text-light-gray)' }}>총 시공 가능 면적:</span>
-                            <strong style={{ color: 'var(--accent-showroom-green)' }}>
-                              {(displayQtyNum * parseFloat(item.specs?.area || item.area_per_box || "3.32")).toFixed(2)}㎡
-                            </strong>
-                          </div>
-                        )}
-                        {isDecoTile(item) && (
-                          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px', marginBottom: '6px' }}>
-                            * {DECOTILE_NOTICE_TEXT}
-                          </div>
-                        )}
-
-                        {showPrice && item.brand === '서울' && (item.line || '').includes('소폭') && (
-                          <div style={{ color: 'var(--accent-showroom-green)', fontSize: '11px', margin: '4px 0', fontWeight: 'bold' }}>
-                            * 10박스 이상 주문 시 80,300원/박스로 자동 적용됩니다 (현재: {activeQty >= 10 ? '할인 적용됨' : '기본가 적용'}).
-                          </div>
-                        )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #E6E2D8', paddingTop: '8px', marginTop: '8px' }}>
-                          <span style={{ fontWeight: '600' }}>총 상품금액 (부가세 포함):</span>
-                          <strong style={{ color: 'var(--point-orange)', fontSize: '16px' }}>
-                            {showPrice ? `${(activeQty * (
-                              item.brand === '서울' && (item.line || '').includes('소폭') && activeQty >= 10 ? vatIncluded(73000) : displayedPrice
-                            )).toLocaleString()}원` : '견적문의'}
-                          </strong>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
- 
-              {/* Primary CTA Actions & Installation Consultation Block */}
-              {(() => {
-                const isAccessory = item.category === '부자재' || item.category === '부자재류';
-                const itemUnitPrice = typeof item.price === 'number' ? item.price : (parseInt(String(item.price || 0).replace(/[^0-9]/g, ""), 10) || 0);
-
-                return (
-                  <div className="showroom-cta-block-group">
-                    {/* Block A: 자재 구매 및 견적 상담 */}
-                    <div className="detail-purchase-section-block">
-                      {isDirectPricingCategory(item) ? (
-                        <>
-                          <div className="purchase-block-header">
-                            <span className="purchase-badge">자재만 구매</span>
-                            <span className="price-material-notice">(자재 단품 금액 / 시공비 별도)</span>
-                          </div>
-
-                          {isSoldOut ? (
-                            <div className="detail-soldout-container">
-                              <div className="detail-soldout-alert">
-                                <AlertTriangle size={18} className="soldout-alert-icon" />
-                                <div>
-                                  <strong>일시 품절 안내</strong>
-                                  <p>현재 본 제품은 제조사/공급사 사정으로 일시 품절되어 바로구매 및 장바구니 담기가 불가능합니다.</p>
-                                </div>
-                              </div>
-                              <div className="showroom-main-actions">
-                                <button 
-                                  type="button" 
-                                  className="btn-main-cart btn-disabled-soldout" 
-                                  disabled
-                                  title="현재 일시 품절 상태입니다."
-                                >
-                                  일시 품절 (구매 불가)
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="showroom-main-actions">
-                              <button 
-                                type="button" 
-                                className="btn-main-cart" 
-                                onClick={handleAddToCart}
-                                disabled={isSubmitting}
-                              >
-                                <ShoppingCart size={18} style={{ marginRight: '6px' }} /> 장바구니 담기
-                              </button>
-                              <button 
-                                type="button" 
-                                className="btn-main-buy" 
-                                onClick={handleDirectBuy} 
-                                disabled={isSubmitting}
-                                style={{ backgroundColor: 'var(--point-orange)', borderColor: 'var(--point-orange)' }}
-                              >
-                                <CheckCircle size={18} style={{ marginRight: '6px' }} /> 바로구매
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className="showroom-main-actions">
-                          <button 
-                            type="button" 
-                            className="btn-main-buy" 
-                            onClick={handleInstallationConsult} 
-                            disabled={isSubmitting}
-                            style={{ width: '100%', fontSize: '16px', padding: '14px', backgroundColor: 'var(--point-gold)', borderColor: 'var(--point-gold)' }}
-                          >
-                            <FileText size={18} style={{ marginRight: '6px' }} /> 맞춤 견적 및 단가 문의하기
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Block B: 시공도 필요하세요? (Non-accessory only) */}
-                    {!isAccessory && (
-                      <div className="detail-installation-consult-card">
-                        <div className="consult-card-header">
-                          <span className="consult-badge">자재 + 시공 상담</span>
-                          <h4>시공도 필요하세요?</h4>
-                          <p>선택한 자재로 시공까지 함께 상담받으세요.</p>
-                        </div>
-                        <button 
-                          type="button" 
-                          className="btn-installation-consult"
-                          onClick={handleInstallationConsult}
-                          disabled={isSubmitting}
-                        >
-                          <Calculator size={18} style={{ marginRight: '6px' }} /> 이 자재로 시공 견적 상담
-                        </button>
-                        <p className="consult-notice-text">
-                          ※ 시공비는 면적과 현장 조건을 확인한 뒤 안내합니다.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
               {/* Secondary Actions: Kakao, Phone */}
               <div className="showroom-action-buttons" style={{ marginTop: '16px' }}>
                 <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer" className="btn-showroom-quote text-center btn-kakao-action" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEE500', color: '#191919', border: 'none', fontWeight: '700', textDecoration: 'none' }}>
@@ -2626,7 +2387,7 @@ export default function MaterialDetail() {
               <section className="detail-doc-section detail-shipping-notice" aria-labelledby="detail-shipping-heading">
                 <h2 id="detail-shipping-heading" className="detail-shipping-notice-title">배송비는 기본 착불입니다</h2>
                 <p className="detail-shipping-notice-methods">대신화물 · 경동화물 · 택배 · 퀵 서비스</p>
-                {isDecoTile(item) && <p className="detail-shipping-notice-free">{uniSpec ? "동일 브랜드 데코타일 50평 이상 무료배송. 제품별 박스 면적이 다르므로 실제 면적 및 운임은 견적 시 확인합니다." : DECOTILE_NOTICE_TEXT}</p>}
+                {isDecoTile(item) && <p className="detail-shipping-notice-free">{DELIVERY_NOTE}</p>}
               </section>
 
               {isKccTrendy ? (
@@ -2665,7 +2426,7 @@ export default function MaterialDetail() {
                             <th>박스당 포장 수량</th>
                             <td><strong>{kccTrendyInfo?.spec?.pcs_per_box || kccTrendyInfo?.pcsPerBox}</strong> ({kccTrendyInfo?.spec?.packing || kccTrendyInfo?.packing})</td>
                             <th>박스당 시공 면적</th>
-                            <td><strong>{kccTrendyInfo?.spec?.area || kccTrendyInfo?.areaPerBox}</strong> (약 1평)</td>
+                            <td><strong>{boxArea ? boxArea + "㎡" : "상담 확인 필요"}</strong> (약 1평)</td>
                           </tr>
                           <tr>
                             <th>재질 분류</th>
@@ -2700,7 +2461,7 @@ export default function MaterialDetail() {
                               <td>3.0T</td>
                               <td>457.2 × 457.2mm</td>
                               <td>16매</td>
-                              <td>3.31㎡</td>
+                              <td>{kccTrendyInfo?.group === '450각' && boxArea ? boxArea + '㎡' : '제품별 포장 표기 확인'}</td>
                             </tr>
                             <tr className={kccTrendyInfo?.group === '600각' ? 'row-current-product' : ''}>
                               <td>
@@ -2710,7 +2471,7 @@ export default function MaterialDetail() {
                               <td>3.0T</td>
                               <td>600 × 600mm</td>
                               <td>9매</td>
-                              <td>3.24㎡</td>
+                              <td>{kccTrendyInfo?.group === '600각' && boxArea ? boxArea + '㎡' : '3.24㎡'}</td>
                             </tr>
                             <tr className={kccTrendyInfo?.group === '우드' ? 'row-current-product' : ''}>
                               <td>
@@ -2720,13 +2481,13 @@ export default function MaterialDetail() {
                               <td>3.0T</td>
                               <td>184 × 950mm</td>
                               <td>19매</td>
-                              <td>3.32㎡</td>
+                              <td>{kccTrendyInfo?.group === '우드' && boxArea ? boxArea + '㎡' : '3.32㎡'}</td>
                             </tr>
                           </tbody>
                         </table>
                       </div>
                       <p className="kcc-table-note">
-                        * 센스타일 트랜디 450각의 실제 정밀 규격은 457.2 × 457.2mm(16매/3.31㎡)입니다. 제품군별 규격과 입수량이 상이하므로 실측 평수에 맞추어 수량을 선택해 주시기 바랍니다.
+                        * 센스타일 트랜디 450각의 실제 정밀 규격은 457.2 × 457.2mm(16매)입니다. 박스당 면적은 선택한 품번의 포장 표기를 확인하세요. 제품군별 규격과 입수량이 상이하므로 실측 평수에 맞추어 수량을 선택해 주시기 바랍니다.
                       </p>
                     </div>
                   </section>
@@ -3047,7 +2808,7 @@ export default function MaterialDetail() {
                                 <th>박스당 수량</th>
                                 <td>{item.specs?.pcs_per_box || (item.unit?.includes('매') ? item.unit.split('/')[0] : "상담 확인 필요")}</td>
                                 <th>박스당 시공면적</th>
-                                <td>{item.specs?.area || item.area_per_box || (item.unit?.includes('㎡') ? item.unit.split('/')[1] : "상담 확인 필요")}</td>
+                                <td>{boxArea ? boxArea + "㎡" : "상담 확인 필요"}</td>
                               </tr>
                               <tr>
                                 <th>권장 접착제</th>
@@ -3078,7 +2839,7 @@ export default function MaterialDetail() {
                                 <th>포장 패킹 단위</th>
                                 <td>{item.specs?.packing || "상담 확인 필요"}</td>
                                 <th>판매 단위</th>
-                                <td>{uniSpec ? `BOX (1박스 ${uniSpec.area}, ${uniSpec.pyeong})` : isDecoTile(item) ? "박스 또는 평 (1박스는 3.32㎡, 약 1평 마감)" : "평 (자재 1박스는 약 1평 면적을 마감합니다)"}</td>
+                                <td>{uniSpec ? `BOX (1박스 ${uniSpec.area}, ${uniSpec.pyeong})` : boxArea ? `박스 (1박스 ${boxArea}㎡)` : unitLabel}</td>
                               </tr>
                               <tr>
                                 <th>권장 접착 자재</th>
@@ -3304,7 +3065,7 @@ export default function MaterialDetail() {
                 </div>
 
                 <div className="sticky-button-stack">
-                  <button className="btn-sticky-quote" onClick={handleEstimate}>
+                  <button className="btn-sticky-quote" disabled={!validQty} onClick={handleEstimate}>
                     견적문의 접수하기
                   </button>
                   <button className="btn-sticky-sample" onClick={() => navigate(uniSpec ? "/samplebooks?bookId=kdf-unideco-2023" : "/samplebooks")}>
@@ -3394,12 +3155,12 @@ export default function MaterialDetail() {
          ========================================== */}
       <div className="mobile-cta-fixed-bar">
         <div className="mobile-cta-summary-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px', fontSize: '13px' }}>
-          <span style={{ color: 'var(--text-muted)' }}>선택 수량: <strong style={{ color: 'var(--primary)' }}>{qty} {getProductUnit(item)}</strong></span>
-          <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>예상금액 (부가세 포함): <strong style={{ color: 'var(--point-gold)', fontSize: '16px', fontWeight: '800' }}>{displayedPrice > 0 ? (displayedPrice * (parseInt(qty, 10) || 1)).toLocaleString() + '원' : '견적문의'}</strong></span>
+          <span style={{ color: 'var(--text-muted)' }}>선택 수량: <strong style={{ color: 'var(--primary)' }}>{validQty ? qty : "확인 필요"} {unitLabel}</strong></span>
+          <span>{showPrice && validQty ? "부가세 포함 " + (displayedPrice * qty).toLocaleString('ko-KR') + "원" : "로그인 없이 견적 가능"}</span>
         </div>
         <div className="mobile-cta-sub-row">
-          <button className="mobile-cta-sub-btn" onClick={handleEstimate}>
-            <FileText size={13} /> 견적문의
+          <button className="mobile-cta-sub-btn" disabled={!validQty} onClick={handleEstimate}>
+            <FileText size={13} /> {canBuy ? "무료 견적" : "상담 문의"}
           </button>
           <a href="tel:02-487-9775" className="mobile-cta-sub-btn">
             <Phone size={13} /> 전화문의
@@ -3409,23 +3170,20 @@ export default function MaterialDetail() {
           </a>
         </div>
         <div className="mobile-cta-main-row">
-          {isSoldOut ? (
-            <button className="mobile-cta-main-btn btn-soldout-mobile" disabled>
-              일시 품절 (구매 불가)
-            </button>
-          ) : isDirectPricingCategory(item) ? (
+          {canBuy ? (
             <>
-              <button className="mobile-cta-main-btn btn-cart" onClick={handleAddToCart}>
-                장바구니 담기
-              </button>
-              <button className="mobile-cta-main-btn btn-buy" onClick={handleDirectBuy}>
-                바로구매
+              <button type="button" className="mobile-cta-main-btn btn-cart" disabled={!validQty} onClick={handleAddToCart}>장바구니 담기</button>
+              <button type="button" className="mobile-cta-main-btn btn-buy" disabled={!validQty} onClick={handleDirectBuy}>
+                {currentUser?.isLoggedIn ? "바로구매" : "로그인 후 주문"}
               </button>
             </>
           ) : (
-            <button className="mobile-cta-main-btn btn-buy" onClick={handleInstallationConsult} style={{ width: '100%', backgroundColor: 'var(--point-gold)', borderColor: 'var(--point-gold)' }}>
-              견적 및 단가 문의하기
-            </button>
+            <>
+              <button type="button" className="mobile-cta-main-btn btn-buy" disabled={!validQty} onClick={handleMaterialQuote}>
+                {isSoldOut ? "품절 · 재입고 문의" : "자재만 견적"}
+              </button>
+              {canInstall && <button type="button" className="mobile-cta-main-btn btn-cart" disabled={!validQty} onClick={handleInstallationConsult}>시공 포함 견적</button>}
+            </>
           )}
         </div>
       </div>

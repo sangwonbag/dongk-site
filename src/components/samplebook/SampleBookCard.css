@@ -220,3 +220,11 @@ button.sb-open-btn.internal_pages { border: 1px solid #bfdbfe; background: #eff6
 .sb-card a:focus-visible, .sb-card button:focus-visible { outline: 2px solid #a97935; outline-offset: 2px; }
 
 .sb-original-pdf { display: inline-block; align-self: flex-start; margin-bottom: 10px; font-size: 12px; font-weight: 650; color: #1e40af; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+.sb-card .sb-quote-link {
+    display: flex; align-items: center; justify-content: center; min-height: 44px;
+    padding: 4px 8px; margin-top: 10px; box-sizing: border-box; text-align: center;
+    border-radius: 8px; background: #edf4f1; color: #185543; font-size: 13px;
+    font-weight: 700; word-break: keep-all; text-decoration: none;
+}
+.sb-card .sb-quote-link:hover { background: #dcece6; }

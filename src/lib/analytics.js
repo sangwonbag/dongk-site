@@ -45,7 +45,7 @@ export async function logPageView(pathname) {
 }
 export function logCartAdd(item) {
   const path = typeof window !== 'undefined' && trafficPath(window.location.pathname);
-  const key = String(item?.id ?? '');
+  const key = String(item?.product_id ?? item?.productId ?? item?.id ?? '');
   if (path && /^[\p{L}\p{N}_.-]{1,180}$/u.test(key)) void record(path,'cart_add',key);
 }
 export function trafficInsertFields() {

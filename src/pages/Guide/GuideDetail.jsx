@@ -11,12 +11,16 @@ import "./Guide.css";
 import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 import { calculateTileQuantity, calculateTileMaterialCost } from "../../utils/guideQuantity.mjs";
 import "./WallpaperCalculator.js";
+import { guideQuote, tileQuote } from "../../utils/quoteHandoff.mjs";
 
 export default function GuideDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
   const article = GUIDE_ARTICLES[slug];
+  const topic = guideQuote(slug);
+  const [measurements, setMeasurements] = useState(null);
+  const [wallpaper, setWallpaper] = useState(null);
 
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -108,6 +112,15 @@ export default function GuideDetail() {
     };
   }, [article, slug]);
 
+  useEffect(() => {
+    setMeasurements(null);
+    setWallpaper(null);
+    setCalcPyung("20");
+    setBoxArea("3.34");
+    setWaste("5");
+    setUnitPrice("");
+  }, [slug]);
+
   const toggleFaq = (idx) => {
     setOpenFaqIndex(openFaqIndex === idx ? null : idx);
   };
@@ -115,6 +128,9 @@ export default function GuideDetail() {
   const isTileCalculator = article?.calculatorType === "decotile-quantity";
   const isWallpaperCalculator = article?.calculatorType === "wallpaper-quantity";
   const tile = useMemo(() => calculateTileQuantity(calcPyung, boxArea, waste), [calcPyung, boxArea, waste]);
+  const useTileInputs = isTileCalculator && measurements === slug && tile;
+  const calculatorQuote = useTileInputs ? tileQuote(calcPyung, boxArea, waste).state : topic;
+  const quoteState = isWallpaperCalculator && wallpaper ? wallpaper : calculatorQuote;
   const tileMaterialCost = tile ? calculateTileMaterialCost(tile.boxes, unitPrice) : null;
   const calcResult = isTileCalculator
     ? tile && { boxText: `약 ${tile.boxes}박스`, tip: `실면적 ${tile.netArea.toFixed(2)}㎡ · 로스 포함 ${tile.orderArea.toFixed(2)}㎡ · 1박스 약 ${(Number(boxArea) / 3.305785).toFixed(2)}평. 제품 표기 면적과 재단 조건을 확인하세요.` }
@@ -202,7 +218,7 @@ export default function GuideDetail() {
 
       {article.slug === 'commercial-flooring' && (
         <section className="guide-section">
-          <Link to="/estimate/request" className="guide-cta-btn">무료 견적 신청하기 <ArrowRight size={16} /></Link>
+          <Link to="/estimate/request" state={quoteState} className="guide-cta-btn">무료 견적 신청하기 <ArrowRight size={16} /></Link>
           <p>제품 규격·품번 확인: {COMMERCIAL_PRODUCT_LINKS.map(({path,label}, i) => (
             <React.Fragment key={path}>{i > 0 && ' · '}<Link to={path}>{label}</Link></React.Fragment>
           ))}</p>
@@ -222,7 +238,7 @@ export default function GuideDetail() {
               </a>
             ))}
           </div>
-          <Link to="/estimate/request" style={{display: "inline-flex", alignItems: "center", gap: 10, padding: "13px 20px", marginTop: 24, borderRadius: 8, color: "#fff", background: "#25272a", fontWeight: 700, textDecoration: "none"}}>자재·시공 견적 문의 <ArrowRight size={16} /></Link>
+          <Link to="/estimate/request" state={quoteState} style={{display: "inline-flex", alignItems: "center", gap: 10, padding: "13px 20px", marginTop: 24, borderRadius: 8, color: "#fff", background: "#25272a", fontWeight: 700, textDecoration: "none"}}>자재·시공 견적 문의 <ArrowRight size={16} /></Link>
         </section>
       ) : article.aiSummary && (
         <div className="ai-summary-box">
@@ -233,7 +249,24 @@ export default function GuideDetail() {
         </div>
       )}
 
-      {isWallpaperCalculator && <dk-wallpaper />}
+      {["vinyl-thickness", "vinyl-vs-decotile"].includes(slug) && (
+        <section className="dk-guide-prompt">
+          <div>
+            <strong>{slug === "vinyl-thickness" ? "우리 집에 맞는 장판 두께가 궁금하세요?" : "같은 면적에 장판과 데코타일, 비용은 얼마나 다를까요?"}</strong>
+            <p>평수나 품번을 몰라도 로그인 없이 상담을 신청할 수 있어요.</p>
+          </div>
+          <Link className="guide-cta-btn" to="/estimate/request" state={topic}>
+            {slug === "vinyl-thickness" ? "장판 두께별 견적 받기" : "두 자재 비교 견적 받기"} <ArrowRight size={16} />
+          </Link>
+        </section>
+      )}
+
+      {isWallpaperCalculator && <>
+        <dk-wallpaper onwallquote={event => setWallpaper(event.detail)} />
+        <Link className="guide-cta-btn" to="/estimate/request" state={quoteState}>
+          {wallpaper ? "계산한 수량으로 벽지 견적 받기" : "벽지 수량 상담하기"} <ArrowRight size={16} />
+        </Link>
+      </>}
 
       {article.calculatorType && !isWallpaperCalculator && (
         <section className="guide-calc-widget">
@@ -255,7 +288,7 @@ export default function GuideDetail() {
           {isTileCalculator && <div className="guide-calc-form" style={{ flexWrap: "wrap", gap: "12px" }}>
             {calcFields.map(([id, label, value, update, min, max, step]) => <div key={id} className="guide-calc-field" style={{ minWidth: "140px", flex: "1 1 140px" }}>
               <label htmlFor={id}>{label}</label>
-              <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(event) => update(event.target.value)} />
+              <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(event) => { if (id === "calcPyung") setMeasurements(slug); update(event.target.value); }} />
             </div>)}
             <div className="guide-calc-field" style={{ minWidth: "140px", flex: "1 1 140px" }}>
               <label htmlFor="tile-unit-price">박스 단가 직접 입력 (원, 선택)</label>
@@ -276,8 +309,8 @@ export default function GuideDetail() {
               </div>
             </div>
             {isTileCalculator && <Link className="guide-card-link" to="/materials?category=데코타일">데코타일 제품 선택 <ArrowRight size={16} /></Link>}
-            <button className="guide-calc-btn" onClick={() => navigate("/estimate/request")}>
-              실제 맞춤 견적문의 접수하기 <ArrowRight size={16} />
+            <button className="guide-calc-btn" onClick={() => navigate("/estimate/request", { state: quoteState })}>
+              {useTileInputs ? `예상 ${tile.boxes}박스 견적 받기` : "무료 견적 문의하기"} <ArrowRight size={16} />
             </button>
           </div>
         </section>
@@ -358,7 +391,7 @@ export default function GuideDetail() {
             현재 판매 중인 추천 {article.relatedCategory} 상품
           </h2>
           <p className="guide-section-subtitle">
-            동경바닥재에서 즉시 주문 및 시공 신청이 가능한 실제 {article.relatedCategory} 제품들입니다.
+            제품을 선택해 규격과 품번을 확인하고 자재만 또는 시공 포함 견적을 요청하세요.
           </p>
 
           {loadingProducts ? (
@@ -424,7 +457,7 @@ export default function GuideDetail() {
         <p>
           견적문의 페이지에 평수와 자재를 입력하시면 시공 부자재 포함 맞춤 견적을 상세히 안내해 드립니다.
         </p>
-        <Link to="/estimate/request" className="guide-cta-btn">
+        <Link to="/estimate/request" state={quoteState} className="guide-cta-btn">
           견적문의 접수하기 <ArrowRight size={18} />
         </Link>
       </div>

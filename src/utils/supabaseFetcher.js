@@ -494,6 +494,8 @@ export function mapProductRow(p) {
   }
 
   if (mapped.category === '데코타일' && (mapped.brand === 'KCC' || (mapped.brand || '').includes('KCC'))) {
+    // Keep the SKU's pack label even when the line-level display specs are normalized.
+    mapped.catalogPacking = p.unit || "";
     mapped.line = getKccLineup(mapped);
     if (mapped.line.includes('프로')) {
       mapped.series = '센스타일 프로';

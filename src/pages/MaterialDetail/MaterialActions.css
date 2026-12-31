@@ -1,0 +1,44 @@
+.product-detail-page .dk-actions {
+  display: grid;
+  gap: 12px;
+  color: var(--primary, #202932);
+  padding: clamp(14px, 2vw, 22px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.dk-actions .dk-actions-top, .dk-actions .showroom-qty-selector {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 0; border: none; margin: 0;
+}
+.dk-actions .dk-actions-top strong { font-size: 19px; line-height: 1.4; }
+.dk-actions .dk-actions-top span, .dk-actions p {
+  margin: 0; color: #485666; font-size: 13px; line-height: 1.6;
+}
+.dk-actions .qty-counter-box { min-width: 0; flex-shrink: 0; }
+.dk-actions .qty-input { width: 80px; height: 44px; font-size: 16px; padding: 0 2px; }
+.dk-actions .qty-btn { width: 44px; height: 44px; }
+.dk-actions .dk-action-pair, .dk-box-fields {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px;
+}
+.dk-actions .dk-action-pair button, .dk-actions .dk-box-apply {
+  min-height: 46px; border-radius: 8px; border: 1px solid #b9c3cc; background: white;
+  color: #223243; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  padding: 10px 6px; line-height: 1.4; word-break: keep-all;
+}
+.dk-actions .dk-action-pair button.dk-primary, .dk-actions .dk-box-apply {
+  background: var(--primary, #1c3041); color: #fff; border-color: transparent;
+}
+.dk-actions button:only-child { grid-column: 1/-1; }
+.dk-actions .dk-action-pair button:hover, .dk-box-apply:hover { filter: brightness(.92); }
+.dk-actions button:disabled { opacity: .6; cursor: default; }
+.dk-actions .dk-box-picker {
+  padding: 0 12px; border-radius: 8px; background: white; border: 1px solid var(--border, #d1d5db);
+}
+.dk-box-picker summary { padding: 12px 0; cursor: pointer; font-size: 14px; line-height: 1.5; font-weight: 650; }
+.dk-box-picker[open] { padding-bottom: 12px; }
+.dk-box-fields label { min-width: 0; font-size: 13px; font-weight: 600; }
+.dk-box-fields input { box-sizing: border-box; border: 1px solid #bac5ce; background: white;
+  border-radius: 6px; width: 100%; padding: 8px; min-height: 44px; font: inherit; font-size: 16px; margin: 6px 0; }
+.dk-box-apply { width: 100%; margin-top: 8px; }
+.dk-actions :focus-visible, .dk-guide-prompt :focus-visible { outline: 3px solid #2c7394; outline-offset: 2px; }
+.dk-actions p[role="alert"] { color: #9a3412; }

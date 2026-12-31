@@ -1,3 +1,4 @@
+import { quoteArea } from '../../utils/quoteHandoff.mjs'
 import { calculateWallpaper } from '../../data/wallpaper.js'
 
 const sizes = [[1.06,15.6],[0.93,17.75],[0.53,12.5]]
@@ -45,17 +46,26 @@ class WallpaperCalculator extends HTMLElement {
     const get = selector => root.querySelector(selector)
     const rows = get('#rows'), size = get('select'), out = get('output')
     let mode = 'area'
+    let measured = false
+    const publish = detail => this.dispatchEvent(new CustomEvent('wallquote', { detail }))
     function update() {
       const data = Object.fromEntries([...root.querySelectorAll('input')].map(el => [el.name,el.value]))
       const walls = [...rows.querySelectorAll('input')].map(el => el.value)
       try {
         const r = calculateWallpaper({...data, mode, walls})
         const total = r.sides.reduce((a,b)=>a+b,0)
+        const basis = mode === 'area' ? '바닥 ' + Number(data.area) + '평' : '벽별 실측 합계 ' + (total/1000) + 'm'
+        publish((mode === 'walls' || measured) ? {
+          areaPyeong: mode === 'area' ? quoteArea(data.area) : '',
+          requestMemo: '벽지 수량 검토 요청 · ' + basis + ', 높이 ' + Number(data.height) +
+            'm, 규격 ' + Number(data.width) + '×' + Number(data.length) + 'm, 예상 ' + r.rolls + '롤 (천장 제외)'
+        } : null)
         out.className = ''
         out.innerHTML = `<span>${mode === 'area' ? '간편 예상 · 한 변 약 '+(r.sides[0]/1000).toFixed(3)+' m' : '실측 기준'} · 총 ${(total/1000).toFixed(3)} m</span>
           <strong>${r.rolls}롤 · ${r.strips}폭${r.extra ? ' + 여유 '+r.extra+'폭' : ''}</strong>
           <small>벽별 ${r.counts.join(' + ')}폭<br>한 폭 ${r.cut/1000} m · 롤당 ${r.yieldPerRoll}폭 · 추가 여유 반영 후 ${r.left}폭 남음</small>`
       } catch (error) {
+        publish(null)
         out.className = 'error'
         out.textContent = error.message
       }
@@ -91,6 +101,7 @@ class WallpaperCalculator extends HTMLElement {
       update()
     }
     root.addEventListener('input', e=>{
+      if (e.target.name === 'area') measured = true
       if (e.target === size) {
         const pair = sizes[size.selectedIndex]
         if (pair) {

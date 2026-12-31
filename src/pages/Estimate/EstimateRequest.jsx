@@ -28,6 +28,7 @@ import { HIDE_SUB_MATERIALS, ACCESSORIES_ENABLED } from '../../config/categoryCo
 import { fetchProductDetailBySlugOrId } from '../../utils/supabaseFetcher';
 import GuestQuoteLink from '../MyPage/GuestQuoteLink';
 import { QUOTE_QUANTITY_ERROR, validQuoteQuantity, stepQuoteQuantity, quoteItem, seedQuoteItems, mergeQuoteItems, quotePayloadItems } from '../../utils/quickOrder.mjs';
+import { quoteArea } from '../../utils/quoteHandoff.mjs';
 import './EstimateRequest.css';
 
 const ACCESSORY_OPTIONS = ['걸레받이', '본드', '실리콘', '논슬립', '마감재', '문턱/재료분리대'];
@@ -55,7 +56,7 @@ export default function EstimateRequest() {
   const [quoteItems, setQuoteItems] = useState(() => seedQuoteItems(location.state, cartItems));
   const [materialLoading, setMaterialLoading] = useState(false);
   const [materialError, setMaterialError] = useState("");
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(location.state?.requestMemo || ["시공", "철거만", "철거 후 시공"].includes(location.state?.workType)));
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(location.state?.requestMemo || ["자재만 구매", "시공", "철거만", "철거 후 시공"].includes(location.state?.workType)));
   
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -74,7 +75,7 @@ export default function EstimateRequest() {
     preferredDate: '',
     type: '기타',
     workType: WORK_TYPES.includes(location.state?.workType) ? location.state.workType : location.state?.fromCart ? '자재만 구매' : '상담 후 결정',
-    areaPyeong: '',
+    areaPyeong: quoteArea(location.state?.areaPyeong),
     hasElevator: false,
     parkingAvailable: false,
     transportNotes: '',
@@ -263,6 +264,7 @@ export default function EstimateRequest() {
     }
     if (!agreePrivacy) errs.push('개인정보 수집 및 상담 목적 이용에 동의해 주세요.');
     if (errs.length) {
+      if (site.areaPyeong && (!Number.isFinite(area) || area <= 0 || area > 1000)) setDetailsOpen(true);
       setErrors(errs);
       return;
     }
@@ -505,6 +507,14 @@ export default function EstimateRequest() {
         {/* Page Header */}
         <div className="est-header">
           <h1>무료 견적문의</h1>
+          {quoteItems.length > 0 && (
+            <div className="quote-selection-summary" aria-live="polite">
+              <strong>{site.workType}</strong>
+              <span>{quoteItems[0].code || quoteItems[0].name} · {quoteItems[0].quantity} {quoteItems[0].unit}
+                {quoteItems.length > 1 && ` 외 ${quoteItems.length - 1}종`}</span>
+              <a href="#quote-selection">수량 수정·자재 추가</a>
+            </div>
+          )}
           <p>로그인 없이 이름, 연락처, 현장 지역만 입력해 무료 견적을 신청하세요. 자재나 평수를 몰라도 상담받을 수 있어요.</p>
           <a className="quote-phone" href={`tel:${OFFICE_PHONE}`}><Phone size={16} aria-hidden="true" /> 바로 전화 문의</a>
         </div>
@@ -536,7 +546,7 @@ export default function EstimateRequest() {
             </div>
           </section>
 
-          <section className="form-section quote-selection" aria-label="견적 자재">
+          <section id="quote-selection" className="form-section quote-selection" aria-label="견적 자재">
             <div className="quote-optional-body">
               <div className="section-header-row">
                 <div className="section-title-wrap">
@@ -551,6 +561,9 @@ export default function EstimateRequest() {
               {quoteItems.some(item => !validQuoteQuantity(item.quantity)) && <p role="alert" className="quote-help">{QUOTE_QUANTITY_ERROR}</p>}
               {materialLoading && <p role="status">선택한 자재를 불러오는 중…</p>}
               {allDisplayItems.length > 0 && <p className="quote-help">자재 수량을 확인해 주세요. 정확한 물량을 모르면 평수나 요청사항을 남겨 주세요.</p>}
+              {location.state?.fromProduct && quoteItems.length > 0 &&
+                cartItems.some(line => !quoteItems.some(item => String(line.id) === item.id)) &&
+                <button type="button" className="quote-import-cart" onClick={() => setQuoteItems(prev => mergeQuoteItems(prev, cartItems))}>장바구니에서 다른 자재 추가</button>}
               {materialError && <p role="alert" className="quote-help">{materialError}</p>}
               {allDisplayItems.length === 0 ? (
                 <div className="quote-empty-selection"><p className="quote-help">자재를 아직 고르지 않아도 접수할 수 있어요.</p>
