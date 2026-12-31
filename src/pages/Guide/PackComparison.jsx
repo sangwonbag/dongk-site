@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { comparePacks, packInquiry } from '../../data/guidePacks.mjs';
 
-export default function PackComparison({ article }) {
-  const [area, setArea] = useState('');
+export default function PackComparison({ article, area, setArea }) {
   const example = area === '';
   const rows = comparePacks(article.packCodes, example ? 20 : area);
   const invalid = !rows[0].quantity;
@@ -22,9 +21,12 @@ export default function PackComparison({ article }) {
       </div>
       <ul>
         {rows.map(row => <li key={row.code}>
-          <div>
-            <Link to={row.path}>{row.label}</Link>
-            <span>{row.thickness} · {row.size} · {row.pieces}장 / {row.coverage}㎡</span>
+          <div className="guide-pack-item">
+            <img src={row.thumbnail} width="58" height="58" alt="" loading="lazy" />
+            <div>
+              <Link to={row.path}>{row.label}</Link>
+              <span>{row.thickness} · {row.size} · {row.pieces}장 / {row.coverage}㎡</span>
+            </div>
           </div>
           <strong>{row.quantity ? row.quantity + '박스' : '—'}</strong>
           {!invalid && <Link className="guide-pack-quote" to="/estimate/request"

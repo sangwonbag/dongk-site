@@ -12,14 +12,18 @@ import "./Guide.css";
 import { MARU_CATALOG_HUB, MARU_CATALOG_LABEL } from "../../utils/maruCatalogSeo";
 import { calculateTileQuantity, calculateTileMaterialCost } from "../../utils/guideQuantity.mjs";
 import "./WallpaperCalculator.js";
-import { guideQuote, tileQuote } from "../../utils/quoteHandoff.mjs";
+import { calculatorPresets, calculatorInquiry } from "../../data/guidePacks.mjs";
+import { guideQuote, quoteArea } from "../../utils/quoteHandoff.mjs";
 
 export default function GuideDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
   const article = Object.hasOwn(GUIDE_ARTICLES, slug) ? GUIDE_ARTICLES[slug] : null;
+  const [packInput, setPackInput] = useState(null);
+  const packArea = packInput?.slug === slug ? packInput.value : '';
   const topic = guideQuote(slug, article?.quoteTopic || article?.title);
+  if (article?.packCodes && Number(packArea) >= 0.01) topic.areaPyeong = quoteArea(packArea);
   const [measurements, setMeasurements] = useState(null);
   const [wallpaper, setWallpaper] = useState(null);
 
@@ -31,6 +35,7 @@ export default function GuideDetail() {
   const [calcPyung, setCalcPyung] = useState("20");
   const [boxArea, setBoxArea] = useState("3.34");
   const [waste, setWaste] = useState("5");
+  const [preset, setPreset] = useState(null);
   const [unitPrice, setUnitPrice] = useState("");
 
   useEffect(() => {
@@ -122,6 +127,7 @@ export default function GuideDetail() {
     setBoxArea("3.34");
     setWaste("5");
     setUnitPrice("");
+    setPreset(null);
   }, [slug]);
 
   const toggleFaq = (idx) => {
@@ -132,7 +138,9 @@ export default function GuideDetail() {
   const isWallpaperCalculator = article?.calculatorType === "wallpaper-quantity";
   const tile = useMemo(() => calculateTileQuantity(calcPyung, boxArea, waste), [calcPyung, boxArea, waste]);
   const useTileInputs = isTileCalculator && measurements === slug && tile;
-  const calculatorQuote = useTileInputs ? tileQuote(calcPyung, boxArea, waste).state : topic;
+  const calculatorQuote = isTileCalculator
+    ? calculatorInquiry(useTileInputs ? calcPyung : '', boxArea, waste, preset, topic)
+    : topic;
   const quoteState = isWallpaperCalculator && wallpaper ? wallpaper : calculatorQuote;
   const tileMaterialCost = tile ? calculateTileMaterialCost(tile.boxes, unitPrice) : null;
   const calcResult = isTileCalculator
@@ -189,7 +197,7 @@ export default function GuideDetail() {
 
       {article.aiSummary && <p className="guide-lead">{article.aiSummary}</p>}
 
-      {article.packCodes && <PackComparison key={slug} article={article} />}
+      {article.packCodes && <PackComparison article={article} area={packArea} setArea={value => setPackInput({ slug, value })} />}
       {article.photos?.length > 0 && (
         <section className="guide-evidence" aria-label="실제 시공 사진">
           {article.photos.map(p => (
@@ -243,15 +251,19 @@ export default function GuideDetail() {
 
           {isTileCalculator && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }} className="guide-pack-presets" aria-label="박스 면적 예시">
-              {[["457각 16장 · 3.34㎡", "3.34"], ["600각 9장 · 3.24㎡", "3.24"], ["센스레이 B3182J · 2.51㎡", "2.51"], ["센스레이 B0157M · 2.16㎡", "2.16"], ["동신 AB6741 · 3.31㎡", "3.31"]].map(([label, area]) => (
-                <button key={area} type="button" aria-pressed={boxArea === area} onClick={() => setBoxArea(area)} className="guide-tab-btn">{label}</button>
+              {calculatorPresets.map(option => (
+                <button key={option.label} type="button" className="guide-tab-btn"
+                  aria-pressed={option.code ? preset?.code === option.code : !preset && Number(boxArea) === option.coverage}
+                  onClick={() => { setBoxArea(String(option.coverage)); setPreset(option.code ? option : null); }}>
+                  {option.label} · {option.coverage}㎡
+                </button>
               ))}
             </div>
           )}
           {isTileCalculator && <div className="guide-calc-form" style={{ flexWrap: "wrap", gap: "12px" }}>
             {calcFields.map(([id, label, value, update, min, max, step]) => <div key={id} className="guide-calc-field" style={{ minWidth: "140px", flex: "1 1 140px" }}>
               <label htmlFor={id}>{label}</label>
-              <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(event) => { if (id === "calcPyung") setMeasurements(slug); update(event.target.value); }} />
+              <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(event) => { if (id === "calcPyung") setMeasurements(slug); if (id === "boxArea") setPreset(null); update(event.target.value); }} />
             </div>)}
             <div className="guide-calc-field" style={{ minWidth: "140px", flex: "1 1 140px" }}>
               <label htmlFor="tile-unit-price">박스 단가 직접 입력 (원, 선택)</label>

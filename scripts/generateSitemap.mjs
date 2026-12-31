@@ -1,4 +1,5 @@
 import { catalogRoutes } from './maruCatalogPages.mjs';
+import { GUIDE_UPDATED } from '../src/data/guideSeo.mjs';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import fs from 'fs';
 import path from 'path';
@@ -31,7 +32,7 @@ async function run() {
     { url: '/materials', priority: '0.9', changefreq: 'daily' },
     { url: '/samplebooks', priority: '0.9', changefreq: 'weekly' },
     { url: '/cases', priority: '0.8', changefreq: 'weekly' },
-    { url: '/guide', priority: '0.9', changefreq: 'daily' },
+    { url: '/guide', lastmod: GUIDE_UPDATED, priority: '0.9', changefreq: 'daily' },
     ...Object.keys(GUIDE_ARTICLES).map(slug => ({
       url: `/guide/${slug}`, lastmod: GUIDE_ARTICLES[slug].updated, priority: '0.8', changefreq: 'weekly'
     })),
@@ -88,6 +89,7 @@ async function run() {
   for (const route of staticRoutes) {
     xml += `  <url>\n`;
     xml += `    <loc>${xmlEscape(BASE_URL + route.url)}</loc>\n`;
+    if (route.lastmod) xml += `    <lastmod>${route.lastmod}</lastmod>\n`;
     xml += `    <changefreq>${route.changefreq}</changefreq>\n`;
     xml += `    <priority>${route.priority}</priority>\n`;
     xml += `  </url>\n`;

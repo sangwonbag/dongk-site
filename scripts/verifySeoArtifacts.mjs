@@ -46,6 +46,10 @@ for (const g of [null, ...guides]) {
   const ld = html.match(/<script type="application\/ld\+json" data-seo="json-ld">([\s\S]*?)<\/script>/);
   assert.deepEqual(JSON.parse(ld[1]), meta.jsonLd);
   if (!g) continue;
+  if (g.updated) {
+    const start = xml.indexOf('<loc>' + meta.canonical + '</loc>');
+    assert.ok(start >= 0 && xml.slice(start, xml.indexOf('</url>', start)).includes('<lastmod>' + g.updated + '</lastmod>'), g.slug);
+  }
   assert.ok(html.includes(htmlEscape(g.aiSummary)), g.slug);
   for (const [label, url] of g.links || []) {
     if (url.startsWith('/guide/')) assert.ok(unique.has('https://dkfloor.co.kr' + url), label);

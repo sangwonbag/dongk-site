@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GUIDE_ARTICLES } from '../src/data/guideData.js';
 import { GUIDE_SHORTCUTS, guideMeta, guideIndexMeta } from '../src/data/guideSeo.mjs';
-import { comparePacks, packInquiry } from '../src/data/guidePacks.mjs';
+import { comparePacks, packInquiry, calculatorInquiry, calculatorPresets } from '../src/data/guidePacks.mjs';
 import { quoteProductSeo } from '../src/data/quoteSearchSeo.mjs';
 import { buildInquiryRow } from '../src/utils/inquiryInbox.js';
 import { quotePayloadItems, seedQuoteItems } from '../src/utils/quickOrder.mjs';
@@ -68,4 +68,16 @@ test('a typed area carries only the chosen SKU into the existing inquiry service
   assert.equal(d.area_pyeong,35);
   assert.match(d.request_memo,/사무실 데코타일.*30192M.*35평.*38박스/);
   assert.doesNotMatch(afterMeasurementChange(state,state.requestMemo),/38박스/);
+});
+
+test('only deliberate SKU choices carry a product, respecting the entered waste rate', () => {
+  const selected=calculatorPresets.find(p=>p.code==='B0157M');
+  const request=calculatorInquiry('20','2.16','10',selected,{});
+  assert.equal(request.quoteItems[0].quantity,34);
+  assert.equal(request.quoteItems[0].code,'B0157M');
+  assert.match(request.requestMemo,/10%/);
+  assert.equal(calculatorInquiry('20','2.16','10',null,{}).quoteItems,undefined);
+  assert.equal(calculatorInquiry('20','3.24','10',selected,{}).quoteItems,undefined);
+  assert.equal(calculatorInquiry('','2.16','10',selected,{}).quoteItems,undefined);
+  assert.match(calculatorInquiry('','2.16','10',selected,{}).requestMemo,/B0157M/);
 });
