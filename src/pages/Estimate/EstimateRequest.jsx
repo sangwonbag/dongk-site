@@ -28,7 +28,7 @@ import { HIDE_SUB_MATERIALS, ACCESSORIES_ENABLED } from '../../config/categoryCo
 import { fetchProductDetailBySlugOrId } from '../../utils/supabaseFetcher';
 import GuestQuoteLink from '../MyPage/GuestQuoteLink';
 import { QUOTE_QUANTITY_ERROR, validQuoteQuantity, stepQuoteQuantity, quoteItem, seedQuoteItems, mergeQuoteItems, quotePayloadItems } from '../../utils/quickOrder.mjs';
-import { quoteArea } from '../../utils/quoteHandoff.mjs';
+import { quoteArea, afterMeasurementChange } from '../../utils/quoteHandoff.mjs';
 import './EstimateRequest.css';
 
 const ACCESSORY_OPTIONS = ['걸레받이', '본드', '실리콘', '논슬립', '마감재', '문턱/재료분리대'];
@@ -234,16 +234,21 @@ export default function EstimateRequest() {
     }
   };
 
+  const clearOriginalCalculation = () => setRequestMemo(memo => afterMeasurementChange(location.state, memo));
   const handleQtyChange = (id, value) => {
+    if (location.state?.quoteItems?.[0]?.id === id) clearOriginalCalculation();
     // Keep the exact input visible until it passes validation.
     setQuoteItems(prev => prev.map(item => item.id === id ? { ...item, quantity: value, isManualQty: true } : item));
   };
   const handleAreaChange = (value) => {
+    clearOriginalCalculation();
     setSite(prev => ({ ...prev, areaPyeong: value }));
-
   };
   const addQuoteItem = item => setQuoteItems(prev => mergeQuoteItems(prev, [item]));
-  const removeQuoteItem = id => setQuoteItems(prev => prev.filter(item => item.id !== id));
+  const removeQuoteItem = id => {
+    if (location.state?.quoteItems?.[0]?.id === id) clearOriginalCalculation();
+    setQuoteItems(prev => prev.filter(item => item.id !== id));
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -510,7 +515,7 @@ export default function EstimateRequest() {
           {quoteItems.length > 0 && (
             <div className="quote-selection-summary" aria-live="polite">
               <strong>{site.workType}</strong>
-              <span>{quoteItems[0].code || quoteItems[0].name} · {quoteItems[0].quantity} {quoteItems[0].unit}
+              <span>{quoteItems[0].code || quoteItems[0].name} · {quoteItems[0].quantity} {quoteItems[0].unit === 'BOX' ? '박스' : quoteItems[0].unit}
                 {quoteItems.length > 1 && ` 외 ${quoteItems.length - 1}종`}</span>
               <a href="#quote-selection">수량 수정·자재 추가</a>
             </div>

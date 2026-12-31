@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { tileBoxArea, tileQuote, guideQuote, quoteArea } from '../src/utils/quoteHandoff.mjs';
+import { afterMeasurementChange, tileBoxArea, tileQuote, guideQuote, quoteArea } from '../src/utils/quoteHandoff.mjs';
 import { seedQuoteItems, quotePayloadItems } from '../src/utils/quickOrder.mjs';
 import { buildInquiryRow } from '../src/utils/inquiryInbox.js';
 import { getItemUnitPrice, catalogSupplyPrice } from '../src/utils/orderPricing.mjs';
@@ -46,4 +46,11 @@ test('a decimal-formatted catalog amount is not multiplied by 100 during checkou
   assert.equal(catalogSupplyPrice('27,000.00'),27000);
   assert.equal(getItemUnitPrice({...product,price:catalogSupplyPrice('27000.00')}),29700);
   for (const invalid of ['27,00','문의','27,000~30,000','-27000','0']) assert.equal(catalogSupplyPrice(invalid),0);
+});
+
+test('edits clear stale auto-generated quantities without erasing a customer note', () => {
+  const {state} = tileQuote(20,2.51,5);
+  assert.equal(afterMeasurementChange(state,state.requestMemo),'데코타일 수량 검토 요청');
+  assert.equal(afterMeasurementChange(state,'수량 확인 후 전화주세요'),'수량 확인 후 전화주세요');
+  assert.equal(afterMeasurementChange(null,'품번 문의'),'품번 문의');
 });

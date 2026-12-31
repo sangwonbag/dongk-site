@@ -8,7 +8,8 @@ import { Trash2, Plus, Minus } from "lucide-react";
 import { EmptyState } from "../../components/ui";
 import { formatFlooringProductName } from "../../utils/brandUtils";
 import { getProductPyeong, getShippingQuote, SHIPPING_COD_NOTICE_TEXT } from "../../utils/shippingUtils.js";
-import { DECOTILE_NOTICE_TEXT, DECOTILE_FREE_SHIPPING_BOXES, isDecoTile } from "../../utils/decotileUtils.js";
+import { DELIVERY_NOTE, tileBoxArea } from "../../utils/quoteHandoff.mjs";
+import { isDecoTile } from "../../utils/decotileUtils.js";
 import { isMaterialItem, isAccessoryItem, getItemDisplayUnit } from "../../utils/productClassification";
 import SEO from "../../components/seo/SEO";
 import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from "../../config/categoryConfig";
@@ -47,12 +48,8 @@ export default function Cart() {
     const accQty = accessoryItemsOnly
       .reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
       
-    const totalPyeong = materialItemsOnly
-      .filter(item => item.category !== "장판" && item.category !== "벽지")
-      .reduce((sum, item) => sum + getProductPyeong(item), 0);
-    
     const parts = [];
-    if (tileOrFloorQty > 0) parts.push(`${tileOrFloorQty}박스(${Math.round(totalPyeong)}평)`);
+    if (tileOrFloorQty > 0) parts.push(`${tileOrFloorQty}박스`);
     if (meterQty > 0) parts.push(`${meterQty}m`);
     if (rollQty > 0) parts.push(`${rollQty}롤`);
     if (accQty > 0) parts.push(`부자재 ${accQty}개`);
@@ -161,7 +158,8 @@ export default function Cart() {
                     const itemPacking = item.packing || item.specs?.packing || "1박스 단위";
                     let itemQtyDesc = `${qty}${getItemDisplayUnit(item)}`;
                     if (isDecoTile(item) && isMaterialItem(item)) {
-                      itemQtyDesc = `${qty}박스 (${qty}평)`;
+                      const coverage = tileBoxArea(item);
+                      itemQtyDesc = coverage ? `${qty}박스 · 포장 면적 ${(qty * coverage).toFixed(2)}㎡` : `${qty}박스`;
                     } else if (item.brand === '스완' && item.category === '카페트타일') {
                       const pyeong = getProductPyeong(item);
                       const sqm = qty * 4;
@@ -305,28 +303,25 @@ export default function Cart() {
                       <strong>{totalItemsCount}종</strong>
                     </div>
                     <div className="summary-row-item">
-                      <span>총 수량 / 평수</span>
+                      <span>총 수량</span>
                       <strong>{getDisplayTotalQtyText()}</strong>
                     </div>
                     <div className="summary-row-item">
-                      <span>기본 배송비</span>
+                      <span>예상 배송비</span>
                       <strong>
-                        {shippingQuote.feeLabel}
+                        {shippingQuote.hasFreeShipping ? "배송지 확인 후 무료 여부 안내" : shippingQuote.feeLabel}
                       </strong>
                     </div>
                     <div className="cart-decotile-shipping-banner">
                       {shippingQuote.groups.some(group => group.decotileBoxes > 0) && (
-                        <span className="banner-title">{DECOTILE_NOTICE_TEXT}</span>
+                        <span className="banner-title">{DELIVERY_NOTE}</span>
                       )}
                       {shippingQuote.isSplit && <span className="banner-status info">브랜드별로 나눠 배송하며 운임도 따로 계산해요.</span>}
                       {shippingQuote.groups.map(group => (
                         <div key={group.id} className={`banner-status ${group.feeStatus === "free" ? "success" : "warning"}`}>
                           <strong>{group.brandLabel}</strong>
-                          {group.decotileBoxes > 0 && <span> · 데코타일 {group.decotileBoxes}박스({group.decotileBoxes}평)</span>}
-                          <div>{group.feeLabel}</div>
-                          {!group.eligible && group.brand && group.decotileBoxes > 0 && (
-                            <div>{Math.max(0, DECOTILE_FREE_SHIPPING_BOXES - group.decotileBoxes)}박스 추가 시 이 브랜드 배송 무료</div>
-                          )}
+                          {group.decotileBoxes > 0 && <span> · 데코타일 {group.decotileBoxes}박스</span>}
+                          <div>{group.method === "free_shipping" ? "무료배송 조건 확인 필요" : group.feeLabel}</div>
                         </div>
                       ))}
                       <span className="banner-status info">수령 방법은 주문 단계에서 변경할 수 있어요.</span>

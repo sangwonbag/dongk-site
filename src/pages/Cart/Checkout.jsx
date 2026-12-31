@@ -22,7 +22,7 @@ import {
   resolveDeliveryPreference,
   DELIVERY_PREFERENCE_STORAGE_KEY
 } from "../../utils/shippingUtils.js";
-import { DECOTILE_NOTICE_TEXT } from "../../utils/decotileUtils.js";
+import { DELIVERY_NOTE } from "../../utils/quoteHandoff.mjs";
 import { 
   isAccessoryItem, 
   isMaterialItem, 
@@ -764,14 +764,14 @@ function CartCheckout() {
 
   // Keep only the current selection when the customer switches to a quote.
   const requestItemQuote = () => {
-    if (!checkoutItems.length || loading || uncertainOrder || isOrderSuccess) return;
-    const quoteItems = seedQuoteItems({ quoteItems: checkoutItems });
+    if (!checkoutItems.length || loading || uncertainOrder || isOrderSuccess || getPendingAttempt(sessionStorage, user?.id)) return;
+    const quoteItems = seedQuoteItems({ quoteItems: [...checkoutItems, ...remaining] });
     if (!quoteItems.length) return;
     if (isDirectOrder && !isReorder) {
       const pending = getPendingDirectOrder();
       if (pending?.id === checkoutItems[0]?.id) removePendingDirectOrder();
     }
-    navigate("/estimate/request", { state: { quoteItems, workType: "자재만 구매" } });
+    navigate("/estimate/request", { state: { quoteItems, workType: "자재만 구매", reorderDraft: draft } });
   };
 
   // A customer session is required to place orders.
@@ -992,11 +992,11 @@ function CartCheckout() {
                   return <label key={option.value} className={`checkout-shipping-option ${preferredDeliveryMethod === option.value ? "active" : ""}`}>
                     <input type="radio" name="delivery_method_select" checked={preferredDeliveryMethod === option.value} onChange={() => setDeliveryMethod(option.value)} value={option.value} />
                     <div><strong>{option.label}</strong><small>{option.note}</small></div>
-                    <span>{option.value === "auto" ? (quote.feeStatus === "partial_cod" ? "일부 무료·착불" : quote.feeStatus === "free" ? "무료" : "착불") : option.value === "pickup" ? "0원" : "착불"}</span>
+                    <span>{option.value === "auto" ? (quote.hasFreeShipping ? "배송지 확인" : "착불") : option.value === "pickup" ? "0원" : "착불"}</span>
                   </label>;
                 })}
               </div>
-              {preferredDeliveryMethod === "auto" && <p className="checkout-inline-help">{DECOTILE_NOTICE_TEXT} 같은 브랜드만 묶음 배송됩니다.</p>}
+              {preferredDeliveryMethod === "auto" && <p className="checkout-inline-help">{DELIVERY_NOTE}</p>}
               {pickup && <p className="checkout-inline-help">수령 장소는 {OFFICE_ADDRESS}입니다. 방문 전에 <a href={"tel:" + OFFICE_PHONE}>{OFFICE_PHONE}</a>로 준비 여부를 확인해 주세요.</p>}
               {shippingQuote.hasCod && <p className="checkout-inline-help">착불 운임은 수령할 때 별도로 결제합니다.</p>}
               {/* 대신화물 수령지 선택 패널 */}
@@ -1178,7 +1178,7 @@ function CartCheckout() {
                 <div className="summary-detail-row">
                   <span>자재 수량</span>
                   <span className="summary-val-highlight">
-                    {materialPyeongSum > 0 && materialPyeongSum === materialQuantitySum ? `${materialPyeongSum.toLocaleString()}박스 (${materialPyeongSum.toLocaleString()}평)` : `${materialQuantitySum.toLocaleString()}개`}
+                    {materialPyeongSum > 0 && materialPyeongSum === materialQuantitySum ? `${materialPyeongSum.toLocaleString()}박스` : `${materialQuantitySum.toLocaleString()}개`}
                   </span>
                 </div>
                 <div className="summary-detail-row">
@@ -1202,13 +1202,13 @@ function CartCheckout() {
                 <div className="summary-detail-row shipping-row" style={{ paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
                   <span>배송비</span>
                   <span style={{ color: shippingQuote.feeStatus === "free" ? 'var(--success)' : 'var(--danger)', fontWeight: 'bold' }}>
-                    {shippingQuote.feeLabel}
+                    {shippingQuote.hasFreeShipping ? "배송지 확인 후 무료 여부 안내" : shippingQuote.feeLabel}
                   </span>
                 </div>
                 {shippingQuote.groups.map(group => (
                   <div key={group.id} className="summary-detail-row">
-                    <span>{group.brandLabel}<br /><small>{group.methodLabel}{group.decotileBoxes > 0 ? ` · 데코타일 ${group.decotileBoxes}평` : ""}</small></span>
-                    <span>{group.feeLabel}</span>
+                    <span>{group.brandLabel}<br /><small>{group.method === "free_shipping" ? "기본배송" : group.methodLabel}{group.decotileBoxes > 0 ? ` · 데코타일 ${group.decotileBoxes}박스` : ""}</small></span>
+                    <span>{group.method === "free_shipping" ? "무료배송 조건 확인 필요" : group.feeLabel}</span>
                   </div>
                 ))}
                 {shippingQuote.isSplit && preferredDeliveryMethod !== "pickup" && <p className="delivery-status-note">브랜드별로 각각 출고·배송됩니다. 착불 운임도 브랜드별 배송에 따로 적용됩니다.</p>}
@@ -1298,7 +1298,7 @@ function CartCheckout() {
               </button>
               
               {remaining.length > 0 && <p className="dk-remaining-note">견적이 필요한 {remaining.length}종은 이 주문에 포함되지 않아요. 주문 접수 후 이어서 문의할 수 있어요.</p>}
-              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading} onClick={() => navigate("/estimate/request", { state: { quoteItems: [...checkoutItems, ...remaining], workType: "자재만 구매", reorderDraft:draft } })}>{remaining.length ? "전체 자재로 무료 견적문의" : "지금 결제가 어렵다면 무료 견적문의"}</button>
+              <button type="button" className="checkout-text-action checkout-quote-fallback" disabled={loading || uncertainOrder || isOrderSuccess || !checkoutItems.length || getPendingAttempt(sessionStorage, user?.id)} onClick={requestItemQuote}>{remaining.length ? "전체 자재로 무료 견적문의" : "지금 결제가 어렵다면 무료 견적문의"}</button>
               <button 
                 type="button" 
                 className="btn-back-to-cart"

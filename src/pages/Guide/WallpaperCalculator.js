@@ -56,6 +56,7 @@ class WallpaperCalculator extends HTMLElement {
         const total = r.sides.reduce((a,b)=>a+b,0)
         const basis = mode === 'area' ? '바닥 ' + Number(data.area) + '평' : '벽별 실측 합계 ' + (total/1000) + 'm'
         publish((mode === 'walls' || measured) ? {
+          calculation: 'wallpaper',
           areaPyeong: mode === 'area' ? quoteArea(data.area) : '',
           requestMemo: '벽지 수량 검토 요청 · ' + basis + ', 높이 ' + Number(data.height) +
             'm, 규격 ' + Number(data.width) + '×' + Number(data.length) + 'm, 예상 ' + r.rolls + '롤 (천장 제외)'

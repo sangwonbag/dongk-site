@@ -120,7 +120,7 @@ import { dedupeAdjacentSeoText } from "../../utils/seoDisplayName.js";
 import "./MaterialDetail.css";
 import "./MaterialActions.css";
 import TileBoxPicker from "./TileBoxPicker";
-import { tileBoxArea } from "../../utils/quoteHandoff.mjs";
+import { tileBoxArea, DELIVERY_NOTE } from "../../utils/quoteHandoff.mjs";
 import { MAX_QUOTE_QUANTITY } from "../../utils/quickOrder.mjs";
 import { catalogSupplyPrice } from "../../utils/orderPricing.mjs";
 
@@ -710,8 +710,6 @@ const enrichProduct = (raw) => {
   }
   return enriched;
 };
-
-const DELIVERY_NOTE = "동일 브랜드 데코타일 무료배송 기준은 충북권까지 50평 이상, 충남 남부 이하는 100평 이상입니다. 배송지와 제품별 포장 면적을 확인해 운임을 안내합니다.";
 
 const isDirectPricingCategory = (product) => {
   if (!product) return false;
@@ -1569,6 +1567,7 @@ export default function MaterialDetail() {
         packing: selectedOption.package || ""
       } : (item.specs || null),
       packing: currentPacking,
+      catalogPacking: selectedOption ? selectedOption.package : item.catalogPacking,
       price: itemPrice,
       unit_price: itemPrice,
       unitPrice: itemPrice,
@@ -1625,6 +1624,7 @@ export default function MaterialDetail() {
         packing: selectedOption.package || ""
       } : (item.specs || null),
       packing: currentPacking,
+      catalogPacking: selectedOption ? selectedOption.package : item.catalogPacking,
       price: itemPrice,
       unit_price: itemPrice,
       unitPrice: itemPrice,
