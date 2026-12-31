@@ -4,6 +4,8 @@ import { getComputedBrand, getProductUnit } from '../../utils/brandUtils';
 import { searchProductsServer } from '../../utils/supabaseFetcher';
 import { getProductImageCandidates } from '../../utils/productImageResolver';
 import { ProductImage } from '../../components/ui';
+import WallpaperInquiries from "../../components/material/WallpaperInquiries";
+import { findLxWallInquiries } from "../../data/lxWallInquiries.mjs";
 import './MaterialSearchModal.css';
 
 const POPULAR_KEYWORDS = [
@@ -31,6 +33,9 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1, item
   const searchKey = JSON.stringify([trimmed, selectedCategory, selectedBrand]);
   const loading = trimmed !== query.trim() || completedSearch?.key !== searchKey;
   const results = loading ? [] : completedSearch.items;
+  const wallInquiries = findLxWallInquiries({
+    query: query.trim(), category: selectedCategory, brand: selectedBrand
+  });
 
   // Debounce the input query (250ms)
   useEffect(() => {
@@ -170,7 +175,7 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1, item
 
           {/* Results Summary Bar */}
           <div className="search-summary-bar">
-            <span className="result-count">총 <strong>{results.length}</strong>개 상품</span>
+            <span className="result-count">총 <strong>{results.length + wallInquiries.length}</strong>개 상품</span>
             {defaultQuantity > 1 && (
               <span className="default-qty-info">추가 시 예상 평수(<strong>{defaultQuantity}평</strong>)로 담깁니다</span>
             )}
@@ -179,12 +184,13 @@ export default function MaterialSearchModal({ onClose, defaultQuantity = 1, item
 
         {/* Modal Results Grid */}
         <div className="search-modal-body">
+          <WallpaperInquiries lines={wallInquiries} selected={items} onAdd={onAdd} />
           {loading && results.length === 0 ? (
             <div className="modal-state-box">
               <Loader2 size={32} className="animate-spin text-primary" />
               <p>상품 목록을 불러오는 중입니다...</p>
             </div>
-          ) : results.length === 0 ? (
+          ) : results.length === 0 && wallInquiries.length ? null : results.length === 0 ? (
             <div className="modal-state-box empty">
               <div className="empty-icon">🔍</div>
               <h4>검색 결과가 없습니다</h4>

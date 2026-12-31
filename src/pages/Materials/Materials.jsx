@@ -16,6 +16,8 @@ import {
 import { HANSOL_GROUPS, HANSOL_SPECS_BY_GROUP, HANSOL_SPEC_LABEL_MAP, isHansolProduct, getHansolGroup, getHansolSpec } from "../../utils/hansolUtils";
 import { getLxEconoPlusSpecType } from "../../utils/lxEconoPlusUtils";
 import { LX_PRESTIGE_SPECS, getLxPrestigeSpecType } from "../../utils/lxPrestigeUtils";
+import WallpaperInquiries from "../../components/material/WallpaperInquiries";
+import { findLxWallInquiries } from "../../data/lxWallInquiries.mjs";
 import MaterialCard from "../../components/material/MaterialCard";
 import { fetchFilteredProducts, searchMaterials, getCachedFilteredProducts, getCachedSearchMaterials, fetchAppearanceProducts, getCachedAppearanceProducts } from "../../utils/supabaseFetcher";
 import { COLOR_OPTIONS, PATTERN_OPTIONS, normalizeAppearance, buildAppearanceIndex, filterAppearance } from "../../utils/appearanceFilters.mjs";
@@ -1041,7 +1043,11 @@ export default function Materials() {
     return activeLine !== "all" || (isLxDecotile && activeLxEconoSpec !== "all") || activeDongshinMajor !== "all" || activeDongshinDetail !== "all" || activeShape !== "all" || activeThickness !== "all" || activeMaterialType !== "all" || (isEagonBrand && (activeEagonMajor !== "all" || activeEagonLine !== "all" || activeEagonSpec !== "all")) || (isHansolBrand && (activeHansolGroup !== "all" || activeHansolSpec !== "all")) || searching;
   }, [activeLine, isLxDecotile, activeLxEconoSpec, activeDongshinMajor, activeDongshinDetail, activeShape, activeThickness, activeMaterialType, isEagonBrand, activeEagonMajor, activeEagonLine, activeEagonSpec, isHansolBrand, activeHansolGroup, activeHansolSpec, searching]);
 
-  const displayTotalCount = useMemo(() => {
+  const wallInquiries = appearanceActive || activeThickness !== "all" ? [] :
+    findLxWallInquiries({ query: debouncedQuery, category: activeTab, brand: activeBrand,
+      type: activeMaterialType, line: activeLine });
+
+  const displayTotalCount = wallInquiries.length + useMemo(() => {
     if (searching || isFilteredSearch || appearanceActive) return sortedProducts.length;
     return totalCount || sortedProducts.length;
   }, [searching, isFilteredSearch, appearanceActive, sortedProducts.length, totalCount]);
@@ -1702,6 +1708,7 @@ export default function Materials() {
                 {draft.refs.length > 0 && <Link className="materials-compare-link" to="/shared-samplebook">담은 자재 비교·공유 ({draft.refs.length}) ↗</Link>}
               </div>
               {photoView && <p className="materials-photo-hint">색상과 패턴을 빠르게 확인하세요. 가격·규격·구매는 상품 상세에서 확인할 수 있습니다.</p>}
+              <WallpaperInquiries lines={wallInquiries} />
               {loading ? (
                 <div className={`materials-grid${photoView ? " materials-grid-photos" : ""}`}>
                   {Array.from({ length: 8 }).map((_, idx) => (
@@ -1752,7 +1759,7 @@ export default function Materials() {
                     </div>
                   )}
                 </>
-              ) : (
+              ) : wallInquiries.length ? null : (
                 <EmptyState
                   title="검색 결과가 없습니다"
                   description={
@@ -1801,7 +1808,7 @@ export default function Materials() {
         onDongshinDetailChange={(det) => updateParams({ detail: det === "전체" ? null : det })}
         sortOption={sortOption}
         onSortChange={(val) => updateParams({ sort: val === "default" ? null : val })}
-        totalCount={sortedProducts.length}
+        totalCount={sortedProducts.length + wallInquiries.length}
         onResetFilters={handleResetFilters}
       />
     </MainLayout>

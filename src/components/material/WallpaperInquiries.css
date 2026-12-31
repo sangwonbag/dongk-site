@@ -1,0 +1,48 @@
+.lx-wall-quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.lx-wall-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 12px;
+  background: var(--bg-alt, #f8f8f7);
+  padding: 16px;
+  text-align: left;
+}
+.lx-wall-quote span, .lx-wall-quote small {
+  color: var(--text-muted, #555);
+  font-size: 13px;
+}
+.lx-wall-quote strong {
+  display: block;
+  margin: 4px 0;
+  font-size: 17px;
+  color: var(--text, #222);
+}
+.lx-wall-quote > a, .lx-wall-quote > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: #25241f;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lx-wall-quote > :is(a,button):hover { background: #59452b; }
+.lx-wall-quote > :is(a,button):focus-visible { outline: 3px solid #b39053; outline-offset: 3px; }
+.lx-wall-quote button:disabled { opacity: .65; cursor: default; }
