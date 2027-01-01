@@ -320,6 +320,10 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     className="material-thumb"
                     fit={material.category === "부자재" ? "contain" : "cover"}
                     priority={priority}
+                    sizes={compact
+                        ? "(max-width: 679px) calc((100vw - 56px) / 2), 200px"
+                        : "(max-width: 679px) calc(100vw - 48px), (max-width: 768px) calc((100vw - 62px) / 2), 300px"}
+                    widths={[256, 384, 640, 828]}
                 />
                 {!compact && previewUrl && (
                     <img

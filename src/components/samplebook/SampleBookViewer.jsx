@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ZoomIn, ZoomOut, Searc
 import { safeEncodeURI, getSampleBookTarget, openCatalogWindow, getAutoMatchedCover } from "../../utils/samplebookResolver";
 import { getComputedBrand } from "../../utils/brandUtils";
 import { OFFICE_PHONE } from "../../constants/contact";
+import ResponsiveImage from "../ui/ResponsiveImage";
 import "./SampleBookViewer.css";
 
 const MIN_ZOOM = 1;
@@ -439,8 +440,10 @@ export default function SampleBookViewer({ book, onClose }) {
                     aria-label={`${idx + 1}페이지로 이동`}
                     aria-current={idx === currentPage ? "page" : undefined}
                   >
-                    <img
+                    <ResponsiveImage
                       src={safeEncodeURI(pageUrl)}
+                      sizes="52px"
+                      widths={[96, 192]}
                       alt={`${idx + 1}페이지 썸네일`}
                       loading="lazy"
                       decoding="async"
@@ -473,7 +476,15 @@ export default function SampleBookViewer({ book, onClose }) {
         <div className="sb-viewer-modal-body">
           <div className="sb-viewer-card-preview">
             {coverSrc ? (
-              <img src={coverSrc} alt={book.title} className="sb-viewer-cover-img" style={{ objectFit: book.coverFit || undefined }} />
+              <ResponsiveImage
+                src={coverSrc}
+                sizes="(max-width: 640px) 140px, 200px"
+                widths={[256, 384, 640, 828]}
+                alt={book.title}
+                className="sb-viewer-cover-img"
+                decoding="async"
+                style={{ objectFit: book.coverFit || undefined }}
+              />
             ) : (
               <div className="sb-viewer-cover-placeholder">
                 <span className="sb-viewer-placeholder-brand">{brandName}</span>

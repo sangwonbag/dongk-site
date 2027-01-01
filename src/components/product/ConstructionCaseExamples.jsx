@@ -6,6 +6,7 @@ import { fetchPublishedCases } from '../../utils/constructionCasesService';
 import { getCaseImageUrl } from '../../utils/caseImageUtils';
 import { getConstructionCaseMatch } from '../../utils/constructionCaseMatcher';
 import { formatCaseTitle } from '../../utils/caseTitleUtils';
+import ResponsiveImage from '../ui/ResponsiveImage';
 import './ConstructionCaseExamples.css';
 
 export { isCaseForMaterial } from '../../utils/constructionCaseMatcher';
@@ -20,8 +21,13 @@ function CaseImage({ source, alt, size = '800', eager = false }) {
   }, [source, size]);
 
   return (
-    <img
+    <ResponsiveImage
       src={url}
+      optimize={attempt === 0}
+      widths={size === '400' ? [96, 192, 256, 384] : [384, 640, 828, 1200]}
+      sizes={size === '400'
+        ? "(max-width: 640px) calc((100vw - 76px) / 3), (max-width: 1080px) calc((50vw - 70px) / 3), 120px"
+        : "(max-width: 640px) calc(100vw - 32px), (max-width: 1080px) calc((100vw - 50px) / 2), 400px"}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"

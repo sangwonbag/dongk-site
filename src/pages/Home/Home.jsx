@@ -5,6 +5,7 @@ import LazySection from "../../components/common/LazySection";
 import SEO from "../../components/seo/SEO";
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "../../data/localBusinessSeo.js";
 import { ProductImage } from "../../components/ui";
+import ResponsiveImage from "../../components/ui/ResponsiveImage";
 import HomePromoBanner from "../../components/home/HomePromoBanner";
 import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
 import { preloadRoute, setupIdlePreload } from "../../utils/routePreloader";
@@ -952,7 +953,9 @@ export default function Home() {
                       src={item.image}
                       alt={item.lineup}
                       fit="cover"
-                      priority={idx < 4}
+                      priority={idx < 2}
+                      sizes="(max-width: 767px) calc((100vw - 44px) / 2), (max-width: 1024px) calc((100vw - 68px) / 2), (max-width: 1280px) calc((100vw - 108px) / 4), 293px"
+                      widths={[256, 384, 640, 828]}
                     />
                     <span className="collection-index-pill">0{idx + 1}</span>
                   </div>
@@ -1120,9 +1123,10 @@ export default function Home() {
                     title={`${displayTitle} 상세 보기`}
                   >
                     <div className="project-media-wrap aspect-16-9">
-                      <img 
+                      <ResponsiveImage
                         src={thumbUrl} 
                         srcSet={srcSet || undefined}
+                        widths={[384, 640, 828, 1200]}
                         sizes="(max-width: 767px) 84vw, (max-width: 1024px) 50vw, 410px"
                         alt={displayTitle} 
                         loading="lazy"
@@ -1130,6 +1134,7 @@ export default function Home() {
                         width="640"
                         height="360"
                         onError={(e) => {
+                          e.target.removeAttribute('srcset');
                           if (e.target.dataset.triedRaw !== 'true' && item.main_image_url && item.main_image_url !== thumbUrl) {
                             e.target.dataset.triedRaw = 'true';
                             e.target.src = item.main_image_url;

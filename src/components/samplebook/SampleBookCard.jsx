@@ -6,6 +6,7 @@ import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
 import { maruCatalogPath } from '../../utils/maruCatalogSeo';
 import { SamplebookToggle } from './SharedSamplebookControls';
+import ResponsiveImage from '../ui/ResponsiveImage';
 
 const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
     const autoCover = getAutoMatchedCover(book);
@@ -28,10 +29,13 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
         >
             <div className="sb-card-cover">
                 {coverSrc ? (
-                    <img
+                    <ResponsiveImage
                         src={coverSrc}
+                        sizes="(max-width: 679px) calc(100vw - 40px), 300px"
+                        widths={[256, 384, 640, 828]}
                         alt={`${book.brand ? `${book.brand} ` : ''}${book.title} 샘플북 표지`}
                         loading="lazy"
+                        decoding="async"
                         style={{ objectFit: book.coverFit || undefined }}
                         onError={(e) => {
                             e.target.style.display = 'none';

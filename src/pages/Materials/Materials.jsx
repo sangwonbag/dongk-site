@@ -1742,7 +1742,7 @@ export default function Materials() {
                 <>
                   <div className={`materials-grid${photoView ? " materials-grid-photos" : ""}`}>
                     {visibleProducts.map((m, idx) => (
-                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 8} compact={photoView}
+                      <MaterialCard key={m.id || `product-${idx}`} material={m} priority={idx < 2} compact={photoView}
                         shareSelected={draft.refs.includes(productRef(m))}
                         onShareToggle={productRef(m) ? () => draft.change(productRef(m)) : undefined} />
                     ))}

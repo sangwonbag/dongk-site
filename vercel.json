@@ -6,6 +6,51 @@
   },
   "cleanUrls": true,
   "trailingSlash": false,
+  "images": {
+    "sizes": [
+      96,
+      192,
+      256,
+      384,
+      640,
+      828,
+      1200,
+      1600
+    ],
+    "qualities": [
+      85,
+      90
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 86400,
+    "localPatterns": [
+      {
+        "pathname": "^/(images|samplebook-assets|assets)/.*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$",
+        "search": ""
+      }
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "^ymoshkaiwvnmhhcglpjj\\.supabase\\.co$",
+        "port": "",
+        "pathname": "^/storage/v1/object/public/materials/.*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$",
+        "search": ""
+      },
+      {
+        "protocol": "https",
+        "hostname": "^raw\\.githubusercontent\\.com$",
+        "port": "",
+        "pathname": "^/sangwonbag/dongk-site/[a-f0-9]{40}/public/images/.*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$",
+        "search": ""
+      }
+    ],
+    "dangerouslyAllowSVG": false,
+    "contentSecurityPolicy": "script-src 'none'; frame-src 'none'; sandbox;",
+    "contentDispositionType": "inline"
+  },
   "rewrites": [
     {
       "source": "/sitemap.xml",
@@ -24,7 +69,7 @@
       "destination": "/route-unavailable"
     },
     {
-      "source": "/((?!api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|knowledge(?:/|$)|knowledge-assets(?:/|$)|route-unavailable(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
+      "source": "/((?!_vercel/|api/|images/|assets/|samplebook-assets/|maru-catalogs(?:/|$)|product-index(?:/|$)|knowledge(?:/|$)|knowledge-assets(?:/|$)|route-unavailable(?:/|$)|samplebooks(?:/|$)|guide(?:/|$)|favicon|sitemap.xml|robots.txt|.*\\..*).*)",
       "destination": "/route-unavailable"
     }
   ],

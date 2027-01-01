@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import MainLayout from "../../components/layout/MainLayout";
 import { ProductImage } from "../../components/ui";
+import ResponsiveImage from "../../components/ui/ResponsiveImage";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { KAKAO_CHAT_URL } from "../../constants/contact";
 import { getValidGalleryImages, getDetailImage, getThumbnailImage } from "../../utils/galleryUtils";
@@ -1849,8 +1850,11 @@ export default function MaterialDetail() {
               >
                 {productImages[selectedImageIndex] && productImages[selectedImageIndex] !== "/images/no-image.svg" && !productImages[selectedImageIndex].includes("deco_tile.png") ? (
                   <>
-                    <img 
+                    <ResponsiveImage
                       src={productImages[selectedImageIndex]} 
+                      widths={[384, 640, 828, 1200, 1600]}
+                      quality={90}
+                      sizes="(max-width: 991px) calc(100vw - 32px), (max-width: 1280px) calc(55vw - 53px), 652px"
                       alt={uniSpec ? `${uniSeoName} 데코타일 ${uniSpec.size}${sitePhotos.has(productImages[selectedImageIndex]) ? " 실제 시공사진" : selectedImageIndex===0 ? " 원본 카탈로그 견본" : previewLabel(productImages[selectedImageIndex])}` : `${item.brand ? `${item.brand} ` : ''}${displayName || item.name} ${item.thickness ? `${item.thickness} ` : ''}자재 상세 이미지`} 
                       fetchPriority="high"
                       loading="eager"
@@ -1916,8 +1920,10 @@ export default function MaterialDetail() {
                         className={`showroom-thumb-box ${selectedImageIndex === idx ? "active" : ""}`}
                         onClick={() => setSelectedImageIndex(idx)}
                       >
-                        <img
+                        <ResponsiveImage
                           src={src}
+                          widths={[96, 192, 256]}
+                          sizes="(max-width: 991px) 64px, 72px"
                           loading="lazy"
                           decoding="async"
                           onError={() => handleImageError(src)}
@@ -3144,6 +3150,8 @@ export default function MaterialDetail() {
                       <div className="related-thumb-box">
                         <ProductImage 
                           src={rItem.thumbnail} 
+                          sizes="(max-width: 767px) calc((100vw - 52px) / 2), 293px"
+                          widths={[256, 384, 640, 828]}
                           alt={rItem.name} 
                           className="related-thumb-img"
                         />

@@ -172,6 +172,7 @@ test('samplebook cards retain both PDF anchors and isolate their interactions', 
     ['../../utils/brandUtils', { getComputedBrand: book => book.brand }],
     ['../../utils/maruCatalogSeo', { maruCatalogPath: () => null }],
     ['./SharedSamplebookControls', { SamplebookToggle: () => null }],
+    ['../ui/ResponsiveImage', () => null],
   ]);
   const cardRequire = name => {
     assert(dependencies.has(name), `Unexpected card dependency: ${name}`);
