@@ -8,6 +8,7 @@ import { HIDE_SUB_MATERIALS, isSubMaterialCategory } from '../config/categoryCon
 import { isProductSoldOut, cleanProductDescription } from './soldOutUtils.js';
 import { compareProductRecommendationPriority } from '../constants/brandPriority.js';
 import { getLxCatalogProduct } from './lxProductUtils.js';
+import { isImportedCatalogProduct, mapImportedProductRow } from './importedCatalog.mjs';
 
 let localMaterialsCache = null;
 let localMaterialsMap = null;
@@ -306,6 +307,11 @@ export async function fetchAllProducts(forceRefresh = false) {
 }
 
 export function mapProductRow(p) {
+  if (isImportedCatalogProduct(p)) {
+    const mapped = mapImportedProductRow(p);
+    const soldOut = isProductSoldOut(p);
+    return { ...mapped, is_sold_out: soldOut, isSoldOut: soldOut, description: cleanProductDescription(mapped.description) };
+  }
   const code = p.product_code || "";
   const rawBrand = p.brands?.name || "";
   const brandName = (rawBrand === '이건' || rawBrand === '이건마루') ? '이건마루' : (rawBrand.includes('한솔') ? '한솔홈데코' : rawBrand);
