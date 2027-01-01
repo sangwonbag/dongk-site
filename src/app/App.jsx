@@ -15,6 +15,7 @@ import Checkout from "../pages/Cart/Checkout";
 import EstimateRequest from "../pages/Estimate/EstimateRequest";
 import Login from "../pages/Login/Login";
 
+const SalesApp = React.lazy(() => import("../pages/SalesApp/SalesApp"));
 const SampleBooks = React.lazy(() => import("../pages/Samplebooks/SampleBooks"));
 const SharedSamplebook = React.lazy(() => import("../pages/Samplebooks/SharedSamplebook"));
 const Cases = React.lazy(() => import("../pages/Cases/Cases"));
@@ -122,6 +123,7 @@ export default function App() {
         <React.Suspense fallback={<MaterialsPageSkeleton />}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/sales" element={<SalesApp />} />
             <Route path="/samplebooks" element={<SampleBooks />} />
             <Route path="/shared-samplebook" element={<SharedSamplebook key={location.search} />} />
             <Route path="/materials" element={<Materials />} />
