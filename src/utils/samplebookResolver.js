@@ -112,6 +112,27 @@ export const getOriginalPdfLink = (book) => {
     }
 };
 
+// Fast copies must retain the reviewed original's complete page count.
+// Accept only root-relative files in the site's dedicated optimized PDF folder.
+export const getOptimizedPdfLink = (book) => {
+    if (!getOriginalPdfLink(book) ||
+        book.pdfOptimizedCheckMethod !== "content_preserving_optimization" ||
+        !Number.isSafeInteger(book.pdfOptimizedBytes) || book.pdfOptimizedBytes <= 0 ||
+        !Number.isSafeInteger(book.pdfPages) || book.pdfPages <= 0 ||
+        !Number.isSafeInteger(book.pdfOptimizedPages) || book.pdfOptimizedPages !== book.pdfPages ||
+        typeof book.pdfOptimized !== "string" ||
+        book.pdfOptimized !== book.pdfOptimized.trim() ||
+        !/^\/samplebook-assets\/optimized\/[A-Za-z0-9][A-Za-z0-9._-]*\.pdf$/.test(book.pdfOptimized)) {
+        return null;
+    }
+    const label = typeof book.pdfOptimizedLabel === "string" && book.pdfOptimizedLabel.trim()
+        ? book.pdfOptimizedLabel.trim() : "빠른 PDF 보기";
+    return {
+        url: book.pdfOptimized,
+        label: `${label} (${book.pdfOptimizedPages}쪽 · ${(book.pdfOptimizedBytes / 1_000_000).toFixed(1)}MB)`
+    };
+};
+
 export const getSampleBookTarget = (book) => {
     if (!book) {
         return {
