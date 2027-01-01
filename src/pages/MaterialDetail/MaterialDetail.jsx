@@ -1,4 +1,6 @@
 import { vatIncluded } from "../../utils/vatIncluded.js";
+import { isImportedCatalogProduct } from "../../utils/importedCatalog.mjs";
+import ImportedProductDetails from "../../components/product/ImportedProductDetails.jsx";
 import { isCaseForMaterial, splitCaseMaterials } from "../../utils/constructionCaseMatcher";
 import { getCasePhotos, getMaterialCasePhotos } from "../../utils/constructionPreview.js";
 import maruGrids from "../../generated/maruGrids.json";
@@ -575,6 +577,7 @@ const getVirtualSpaceExamples = (product, galleryImages) => {
 
 const enrichProduct = (raw) => {
   if (!raw) return null;
+  if (isImportedCatalogProduct(raw)) return { ...raw };
   let enriched = enrichUniCatalogProduct({ ...raw });
   if (enriched.brand === '이건') {
     const eagonInfo = getEagonInfo(enriched.line || enriched.description || enriched.name || "");
@@ -731,6 +734,7 @@ export default function MaterialDetail() {
   const initialData = location.state?.initialProduct || getCachedProduct(rawId);
 
   const [item, setItem] = useState(() => enrichProduct(initialData));
+  const isImported = isImportedCatalogProduct(item);
   const isSoldOut = useMemo(() => isProductSoldOut(item), [item]);
   // 관리자·직원은 DB에 등록된 상품 매출가를 볼 수 있다. 다른 고객의 가격 노출은 기존 KCC 정책만 유지한다.
   const isKccDeco = isKccDecotileProduct(item);
@@ -927,6 +931,12 @@ export default function MaterialDetail() {
   // 2. Load Gallery Images
   useEffect(() => {
     if (!item) return;
+    if (isImportedCatalogProduct(item)) {
+      setRawImages({});
+      setBrokenImages(new Set());
+      setSelectedImageIndex(0);
+      return;
+    }
 
     let alive = true;
 
@@ -968,6 +978,11 @@ export default function MaterialDetail() {
   // Generate finalized deduplicated images array
   const galleryCandidates = useMemo(() => {
     if (!item) return ["/images/no-image.svg"];
+    if (isImportedCatalogProduct(item)) {
+      const registered = [getProductImageUrl(item), ...detailImagesList.map(image => image.url || image.image_url)]
+        .filter(url => url && url !== '/images/no-image.svg' && !brokenImages.has(url));
+      return registered.length ? [...new Set(registered)] : ['/images/no-image.svg'];
+    }
 
     const candidates = [];
 
@@ -1082,6 +1097,7 @@ export default function MaterialDetail() {
   const productImages = useMemo(
     () => {
       const unique = uniqueGallery(galleryCandidates, galleryIdentities);
+      if (isImportedCatalogProduct(item)) return unique;
       const images = addDecoGrid(item, unique, decoGrids, brokenImages, id);
       const previews = item?.category === "마루" ? maruGrids : carpetGrids;
       const views = addCarpetViews(item, images, previews, brokenImages, id);
@@ -1525,7 +1541,7 @@ export default function MaterialDetail() {
     return formatProductTitle(item);
   })();
 
-  const uniSpec = getUniCatalogSpec(item);
+  const uniSpec = isImported ? null : getUniCatalogSpec(item);
   const currentSpec = selectedOption ? selectedOption.spec : (item.specs?.size || item.spec || "");
   const currentPacking = selectedOption?.package || item.catalogPacking || item.specs?.packing || unitLabel + " 단위 판매";
 
@@ -1689,6 +1705,7 @@ export default function MaterialDetail() {
 
   const spaceExamples = (() => {
     if (!item) return [];
+    if (isImportedCatalogProduct(item)) return [];
     if ((item.brand === '이건' || item.brand === '이건마루' || isEagonProduct(item)) && eagonInfo) {
       const mainImage = resolveEagonProductImage(item);
       
@@ -1732,7 +1749,7 @@ export default function MaterialDetail() {
   const seoThickness = item.thickness || item.specs?.thickness || "";
   const seoPacking = item.specs?.packing || item.packing || "";
   const seoUnit = getProductUnit(item);
-  const seoAdhesive = isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "");
+  const seoAdhesive = isImported ? '' : isDecoTile(item) ? "데코타일 본드" : (item.adhesive || "");
 
   const detailSeoDescription = uniSpec ? `${uniSeoName} 데코타일 ${uniSpec.thickness}, ${uniSpec.size}, ${uniSpec.packing}, 1박스 ${uniSpec.area}. KDF 2023 카탈로그와 제품 견본을 확인하고 동경바닥재에서 자재 공급·시공 견적을 문의하세요.` : targetedSeo?.description || `${brandName} ${item.category || ''} ${displayName || item.code || ''}. ${seoThickness ? `두께: ${seoThickness}, ` : ''}${seoSize ? `규격: ${seoSize}, ` : ''}${seoPacking ? `포장: ${seoPacking}, ` : ''}${seoUnit ? `단위: ${seoUnit}, ` : ''}${seoAdhesive ? `권장접착제: ${seoAdhesive}. ` : ''}동경바닥재 정품 자재 규격을 확인하고 납품·시공 견적을 문의하세요.`.replace(/\s+/g, ' ').trim();
 
@@ -1917,7 +1934,9 @@ export default function MaterialDetail() {
             {/* Right Column: Info & Options */}
             <div className="showroom-meta-data">
               <div className="product-brand-badge">
-                {item.brand === '동화' || item.brand === '구정' ? (
+                {isImported ? (
+                  <><span className="brand-name">{item.brand}</span><span className="divider">·</span><span className="category-name">{item.category}</span></>
+                ) : item.brand === '동화' || item.brand === '구정' ? (
                   <>
                     <span className="category-name">{item.category}</span>
                     <span className="divider" style={{ margin: '0 6px', color: '#94a3b8' }}>&gt;</span>
@@ -2086,7 +2105,7 @@ export default function MaterialDetail() {
                 {isSoldOut && (
                   <span className="showroom-soldout-badge">일시 품절</span>
                 )}
-                {uniSeoName ? uniSeoName : isLxPrestigeProduct(item)
+                {isImported ? displayName : uniSeoName ? uniSeoName : isLxPrestigeProduct(item)
                   ? formatProductTitle(item)
                   : isLxEconoPlusProduct(item)
                   ? `에코노플러스 ${item.code || ''} ${item.pattern_name || item.name || ''}`.trim()
@@ -2182,7 +2201,7 @@ export default function MaterialDetail() {
               </section>
 
               {/* Technical Specifications Highlights */}
-              <div className="quick-tech-specs">
+              {isImported ? <ImportedProductDetails product={item} compact /> : <div className="quick-tech-specs">
                 <div className="tech-spec-item">
                   <span className="tech-label">{isKccTrendy || isLxCatalogProduct(item) ? "제품 규격" : isDongshinDeco || isJaeyoungDeco ? "공식 규격" : (item.brand === 'KCC' && item.category === '데코타일' ? "전체 규격" : "규격")}</span>
                   <span className="tech-value">
@@ -2273,6 +2292,7 @@ export default function MaterialDetail() {
                 </div>
               </div>
 
+              }
               {/* Eagon Sibling Specs Selector ("제공되는 다른 규격") */}
               {isEagonProduct(item) && eagonSiblingSpecs.length > 0 && (
                 <div className="detail-eagon-specs" style={{
@@ -2391,7 +2411,7 @@ export default function MaterialDetail() {
                 {isDecoTile(item) && <p className="detail-shipping-notice-free">{DELIVERY_NOTE}</p>}
               </section>
 
-              {isKccTrendy ? (
+              {isImported ? <ImportedProductDetails product={item} /> : isKccTrendy ? (
                 <>
                   {/* B. 제품 상세 규격 */}
                   <section className="detail-doc-section">
@@ -2883,7 +2903,7 @@ export default function MaterialDetail() {
               {/* Show actual published installations for this exact material first. */}
               <ConstructionCaseExamples onCasesLoaded={setGalleryCases} material={item} fallback={
                 <>
-                  {!isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
+                  {!isImported && !isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
                                   <section className="detail-doc-section">
                                     <h2 className="doc-section-title">이 자재가 적용된 공간 예시</h2>
                                     <div className="doc-accent-bar"></div>
@@ -2917,7 +2937,7 @@ export default function MaterialDetail() {
               } />
 
               {/* Guidelines Section */}
-              {!isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
+              {!isImported && !isDongshinDeco && !isLxPrestigeProduct(item) && !isJaeyoungDeco && !isNox && !isLxCatalogProduct(item) && (
                 <section className="detail-doc-section">
                   <h2 className="doc-section-title">시공 전 유의 사항 안내</h2>
                   <div className="doc-accent-bar"></div>

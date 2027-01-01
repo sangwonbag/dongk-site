@@ -1,6 +1,7 @@
 // src/services/productDetailImageService.js
 import { supabase } from '../lib/supabaseClient.js';
 import { imageManifest } from '../data/materialImageManifest.generated.js';
+import { isImportedCatalogProduct } from '../utils/importedCatalog.mjs';
 
 const TRENDY_450_BASE = '/images/Thumbnail_Image/materials/데코타일/KCC/트렌디/KCC_센스타일_트랜디_450각_이미지';
 const TRENDY_600_BASE = '/images/Thumbnail_Image/materials/데코타일/KCC/트렌디/KCC_센스타일_트랜디_600각_이미지';
@@ -1050,6 +1051,11 @@ export async function getProductDetailImages(productId, productCode = '', produc
       }
     } catch (err) {
       console.warn('[productDetailImageService] Database query failed, checking fallback:', err);
+    }
+
+    if (isImportedCatalogProduct(product)) {
+      detailImagesCache.set(cacheKey, []);
+      return [];
     }
 
     // Priority Fallback for 동신 데코타일 카탈로그 이미지 매핑 (원장 -> 확장/2x2 -> 시공예시)

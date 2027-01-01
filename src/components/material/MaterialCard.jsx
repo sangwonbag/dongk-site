@@ -19,6 +19,7 @@ import { getUniCatalogSpec, enrichUniCatalogProduct } from '../../utils/uniCatal
 import './MaterialCard.css';
 import { SamplebookToggle } from '../samplebook/SharedSamplebookControls';
 import { metadataByCode, metadataById } from '../../data/productSearchMetadata.generated';
+import { isImportedCatalogProduct, importedProductFacts } from '../../utils/importedCatalog.mjs';
 
 
 const isDirectPricingCategory = (product) => {
@@ -30,8 +31,10 @@ const isDirectPricingCategory = (product) => {
 // Cache only verified published examples matched by product ID. No generic/incorrect room imagery.
 const constructionPreviewCache = new Map();
 const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = false, shareSelected, onShareToggle, compact = false }) => {
-    const material = useMemo(() => enrichUniCatalogProduct(rawMaterial), [rawMaterial]);
-    const uniSpec = getUniCatalogSpec(material);
+    const material = useMemo(() => isImportedCatalogProduct(rawMaterial) ? rawMaterial : enrichUniCatalogProduct(rawMaterial), [rawMaterial]);
+    const isImported = isImportedCatalogProduct(material);
+    const importedFacts = isImported ? importedProductFacts(material) : null;
+    const uniSpec = isImported ? null : getUniCatalogSpec(material);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const currentQuery = (searchParams.get('q') || searchParams.get('search') || '').trim();
@@ -79,6 +82,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
     };
 
     const meta = useMemo(() => {
+        if (isImportedCatalogProduct(material)) return null;
         const codeKey = (material?.code || material?.product_code || '').trim().toUpperCase();
         return material?.searchMetadata || metadataByCode.get(codeKey) || metadataById.get(String(material?.id).toLowerCase()) || null;
     }, [material]);
@@ -387,7 +391,13 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                     </div>
                 )}
                 
-                {!compact && ((material.brand === 'KCC' || material.brand === 'KCC글라스' || (material.brand && material.brand.includes('KCC'))) && material.category === '데코타일' ? (
+                {!compact && (isImported ? (
+                    <div className="card-meta">
+                        {[["코드", importedFacts.code], ["두께", importedFacts.thickness], ["규격", importedFacts.size]].map(([label, value]) => (
+                            <div className="card-meta-item" key={label}><span className="meta-label">{label}</span><span className="meta-value">{value}</span></div>
+                        ))}
+                    </div>
+                ) : ((material.brand === 'KCC' || material.brand === 'KCC글라스' || (material.brand && material.brand.includes('KCC'))) && material.category === '데코타일' ? (
                     <div className="card-meta">
                         <div className="card-meta-item">
                             <span className="meta-label">제품군</span>
@@ -553,7 +563,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                             </div>
                         )}
                     </div>
-                ))}
+                )))}
 
                 {!compact && <div className="card-price-row">
                     <div className="card-price-container" data-nosnippet="">
@@ -567,7 +577,7 @@ const MaterialCard = ({ material: rawMaterial, priority = false, hidePrice = fal
                         )}
                     </div>
                     <span className="card-delivery-badge">
-                        {uniSpec ? "동일 브랜드 50평 이상 무료배송" : isDecoTile(material) ? "50평(50박스) 이상 무료배송" : (material.category === '장판' ? "m 단위 절단" : "전문 배송")}
+                        {isImported ? "배송 조건 문의" : uniSpec ? "동일 브랜드 50평 이상 무료배송" : isDecoTile(material) ? "50평(50박스) 이상 무료배송" : (material.category === '장판' ? "m 단위 절단" : "전문 배송")}
                     </span>
 
                 </div>}
