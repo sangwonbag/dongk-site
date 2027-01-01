@@ -2918,11 +2918,17 @@ export default function MaterialDetail() {
                                       {spaceExamples.map((ex, idx) => (
                                         <div key={idx} className={`virtual-space-card ${item.category === '벽지' ? 'category-wall' : 'category-floor'}`}>
                                           <div className="space-card-img-wrapper">
-                                            <img 
+                                            <ResponsiveImage
                                               src={ex.image} 
+                                              widths={[384, 640, 828]}
+                                              quality={85}
+                                              sizes="(max-width: 991px) calc(100vw - 68px), (max-width: 1280px) calc((100vw - 528px) / 3), 251px"
                                               alt={ex.title} 
                                               className="space-card-img"
+                                              loading="lazy"
+                                              decoding="async"
                                               onError={(e) => { 
+                                                e.target.removeAttribute('srcset');
                                                 e.target.onerror = null; 
                                                 e.target.src = item.thumbnail || "/images/no-image.svg"; 
                                               }}
