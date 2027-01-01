@@ -1,4 +1,4 @@
-import { matchMaterialFromText } from './caseMaterialUtils.js';
+import { matchMaterialFromText } from './publicCaseMaterialUtils.js';
 
 const SPACE_TYPE_RULES = [
   { pattern: /단독주택/, label: '단독주택' },

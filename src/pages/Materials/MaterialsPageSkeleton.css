@@ -2,6 +2,50 @@
    Dongkyung Flooring (동경바닥재) - Materials Page Skeleton CSS
    ========================================================================== */
 
+/* This is also the route Suspense fallback, before Materials.css is loaded. */
+.materials-container.skeleton-pulse-active {
+  width: 100%;
+  min-width: 0;
+  padding: 24px 24px 80px;
+}
+
+.skeleton-pulse-active .materials-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.skeleton-pulse-active .materials-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 1199px) {
+  .skeleton-pulse-active .materials-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991px) {
+  .skeleton-pulse-active .materials-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .materials-container.skeleton-pulse-active {
+    padding: 12px 16px 60px;
+  }
+
+  .skeleton-pulse-active .materials-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
 /* Shimmer animation keyframe */
 @keyframes skeleton-shimmer-sweep {
   0% {

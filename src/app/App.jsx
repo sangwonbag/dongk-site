@@ -6,14 +6,14 @@ import AuthModal from "../components/auth/AuthModal";
 import LazyErrorBoundary from "../components/ui/LazyErrorBoundary";
 import MaterialsPageSkeleton from "../pages/Materials/MaterialsPageSkeleton";
 import AdminRoute from "../components/auth/AdminRoute";
-// Customer-facing pages: Core routes statically imported, secondary routes lazy loaded
+// Keep the landing page immediate; load other visitor pages when their route opens.
 import Home from "../pages/Home/Home";
-import Materials from "../pages/Materials/Materials";
-import MaterialDetail from "../pages/MaterialDetail/MaterialDetail";
-import Cart from "../pages/Cart/Cart";
-import Checkout from "../pages/Cart/Checkout";
-import EstimateRequest from "../pages/Estimate/EstimateRequest";
-import Login from "../pages/Login/Login";
+const Materials = React.lazy(() => import("../pages/Materials/Materials"));
+const MaterialDetail = React.lazy(() => import("../pages/MaterialDetail/MaterialDetail"));
+const Cart = React.lazy(() => import("../pages/Cart/Cart"));
+const Checkout = React.lazy(() => import("../pages/Cart/Checkout"));
+const EstimateRequest = React.lazy(() => import("../pages/Estimate/EstimateRequest"));
+const Login = React.lazy(() => import("../pages/Login/Login"));
 
 const SampleBooks = React.lazy(() => import("../pages/Samplebooks/SampleBooks"));
 const SharedSamplebook = React.lazy(() => import("../pages/Samplebooks/SharedSamplebook"));

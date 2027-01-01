@@ -30,6 +30,9 @@
   --gray: var(--bg-alt); /* legacy background, NOT a text token */
   --intro-bg: var(--bg-alt);
   --text-main: var(--text);
+  /* Shared product cards and checkout must not depend on detail-route CSS. */
+  --text-light-gray: var(--text-light);
+  --accent-showroom-green: var(--point-gold);
   
   --point-accent: #171717; /* 최소한의 단정한 억센트 */
   --point-orange: #B57A50;
