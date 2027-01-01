@@ -192,7 +192,7 @@ export function createProductMeta(item, baseUrl = 'https://dkfloor.co.kr') {
     <article style="max-width:1000px;margin:0 auto;padding:20px;font-family:Pretendard,sans-serif">
       <nav><a href="/">홈</a> &gt; <a href="/materials">자재찾기</a> &gt; <a href="/product-index">전체 제품 목록</a> &gt; ${htmlEscape(displayName)}</nav>
       <h1>${htmlEscape(displayName)}</h1>
-      <img src="${htmlEscape(imageUrl)}" alt="${htmlEscape(uni ? displayName+' 데코타일 ' + uni.size + ' 원본 카탈로그 견본' : displayName)}" style="max-width:100%;width:480px" />
+      <img src="${htmlEscape(imageUrl)}" alt="${htmlEscape(uni ? displayName+' 데코타일 ' + uni.size + ' 원본 카탈로그 견본' : displayName)}" loading="lazy" decoding="async" style="max-width:100%;width:480px" />
       <h2>자재 상세 정보</h2>
       <table><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${htmlEscape(label)}</th><td>${htmlEscape(value)}</td></tr>`).join('')}</tbody></table>
       ${item.description ? `<p>${htmlEscape(item.description)}</p>` : ''}

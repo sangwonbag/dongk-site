@@ -6,11 +6,19 @@ import { transformSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IMAGE_WIDTHS, IMAGE_QUALITIES, optimizableImageSource, getResponsiveImageProps } from '../src/utils/responsiveImage.js';
+import { createProductMeta } from '../scripts/lib/seoHtml.mjs';
 
 const origin = 'https://dkfloor.co.kr';
 const storage = 'https://ymoshkaiwvnmhhcglpjj.supabase.co/storage/v1/object/public/materials/';
 const pinned = `https://raw.githubusercontent.com/sangwonbag/dongk-site/${'a'.repeat(40)}/public/images/`;
 const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+
+test('the hidden startup SEO product snapshot does not eagerly fetch an extra full-size original', () => {
+  const meta = createProductMeta({ id: 'test-image', name: 'Test material', brand: 'Test', category: '마루', thumbnail: '/images/floor.jpg' });
+  assert.match(meta.contentHtml, /<img[^>]+loading="lazy"[^>]+decoding="async"/);
+  assert.match(meta.contentHtml, /src="https:\/\/dkfloor\.co\.kr\/images\/floor\.jpg"/);
+  assert.equal(meta.ogImage, 'https://dkfloor.co.kr/images/floor.jpg');
+});
 const accepted = [
   ['/images/floor.jpg', '/images/floor.jpg'],
   ['/samplebook-assets/covers/book.PNG', '/samplebook-assets/covers/book.PNG'],

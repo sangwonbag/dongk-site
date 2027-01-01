@@ -65,7 +65,7 @@ async function runPrerender() {
         '장 / ' + row.coverage + '㎡ · ' + row.quantity + '박스</li>').join('') +
       '</ul><p>' + link(['재단 여유율별 박스 수 계산', '/guide/decotile-quantity']) + '</p></section>' : '';
     const photos = (g.photos || []).map(p =>
-      `<a href="${htmlEscape(p.href)}" style="display:block;color:inherit"><img src="${htmlEscape(p.src)}" alt="${htmlEscape(p.alt)}" style="width:100%;height:auto;display:block"><strong>${htmlEscape(p.caption)}</strong> · 사진 ${p.count}장 보기</a>`
+      `<a href="${htmlEscape(p.href)}" style="display:block;color:inherit"><img src="${htmlEscape(p.src)}" alt="${htmlEscape(p.alt)}" loading="lazy" decoding="async" style="width:100%;height:auto;display:block"><strong>${htmlEscape(p.caption)}</strong> · 사진 ${p.count}장 보기</a>`
     ).join('');
     const gallery = photos ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px">${photos}</div><p><a href="/estimate/request">자재·시공 견적 문의</a></p>` : '';
     const sections = (g.sections || []).map(s =>
