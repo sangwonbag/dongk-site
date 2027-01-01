@@ -4,6 +4,7 @@ import { MapPin, Box, Edit2, Eye, EyeOff, ArrowUpRight, ZoomIn } from 'lucide-re
 import { getCaseImageUrl, getCaseImageSrcSet } from '../../utils/caseImageUtils';
 import { resolveCaseMaterialLinks } from '../../utils/caseMaterialUtils';
 import { formatCaseTitle } from '../../utils/caseTitleUtils';
+import ResponsiveImage from '../../components/ui/ResponsiveImage';
 
 const MAX_VISIBLE_GALLERY = 3;
 
@@ -23,9 +24,11 @@ function CaseHeroImage({ rawUrl, alt, prioritize }) {
           <div className="skeleton-shimmer"></div>
         </div>
       )}
-      <img
+      <ResponsiveImage
         src={imageError ? '/images/no-image.svg' : (useFallbackToRaw ? rawUrl : thumbnailUrl)}
         srcSet={imageError || useFallbackToRaw ? undefined : srcSet}
+        optimize={!useFallbackToRaw && !imageError}
+        widths={[384, 640, 828, 1200]}
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
         alt={alt}
         className="case-image"
@@ -115,14 +118,17 @@ function CaseCardComponent({
                   onClick={() => onOpenLightbox(item, idx)}
                   aria-label={`${displayTitle} 현장 사진 ${idx + 1} 크게 보기`}
                 >
-                  <img
+                  <ResponsiveImage
                     src={thumbUrl}
+                    widths={[96, 192, 256, 384]}
+                    sizes="(max-width: 640px) calc((100vw - 104px) / 2), 120px"
                     alt={`${displayTitle} 현장 사진 ${idx + 1}`}
                     loading="lazy"
                     decoding="async"
                     width="120"
                     height="90"
                     onError={(e) => {
+                      e.target.removeAttribute('srcset');
                       if (e.target.dataset.triedRaw !== 'true' && rawUrl && rawUrl !== thumbUrl) {
                         e.target.dataset.triedRaw = 'true';
                         e.target.src = rawUrl;

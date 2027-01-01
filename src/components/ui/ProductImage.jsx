@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import ResponsiveImage from "./ResponsiveImage";
 import {
   ensureManifestsLoaded,
   getProductImageCandidates,
@@ -36,7 +37,9 @@ export default function ProductImage({
   className = "",
   style = {},
   fit = "contain",
-  priority = false
+  priority = false,
+  sizes = "300px",
+  widths = [256, 384, 640, 828]
 }) {
   const [manifestVersion, setManifestVersion] = useState(() => (isManifestLoaded() ? 1 : 0));
   const [candidateIndex, setCandidateIndex] = useState(0);
@@ -150,9 +153,11 @@ export default function ProductImage({
       ) : (
         <div className="product-image-wrapper">
           {!isLoaded && <div className="product-image-skeleton" aria-hidden="true" />}
-          <img
+          <ResponsiveImage
             key={currentSrc}
             src={currentSrc}
+            sizes={sizes}
+            widths={widths}
             alt={alt || "상품 이미지"}
             className={`${className} ${isLoaded ? "is-loaded" : "is-loading"}`.trim()}
             loading={priority ? "eager" : "lazy"}

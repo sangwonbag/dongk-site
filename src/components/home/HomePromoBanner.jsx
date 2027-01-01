@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { preloadRoute } from "../../utils/routePreloader";
+import ResponsiveImage from "../ui/ResponsiveImage";
 import promoBanner1Kcc from "../../assets/banners/promo-banner-1-kcc.jpg";
 import promoBanner2FreeDelivery from "../../assets/banners/promo-banner-2-free-delivery.jpg";
 import promoBanner3Construction from "../../assets/banners/promo-banner-3-construction.jpg";
@@ -152,16 +153,22 @@ export default function HomePromoBanner() {
                     {!isFailed ? (
                       <>
                         {/* Subtle ambient fill on wide PC screens so 16:9 image never stretches or crops */}
-                        <img
+                        <ResponsiveImage
                           src={slide.imageUrl}
+                          widths={[384, 640, 828, 1200]}
+                          quality={90}
+                          sizes="(max-width: 768px) calc(100vw - 32px), (max-width: 1280px) calc(100vw - 48px), 1232px"
                           alt=""
                           aria-hidden="true"
                           className="promo-slide-ambient-bg"
                           loading={idx === 0 ? "eager" : "lazy"}
                           decoding="async"
                         />
-                        <img
+                        <ResponsiveImage
                           src={slide.imageUrl}
+                          widths={[384, 640, 828, 1200]}
+                          quality={90}
+                          sizes="(max-width: 768px) calc(100vw - 32px), (max-width: 1280px) calc(100vw - 48px), 1232px"
                           alt={slide.imageAlt}
                           className="promo-slide-full-img"
                           loading={idx === 0 ? "eager" : "lazy"}
