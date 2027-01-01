@@ -1,0 +1,125 @@
+[
+  {
+    "id": "lx-xcomfort-2025",
+    "output": "public/samplebook-assets/lx/lx-xcomfort-2025-9e1d5d70123a.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-xcomfort-2025-9e1d5d70123a.0.part",
+      "catalog-parts/lx/lx-xcomfort-2025-9e1d5d70123a.1.part",
+      "catalog-parts/lx/lx-xcomfort-2025-9e1d5d70123a.2.part"
+    ],
+    "sha256": "9e1d5d70123a702e37abe859597673c50654874cd296203a6fd43b5a71bf84de",
+    "bytes": 29130869,
+    "pages": 29
+  },
+  {
+    "id": "lx-unhaengmok-2025",
+    "output": "public/samplebook-assets/lx/lx-unhaengmok-2025-997ba12d66d0.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-unhaengmok-2025-997ba12d66d0.0.part",
+      "catalog-parts/lx/lx-unhaengmok-2025-997ba12d66d0.1.part"
+    ],
+    "sha256": "997ba12d66d0d26f3c3a2ff0192786c1ab31d287cdc45a3c7401bf8ab0377f23",
+    "bytes": 16294174,
+    "pages": 17
+  },
+  {
+    "id": "lx-jiasarang-2025",
+    "output": "public/samplebook-assets/lx/lx-jiasarang-2025-e1c7f6c0a948.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-jiasarang-2025-e1c7f6c0a948.0.part",
+      "catalog-parts/lx/lx-jiasarang-2025-e1c7f6c0a948.1.part"
+    ],
+    "sha256": "e1c7f6c0a9486d045c74fb8a9e6cab38647ef7425c2a8d59d00f69ab23d4f8e7",
+    "bytes": 17593284,
+    "pages": 23
+  },
+  {
+    "id": "lx-jiasorijam-2025",
+    "output": "public/samplebook-assets/lx/lx-jiasorijam-2025-bdc3d71b7396.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-jiasorijam-2025-bdc3d71b7396.0.part",
+      "catalog-parts/lx/lx-jiasorijam-2025-bdc3d71b7396.1.part",
+      "catalog-parts/lx/lx-jiasorijam-2025-bdc3d71b7396.2.part",
+      "catalog-parts/lx/lx-jiasorijam-2025-bdc3d71b7396.3.part"
+    ],
+    "sha256": "bdc3d71b73966b9690e07ecb2bfc20ddf260cc87d83a6e2a65fe317e2552e979",
+    "bytes": 32194348,
+    "pages": 29
+  },
+  {
+    "id": "lx-jiajayeonae-2026",
+    "output": "public/samplebook-assets/lx/lx-jiajayeonae-2026-7040d99cdebc.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-jiajayeonae-2026-7040d99cdebc.0.part",
+      "catalog-parts/lx/lx-jiajayeonae-2026-7040d99cdebc.1.part",
+      "catalog-parts/lx/lx-jiajayeonae-2026-7040d99cdebc.2.part",
+      "catalog-parts/lx/lx-jiajayeonae-2026-7040d99cdebc.3.part"
+    ],
+    "sha256": "7040d99cdebcc580060efc16b8e5d53b05af532200ec32f917d34783104de134",
+    "bytes": 38548536,
+    "pages": 29
+  },
+  {
+    "id": "lx-botanic-2025",
+    "output": "public/samplebook-assets/lx/lx-botanic-2025-f9c1a18c0d2f.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-botanic-2025-f9c1a18c0d2f.0.part",
+      "catalog-parts/lx/lx-botanic-2025-f9c1a18c0d2f.1.part",
+      "catalog-parts/lx/lx-botanic-2025-f9c1a18c0d2f.2.part",
+      "catalog-parts/lx/lx-botanic-2025-f9c1a18c0d2f.3.part",
+      "catalog-parts/lx/lx-botanic-2025-f9c1a18c0d2f.4.part"
+    ],
+    "sha256": "f9c1a18c0d2fc8150f3ba083b950028d5f969d1ed3024b65a5b21ef7adafa868",
+    "bytes": 47869399,
+    "pages": 44
+  },
+  {
+    "id": "lx-prestige-2025",
+    "output": "public/samplebook-assets/lx/lx-prestige-2025-5d440d10f549.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.0.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.1.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.2.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.3.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.4.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.5.part",
+      "catalog-parts/lx/lx-prestige-2025-5d440d10f549.6.part"
+    ],
+    "sha256": "5d440d10f5494e22868dac3d94afa0d96d10c783a3a85de6e09ea5f7014960b3",
+    "bytes": 70552044,
+    "pages": 22
+  },
+  {
+    "id": "lx-house-2025",
+    "output": "public/samplebook-assets/lx/lx-house-2025-86278bc6b843.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.0.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.1.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.2.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.3.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.4.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.5.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.6.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.7.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.8.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.9.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.10.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.11.part",
+      "catalog-parts/lx/lx-house-2025-86278bc6b843.12.part"
+    ],
+    "sha256": "86278bc6b8432cbe941d31bf5d9625f702d2dd7af405d9e5d5429d0212403bcf",
+    "bytes": 125832087,
+    "pages": 27
+  },
+  {
+    "id": "lx-housestyle-2025",
+    "output": "public/samplebook-assets/lx/lx-housestyle-2025-320b44d6262d.pdf",
+    "parts": [
+      "catalog-parts/lx/lx-housestyle-2025-320b44d6262d.0.part",
+      "catalog-parts/lx/lx-housestyle-2025-320b44d6262d.1.part"
+    ],
+    "sha256": "320b44d6262dd3a97553e58c3a6b52808e525923ecc0ea5111f680e1e642e0fa",
+    "bytes": 13986350,
+    "pages": 25
+  }
+]
