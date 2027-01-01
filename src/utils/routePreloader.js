@@ -1,9 +1,10 @@
 /**
- * Preloads page chunk JS modules in the background on hover/touch or idle.
- * Since primary visitor routes are statically imported in App.jsx, preloading is a no-op.
+ * Stable hook for navigation controls. Routes load on demand in App.jsx;
+ * automatic idle preloading stays disabled so mobile visitors do not download
+ * catalogue/search data for pages they have not opened.
  */
 export function preloadRoute(path) {
-  // Primary routes are pre-bundled in main bundle index.js
+  // Intentionally no background request.
 }
 
 export function setupIdlePreload() {

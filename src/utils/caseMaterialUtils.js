@@ -1,52 +1,8 @@
 import { materials } from '../data/materials.db.js';
-import { normalizeCaseBrand, normalizeCaseCode, splitCaseMaterials, caseChunkHasSku } from './constructionCaseMatcher.js';
+import { createCaseMaterialResolver } from './caseMaterialResolver.js';
 
-// Verified active DB-only material (not present in the static catalog).
-const supplementalMaterials = [{ id: '데코타일-대진-dot8220', code: 'DOT8220', brand: '대진' }];
-const materialById = new Map();
-const materialsByBrand = new Map();
-for (const m of [...materials, ...supplementalMaterials]) {
-  if (m.id) materialById.set(String(m.id).toLowerCase(), m);
-  const brand = normalizeCaseBrand(m.brand);
-  if (brand) {
-    if (!materialsByBrand.has(brand)) materialsByBrand.set(brand, []);
-    materialsByBrand.get(brand).push(m);
-  }
-}
-
-export function matchMaterialFromText(text, inheritedBrand = '') {
-  const brand = normalizeCaseBrand(text) || inheritedBrand;
-  if (!brand || !text) return null;
-  const matches = (materialsByBrand.get(brand) || []).filter(m => caseChunkHasSku(text, m.code));
-  return matches.length === 1 ? matches[0] : null;
-}
-
-export function resolveCaseMaterialLinks(caseItem) {
-  if (!caseItem) return [];
-  const p = caseItem.products || {};
-  const primary = p.slug ? (materialById.get(String(p.slug).toLowerCase()) ||
-    { id: p.slug, code: p.product_code }) : null;
-  const summary = String(caseItem.material_summary || '').trim();
-  const inheritedBrand = normalizeCaseBrand(summary) || normalizeCaseBrand(caseItem.title);
-  const chunks = splitCaseMaterials(summary);
-  if (!chunks.length && primary) chunks.push(p.name || p.product_code || '시공 자재 상세');
-  const result = chunks.map(chunk => {
-    const isPrimary = primary && (chunks.length === 1 || caseChunkHasSku(chunk, p.product_code));
-    const match = isPrimary ? primary : matchMaterialFromText(chunk, inheritedBrand);
-    return {
-      label: chunk,
-      path: match?.id ? '/materials/' + encodeURIComponent(match.id) : null,
-      isDirectDetail: Boolean(match?.id),
-      code: match?.code || ''
-    };
-  });
-  // Do not lose a valid joined product if the legacy summary omitted its SKU.
-  if (primary && !result.some(link => link.path === '/materials/' + encodeURIComponent(primary.id))) {
-    result.unshift({ label: p.name || p.product_code, path: '/materials/' + encodeURIComponent(primary.id),
-      isDirectDetail: true, code: primary.code || '' });
-  }
-  return result;
-}
+// Admin consumers retain complete catalog objects and the existing search API.
+export const { matchMaterialFromText, resolveCaseMaterialLinks } = createCaseMaterialResolver(materials);
 
 // Admin selection: resolve an exact active slug, never a partial product code
 // or an arbitrary first row from a different manufacturer.

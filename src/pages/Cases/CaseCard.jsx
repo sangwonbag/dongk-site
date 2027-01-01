@@ -2,7 +2,7 @@ import React, { useState, memo, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Box, Edit2, Eye, EyeOff, ArrowUpRight, ZoomIn } from 'lucide-react';
 import { getCaseImageUrl, getCaseImageSrcSet } from '../../utils/caseImageUtils';
-import { resolveCaseMaterialLinks } from '../../utils/caseMaterialUtils';
+import { resolveCaseMaterialLinks } from '../../utils/publicCaseMaterialUtils';
 import { formatCaseTitle } from '../../utils/caseTitleUtils';
 import ResponsiveImage from '../../components/ui/ResponsiveImage';
 

@@ -4,7 +4,7 @@ import MainLayout from "../../components/layout/MainLayout";
 import LazySection from "../../components/common/LazySection";
 import SEO from "../../components/seo/SEO";
 import { HOME_JSON_LD, HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "../../data/localBusinessSeo.js";
-import { ProductImage } from "../../components/ui";
+import HomeProductImage from "../../components/home/HomeProductImage";
 import ResponsiveImage from "../../components/ui/ResponsiveImage";
 import HomePromoBanner from "../../components/home/HomePromoBanner";
 import { KAKAO_CHAT_URL, OFFICE_PHONE } from "../../constants/contact";
@@ -25,7 +25,7 @@ import {
   MessageSquare
 } from "lucide-react";
 import { getCaseImageUrl, getCaseImageSrcSet } from "../../utils/caseImageUtils";
-import { resolveCaseMaterialLinks } from "../../utils/caseMaterialUtils";
+import { resolveCaseMaterialLinks } from "../../utils/publicCaseMaterialUtils";
 import { formatCaseSlashTitle } from "../../utils/caseTitleUtils";
 import { fetchPublishedCases } from "../../utils/constructionCasesService";
 import { fetchPublishedNotices, STATIC_OPERATIONAL_NOTICES } from "../../utils/noticesService";
@@ -948,11 +948,10 @@ export default function Home() {
                 >
                   {/* Card Thumbnail Image with Hover Zoom */}
                   <div className="collection-card-media">
-                    <ProductImage
+                    <HomeProductImage
                       product={item}
                       src={item.image}
                       alt={item.lineup}
-                      fit="cover"
                       priority={idx < 2}
                       sizes="(max-width: 767px) calc((100vw - 44px) / 2), (max-width: 1024px) calc((100vw - 68px) / 2), (max-width: 1280px) calc((100vw - 108px) / 4), 293px"
                       widths={[256, 384, 640, 828]}

@@ -1,50 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { Search, ShoppingCart, User, BookOpen, Layers, X } from "lucide-react";
-import { searchMaterials } from "../../utils/supabaseFetcher";
-import { generateAutocompleteSuggestions, tokenizeSearchQuery, handleSearchRedirect } from "../../utils/searchUtils";
-import { getSupabaseImageUrl } from "../../utils/getSupabaseImageUrl";
 import { useEstimateCart } from "../../contexts/EstimateCartContext";
 import { FileText, Settings, LogOut } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { preloadRoute } from "../../utils/routePreloader";
+import OptionalContentBoundary from "../ui/OptionalContentBoundary";
 import "./Header.css";
 
-// Debounce hook
-function useDebounce(value, delay) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
-
-// Simple highlighter component for search results
-const HighlightText = ({ text, highlight }) => {
-  if (!highlight || !text) return <>{text}</>;
-  const tokens = tokenizeSearchQuery(highlight);
-  if (tokens.length === 0) return <>{text}</>;
-
-  // Escape regex special chars
-  const escapeRegExp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi');
-  
-  const parts = text.toString().split(regex);
-  return (
-    <>
-      {parts.map((part, i) =>
-        tokens.some(t => t.toLowerCase() === part.toLowerCase()) ? (
-          <b key={i} style={{ color: 'var(--point-gold)', fontWeight: '700' }}>{part}</b>
-        ) : (
-          part
-        )
-      )}
-    </>
-  );
-};
+const HeaderSearchSuggestions = React.lazy(() => import("./HeaderSearchSuggestions"));
 
 const HEADER_SEARCH_CATEGORIES = [
   { value: "all", label: "전체 카테고리" },
@@ -128,28 +92,6 @@ export default function Header() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const debouncedQ = useDebounce(q, 300);
-  const [suggestionResults, setSuggestionResults] = useState(null);
-
-  // Search the catalogue, not only the first 100 home-page products.
-  useEffect(() => {
-    const controller = new AbortController();
-    const query = debouncedQ.trim();
-    if (isFocused && query) {
-      searchMaterials(query, { category: searchCategory, limit: 8, signal: controller.signal })
-        .then(items => {
-          if (!controller.signal.aborted) setSuggestionResults({ query, category: searchCategory, items });
-        })
-        .catch(error => {
-          if (!controller.signal.aborted) {
-            console.warn(error);
-            setSuggestionResults({ query, category: searchCategory, items: [] });
-          }
-        });
-    }
-    return () => controller.abort();
-  }, [isFocused, debouncedQ, searchCategory]);
-
   const urlQuery = new URLSearchParams(location.search);
   const currentSearchQuery = urlQuery.get("q") || urlQuery.get("search") || "";
   useEffect(() => {
@@ -227,17 +169,6 @@ export default function Header() {
     };
   }, [mobileMenuOpen, isScrolled, isHome, location.pathname]);
 
-  const searchResults = useMemo(() => {
-    const query = q.trim();
-    if (!query) return { type: "none", items: [] };
-    if (suggestionResults?.query !== query || suggestionResults.category !== searchCategory) {
-      return { type: "loading", items: [] };
-    }
-    if (suggestionResults.items.length) return { type: "products", items: suggestionResults.items };
-    const recommendations = searchCategory === "all" ? generateAutocompleteSuggestions(query) : [];
-    return { type: recommendations.length ? "recommendations" : "empty", items: recommendations };
-  }, [q, searchCategory, suggestionResults]);
-
   const onSearch = (e) => {
     e.preventDefault();
     const keyword = q.trim();
@@ -264,13 +195,8 @@ export default function Header() {
     setIsFocused(false);
   };
 
-  const handleProductClick = (item) => {
-    nav(`/materials/${encodeURIComponent(item.slug || item.id)}`);
-    setIsFocused(false);
-  };
-
-  const handleRecommendationClick = (rec) => {
-    handleSearchRedirect(rec.query, nav);
+  const handleSuggestionNavigate = (path) => {
+    nav(path);
     setIsFocused(false);
   };
 
@@ -349,64 +275,11 @@ export default function Header() {
             {/* Autocomplete Dropdown */}
             {isFocused && q.trim().length > 0 && (
               <div className="search-dropdown">
-                {searchResults.type === "products" && (
-                  <div className="search-results-list">
-                    {searchResults.items.map(item => (
-                      <div key={item.id} className="search-result-item" onClick={() => handleProductClick(item)}>
-                        <div className="search-thumb">
-                          <img src={getSupabaseImageUrl(item.thumbnail)} alt={item.name} />
-                        </div>
-                        <div className="search-info">
-                          <div className="search-title-row">
-                            <span className="search-brand-tag">{item.brand}</span>
-                            <span className="search-code-text">
-                              <HighlightText text={item.code || item.name} highlight={q} />
-                            </span>
-                            {item.line && <span className="search-line-tag">{item.line}</span>}
-                          </div>
-                          <div className="search-desc-row">
-                            <span className="search-name-text">
-                              <HighlightText text={item.name} highlight={q} />
-                            </span>
-                            {(item.thickness || item.specs?.size) && (
-                              <span className="search-spec-text">
-                                {[item.thickness, item.specs?.size].filter(Boolean).join(' · ')}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {searchResults.type === "recommendations" && (
-                  <div className="search-recommendations-list">
-                    <div className="search-recommendation-title">추천 검색어</div>
-                    {searchResults.items.map((rec, i) => (
-                      <div key={i} className="search-recommendation-item" onClick={() => handleRecommendationClick(rec)}>
-                        {rec.badge && <span className="search-rec-badge">{rec.badge}</span>}
-                        <div className="search-rec-content">
-                          <div className="search-rec-title">
-                            <HighlightText text={rec.title || rec.query} highlight={q} />
-                          </div>
-                          {rec.subtitle && <div className="search-rec-sub">{rec.subtitle}</div>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {searchResults.type === "empty" && (
-                  <div className="search-empty">
-                    검색 결과가 없습니다.
-                  </div>
-                )}
-                {searchResults.type === "loading" && (
-                  <div className="search-empty loading">
-                    검색 중...
-                  </div>
-                )}
+                <OptionalContentBoundary fallback={<div className="search-empty" role="status">자동완성을 불러오지 못했습니다. 검색 버튼으로 찾아보세요.</div>}>
+                  <React.Suspense fallback={<div className="search-empty loading">검색 중...</div>}>
+                    <HeaderSearchSuggestions query={q} category={searchCategory} onNavigate={handleSuggestionNavigate} />
+                  </React.Suspense>
+                </OptionalContentBoundary>
               </div>
             )}
           </div>
