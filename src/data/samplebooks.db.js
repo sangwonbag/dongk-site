@@ -33,7 +33,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (29쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 29
+        "pdfPages": 29,
+        "pdfBytes": 29130869,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-xcomfort-2025-3ce599a35cc2.pdf",
+        "pdfOptimizedBytes": 19477634,
+        "pdfOptimizedPages": 29,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-unhaengmok-2025",
@@ -52,7 +57,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (17쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 17
+        "pdfPages": 17,
+        "pdfBytes": 16294174,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-unhaengmok-2025-4b6e6ce32925.pdf",
+        "pdfOptimizedBytes": 14736986,
+        "pdfOptimizedPages": 17,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-jiasarang-2025",
@@ -71,7 +81,12 @@ export const sampleBooks = [
         "pdfLabel": "3.2T/2.7T 원본 PDF 보기 (23쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 23
+        "pdfPages": 23,
+        "pdfBytes": 17593284,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-jiasarang-2025-4db1f4fb1eed.pdf",
+        "pdfOptimizedBytes": 16737038,
+        "pdfOptimizedPages": 23,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-jiasorijam-2025",
@@ -90,7 +105,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (29쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 29
+        "pdfPages": 29,
+        "pdfBytes": 32194348,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-jiasorijam-2025-e865009f56c4.pdf",
+        "pdfOptimizedBytes": 28876616,
+        "pdfOptimizedPages": 29,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-jiajayeonae-2026",
@@ -109,7 +129,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (29쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 29
+        "pdfPages": 29,
+        "pdfBytes": 38548536,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-jiajayeonae-2026-daa51742d6e5.pdf",
+        "pdfOptimizedBytes": 29428556,
+        "pdfOptimizedPages": 29,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-botanic-2025",
@@ -175,7 +200,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (44쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 44
+        "pdfPages": 44,
+        "pdfBytes": 47869399,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-botanic-2025-9059892b8b6c.pdf",
+        "pdfOptimizedBytes": 42511630,
+        "pdfOptimizedPages": 44,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-econoplus-2025",
@@ -262,7 +292,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (22쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 22
+        "pdfPages": 22,
+        "pdfBytes": 70552044,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-prestige-2025-8486f2a8e66a.pdf",
+        "pdfOptimizedBytes": 39180345,
+        "pdfOptimizedPages": 22,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-house-2025",
@@ -310,7 +345,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (27쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 27
+        "pdfPages": 27,
+        "pdfBytes": 125832087,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-house-2025-3c90d6ba187e.pdf",
+        "pdfOptimizedBytes": 54318599,
+        "pdfOptimizedPages": 27,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-housestyle-2025",
@@ -356,7 +396,12 @@ export const sampleBooks = [
         "pdfLabel": "원본 PDF 보기 (25쪽)",
         "pdfCheckedAt": "2027-01-01",
         "pdfCheckMethod": "manufacturer_pdf_content",
-        "pdfPages": 25
+        "pdfPages": 25,
+        "pdfBytes": 13986350,
+        "pdfOptimized": "/samplebook-assets/optimized/lx-housestyle-2025-3e4d73eef684.pdf",
+        "pdfOptimizedBytes": 13229942,
+        "pdfOptimizedPages": 25,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "lx-eq-floor-2025",
@@ -555,7 +600,14 @@ export const sampleBooks = [
         "unverifiedReason": null,
         "pdfLabel": "녹수 종합 PDF 보기",
         "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfBytes": 47504885,
+        "pdfPages": 30,
+        "pdfOptimized": "/samplebook-assets/optimized/nox-lvt-catalog-8416dbddad60.pdf",
+        "pdfOptimizedBytes": 28403882,
+        "pdfOptimizedPages": 30,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization",
+        "pdfOptimizedLabel": "빠른 종합 PDF 보기"
     },
     {
         "id": "noxo-orchid-3000",
@@ -573,7 +625,14 @@ export const sampleBooks = [
         "unverifiedReason": null,
         "pdfLabel": "녹수 종합 PDF 보기",
         "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfBytes": 47504885,
+        "pdfPages": 30,
+        "pdfOptimized": "/samplebook-assets/optimized/nox-lvt-catalog-8416dbddad60.pdf",
+        "pdfOptimizedBytes": 28403882,
+        "pdfOptimizedPages": 30,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization",
+        "pdfOptimizedLabel": "빠른 종합 PDF 보기"
     },
     {
         "id": "noxo-prime-1500",
@@ -591,7 +650,14 @@ export const sampleBooks = [
         "unverifiedReason": null,
         "pdfLabel": "녹수 종합 PDF 보기",
         "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfBytes": 47504885,
+        "pdfPages": 30,
+        "pdfOptimized": "/samplebook-assets/optimized/nox-lvt-catalog-8416dbddad60.pdf",
+        "pdfOptimizedBytes": 28403882,
+        "pdfOptimizedPages": 30,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization",
+        "pdfOptimizedLabel": "빠른 종합 PDF 보기"
     },
     {
         "id": "yuseong-fineo-deluxe",
@@ -1745,7 +1811,12 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/마루/동화/강마루/동화강마루진_진테라맥스/36.jpg",
             "/images/샘플북/샘플북내용/마루/동화/강마루/동화강마루진_진테라맥스/37.jpg"
         ],
-        "pdfPages": 37
+        "pdfPages": 37,
+        "pdfBytes": 28112103,
+        "pdfOptimized": "/samplebook-assets/optimized/dongwha-maru-jin-teramax-94bd5461a89e.pdf",
+        "pdfOptimizedBytes": 28108605,
+        "pdfOptimizedPages": 37,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "dongwha-maru-texture",
@@ -1801,7 +1872,12 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/마루/동화/강마루/동화강마루텍스쳐/37.jpg",
             "/images/샘플북/샘플북내용/마루/동화/강마루/동화강마루텍스쳐/38.jpg"
         ],
-        "pdfPages": 38
+        "pdfPages": 38,
+        "pdfBytes": 22502065,
+        "pdfOptimized": "/samplebook-assets/optimized/dongwha-maru-texture-fab5162c7e03.pdf",
+        "pdfOptimizedBytes": 15782922,
+        "pdfOptimizedPages": 38,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "dongwha-maru-jin-origin",
@@ -1837,7 +1913,12 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/마루/동화/강마루/동화 오리진/18.jpg"
         ],
         "pdf": "/samplebook-assets/maru/dongwha-maru-jin-origin-4fe79673.pdf",
-        "pdfPages": 18
+        "pdfPages": 18,
+        "pdfBytes": 11754947,
+        "pdfOptimized": "/samplebook-assets/optimized/dongwha-maru-jin-origin-511287cee195.pdf",
+        "pdfOptimizedBytes": 11754590,
+        "pdfOptimizedPages": 18,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "dongwha-maru-ganghwa",
@@ -1885,7 +1966,12 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/마루/동화/강화마루/30.jpg"
         ],
         "pdf": "/samplebook-assets/maru/dongwha-maru-ganghwa-3c6bce3a.pdf",
-        "pdfPages": 30
+        "pdfPages": 30,
+        "pdfBytes": 21832112,
+        "pdfOptimized": "/samplebook-assets/optimized/dongwha-maru-ganghwa-dca80d4b6b01.pdf",
+        "pdfOptimizedBytes": 21828558,
+        "pdfOptimizedPages": 30,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization"
     },
     {
         "id": "kcc-dodam-2026",
@@ -2135,7 +2221,14 @@ export const sampleBooks = [
         "pdfCheckedAt": "2026-12-28",
         "pdfCheckMethod": "manufacturer_pdf_content",
         "cover": "/samplebook-assets/covers/nox-setagrip-6f44dc101341.webp",
-        "coverFit": "contain"
+        "coverFit": "contain",
+        "pdfBytes": 47504885,
+        "pdfPages": 30,
+        "pdfOptimized": "/samplebook-assets/optimized/nox-lvt-catalog-8416dbddad60.pdf",
+        "pdfOptimizedBytes": 28403882,
+        "pdfOptimizedPages": 30,
+        "pdfOptimizedCheckMethod": "content_preserving_optimization",
+        "pdfOptimizedLabel": "빠른 종합 PDF 보기"
     },
     {
         "id": "daejin-decoria-tile-2024",

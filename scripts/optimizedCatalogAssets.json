@@ -1,0 +1,327 @@
+[
+  {
+    "id": "lx-xcomfort-2025",
+    "bookIds": [
+      "lx-xcomfort-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-xcomfort-2025-3ce599a35cc2.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-xcomfort-2025-3ce599a35cc2.0.part",
+      "catalog-parts/optimized/lx-xcomfort-2025-3ce599a35cc2.1.part"
+    ],
+    "sha256": "3ce599a35cc288c0c4703f48bc4b070469ef2cfe0d22df45189df44a45bfea0d",
+    "bytes": 19477634,
+    "pages": 29,
+    "originalUrl": "/samplebook-assets/lx/lx-xcomfort-2025-9e1d5d70123a.pdf",
+    "originalBytes": 29130869,
+    "originalSha256": "9e1d5d70123a702e37abe859597673c50654874cd296203a6fd43b5a71bf84de",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 335425
+  },
+  {
+    "id": "lx-unhaengmok-2025",
+    "bookIds": [
+      "lx-unhaengmok-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-unhaengmok-2025-4b6e6ce32925.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-unhaengmok-2025-4b6e6ce32925.0.part",
+      "catalog-parts/optimized/lx-unhaengmok-2025-4b6e6ce32925.1.part"
+    ],
+    "sha256": "4b6e6ce32925d4bd5cc7b0a1c776e7da190090c916b7712c2143d027b5d8857c",
+    "bytes": 14736986,
+    "pages": 17,
+    "originalUrl": "/samplebook-assets/lx/lx-unhaengmok-2025-997ba12d66d0.pdf",
+    "originalBytes": 16294174,
+    "originalSha256": "997ba12d66d0d26f3c3a2ff0192786c1ab31d287cdc45a3c7401bf8ab0377f23",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 478409
+  },
+  {
+    "id": "lx-jiasarang-2025",
+    "bookIds": [
+      "lx-jiasarang-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-jiasarang-2025-4db1f4fb1eed.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-jiasarang-2025-4db1f4fb1eed.0.part",
+      "catalog-parts/optimized/lx-jiasarang-2025-4db1f4fb1eed.1.part"
+    ],
+    "sha256": "4db1f4fb1eed16a4b962fb665ffa886119f06bc55444e81700b13a4b8a503914",
+    "bytes": 16737038,
+    "pages": 23,
+    "originalUrl": "/samplebook-assets/lx/lx-jiasarang-2025-e1c7f6c0a948.pdf",
+    "originalBytes": 17593284,
+    "originalSha256": "e1c7f6c0a9486d045c74fb8a9e6cab38647ef7425c2a8d59d00f69ab23d4f8e7",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 320272
+  },
+  {
+    "id": "lx-jiasorijam-2025",
+    "bookIds": [
+      "lx-jiasorijam-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-jiasorijam-2025-e865009f56c4.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-jiasorijam-2025-e865009f56c4.0.part",
+      "catalog-parts/optimized/lx-jiasorijam-2025-e865009f56c4.1.part",
+      "catalog-parts/optimized/lx-jiasorijam-2025-e865009f56c4.2.part"
+    ],
+    "sha256": "e865009f56c42595b136c15eb79a403978368b552e23a0926b68290d6cdeec4d",
+    "bytes": 28876616,
+    "pages": 29,
+    "originalUrl": "/samplebook-assets/lx/lx-jiasorijam-2025-bdc3d71b7396.pdf",
+    "originalBytes": 32194348,
+    "originalSha256": "bdc3d71b73966b9690e07ecb2bfc20ddf260cc87d83a6e2a65fe317e2552e979",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 568113
+  },
+  {
+    "id": "lx-jiajayeonae-2026",
+    "bookIds": [
+      "lx-jiajayeonae-2026"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-jiajayeonae-2026-daa51742d6e5.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-jiajayeonae-2026-daa51742d6e5.0.part",
+      "catalog-parts/optimized/lx-jiajayeonae-2026-daa51742d6e5.1.part",
+      "catalog-parts/optimized/lx-jiajayeonae-2026-daa51742d6e5.2.part"
+    ],
+    "sha256": "daa51742d6e5114e594be7050a423efb6873a9311ac37282ed07aacd0cc93391",
+    "bytes": 29428556,
+    "pages": 29,
+    "originalUrl": "/samplebook-assets/lx/lx-jiajayeonae-2026-7040d99cdebc.pdf",
+    "originalBytes": 38548536,
+    "originalSha256": "7040d99cdebcc580060efc16b8e5d53b05af532200ec32f917d34783104de134",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 624643
+  },
+  {
+    "id": "lx-botanic-2025",
+    "bookIds": [
+      "lx-botanic-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-botanic-2025-9059892b8b6c.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-botanic-2025-9059892b8b6c.0.part",
+      "catalog-parts/optimized/lx-botanic-2025-9059892b8b6c.1.part",
+      "catalog-parts/optimized/lx-botanic-2025-9059892b8b6c.2.part",
+      "catalog-parts/optimized/lx-botanic-2025-9059892b8b6c.3.part",
+      "catalog-parts/optimized/lx-botanic-2025-9059892b8b6c.4.part"
+    ],
+    "sha256": "9059892b8b6c0ec7e221d8a9316ce3203aa6395a5020a0a0f08fa31e38182f1a",
+    "bytes": 42511630,
+    "pages": 44,
+    "originalUrl": "/samplebook-assets/lx/lx-botanic-2025-f9c1a18c0d2f.pdf",
+    "originalBytes": 47869399,
+    "originalSha256": "f9c1a18c0d2fc8150f3ba083b950028d5f969d1ed3024b65a5b21ef7adafa868",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 478075
+  },
+  {
+    "id": "lx-prestige-2025",
+    "bookIds": [
+      "lx-prestige-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-prestige-2025-8486f2a8e66a.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-prestige-2025-8486f2a8e66a.0.part",
+      "catalog-parts/optimized/lx-prestige-2025-8486f2a8e66a.1.part",
+      "catalog-parts/optimized/lx-prestige-2025-8486f2a8e66a.2.part",
+      "catalog-parts/optimized/lx-prestige-2025-8486f2a8e66a.3.part"
+    ],
+    "sha256": "8486f2a8e66ab0536f431ead40b5af9b6a62c85d9342714d6d6e6ab9a43d386e",
+    "bytes": 39180345,
+    "pages": 22,
+    "originalUrl": "/samplebook-assets/lx/lx-prestige-2025-5d440d10f549.pdf",
+    "originalBytes": 70552044,
+    "originalSha256": "5d440d10f5494e22868dac3d94afa0d96d10c783a3a85de6e09ea5f7014960b3",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 1818008
+  },
+  {
+    "id": "lx-house-2025",
+    "bookIds": [
+      "lx-house-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-house-2025-3c90d6ba187e.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.0.part",
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.1.part",
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.2.part",
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.3.part",
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.4.part",
+      "catalog-parts/optimized/lx-house-2025-3c90d6ba187e.5.part"
+    ],
+    "sha256": "3c90d6ba187eaf5cc8cd166d5fdfe9611178dacd350e90d12cff9be0337a67fe",
+    "bytes": 54318599,
+    "pages": 27,
+    "originalUrl": "/samplebook-assets/lx/lx-house-2025-86278bc6b843.pdf",
+    "originalBytes": 125832087,
+    "originalSha256": "86278bc6b8432cbe941d31bf5d9625f702d2dd7af405d9e5d5429d0212403bcf",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 3564880
+  },
+  {
+    "id": "lx-housestyle-2025",
+    "bookIds": [
+      "lx-housestyle-2025"
+    ],
+    "output": "public/samplebook-assets/optimized/lx-housestyle-2025-3e4d73eef684.pdf",
+    "parts": [
+      "catalog-parts/optimized/lx-housestyle-2025-3e4d73eef684.0.part",
+      "catalog-parts/optimized/lx-housestyle-2025-3e4d73eef684.1.part"
+    ],
+    "sha256": "3e4d73eef68431a5ce9ba063e73a2532fffc0a2608ddbe26d6ca66c0cd0b0e81",
+    "bytes": 13229942,
+    "pages": 25,
+    "originalUrl": "/samplebook-assets/lx/lx-housestyle-2025-320b44d6262d.pdf",
+    "originalBytes": 13986350,
+    "originalSha256": "320b44d6262dd3a97553e58c3a6b52808e525923ecc0ea5111f680e1e642e0fa",
+    "optimizationMethod": "image_recompression_and_linearization",
+    "jpegQuality": 90,
+    "targetImageDpi": 180,
+    "linearized": true,
+    "firstPageSectionBytes": 432617
+  },
+  {
+    "id": "dongwha-maru-jin-teramax",
+    "bookIds": [
+      "dongwha-maru-jin-teramax"
+    ],
+    "output": "public/samplebook-assets/optimized/dongwha-maru-jin-teramax-94bd5461a89e.pdf",
+    "parts": [
+      "catalog-parts/optimized/dongwha-maru-jin-teramax-94bd5461a89e.0.part",
+      "catalog-parts/optimized/dongwha-maru-jin-teramax-94bd5461a89e.1.part",
+      "catalog-parts/optimized/dongwha-maru-jin-teramax-94bd5461a89e.2.part"
+    ],
+    "sha256": "94bd5461a89e13c18f94e7253793b591830daca9fb6d3693121cababb38352bf",
+    "bytes": 28108605,
+    "pages": 37,
+    "originalUrl": "/samplebook-assets/maru/dongwha-maru-jin-teramax-d5e37af7.pdf",
+    "originalBytes": 28112103,
+    "originalSha256": "73d1f647150275e75c3711ffab53b60c4f53fb11c8b0a4ca57b129bbb4b89e84",
+    "optimizationMethod": "lossless_linearization",
+    "jpegQuality": null,
+    "targetImageDpi": null,
+    "linearized": true,
+    "firstPageSectionBytes": 2800049
+  },
+  {
+    "id": "dongwha-maru-texture",
+    "bookIds": [
+      "dongwha-maru-texture"
+    ],
+    "output": "public/samplebook-assets/optimized/dongwha-maru-texture-fab5162c7e03.pdf",
+    "parts": [
+      "catalog-parts/optimized/dongwha-maru-texture-fab5162c7e03.0.part",
+      "catalog-parts/optimized/dongwha-maru-texture-fab5162c7e03.1.part"
+    ],
+    "sha256": "fab5162c7e03cf31f01f7f5184c61f4cc2f99545184c614892070170d69bad2b",
+    "bytes": 15782922,
+    "pages": 38,
+    "originalUrl": "/samplebook-assets/maru/dongwha-maru-texture-72f83a2f.pdf",
+    "originalBytes": 22502065,
+    "originalSha256": "74536e3c266d55d6e9c15c824228ff2ee7fb0bfb6eebab22d04390a88de42fa1",
+    "optimizationMethod": "lossless_linearization",
+    "jpegQuality": null,
+    "targetImageDpi": null,
+    "linearized": true,
+    "firstPageSectionBytes": 392655
+  },
+  {
+    "id": "dongwha-maru-ganghwa",
+    "bookIds": [
+      "dongwha-maru-ganghwa"
+    ],
+    "output": "public/samplebook-assets/optimized/dongwha-maru-ganghwa-dca80d4b6b01.pdf",
+    "parts": [
+      "catalog-parts/optimized/dongwha-maru-ganghwa-dca80d4b6b01.0.part",
+      "catalog-parts/optimized/dongwha-maru-ganghwa-dca80d4b6b01.1.part",
+      "catalog-parts/optimized/dongwha-maru-ganghwa-dca80d4b6b01.2.part"
+    ],
+    "sha256": "dca80d4b6b0157fd5c42279598cd0485be5a4f9b852e29c2f3f29606b32bb593",
+    "bytes": 21828558,
+    "pages": 30,
+    "originalUrl": "/samplebook-assets/maru/dongwha-maru-ganghwa-3c6bce3a.pdf",
+    "originalBytes": 21832112,
+    "originalSha256": "9b50856cb4608ab92bcaa483dbd8cdce6ec7565193f4739b4a40d22438caadb2",
+    "optimizationMethod": "lossless_linearization",
+    "jpegQuality": null,
+    "targetImageDpi": null,
+    "linearized": true,
+    "firstPageSectionBytes": 316227
+  },
+  {
+    "id": "dongwha-maru-jin-origin",
+    "bookIds": [
+      "dongwha-maru-jin-origin"
+    ],
+    "output": "public/samplebook-assets/optimized/dongwha-maru-jin-origin-511287cee195.pdf",
+    "parts": [
+      "catalog-parts/optimized/dongwha-maru-jin-origin-511287cee195.0.part",
+      "catalog-parts/optimized/dongwha-maru-jin-origin-511287cee195.1.part"
+    ],
+    "sha256": "511287cee1957e0d7c0fac139437fa61569602960646c06b118b4d46c62f931b",
+    "bytes": 11754590,
+    "pages": 18,
+    "originalUrl": "/samplebook-assets/maru/dongwha-maru-jin-origin-4fe79673.pdf",
+    "originalBytes": 11754947,
+    "originalSha256": "abf7fa9fafb23e315691567c3781a5ea2e527b027d00bfd58f336f53999cad74",
+    "optimizationMethod": "lossless_linearization",
+    "jpegQuality": null,
+    "targetImageDpi": null,
+    "linearized": true,
+    "firstPageSectionBytes": 353199
+  },
+  {
+    "id": "nox-lvt-catalog",
+    "bookIds": [
+      "noxo-ecohome-2000",
+      "noxo-orchid-3000",
+      "noxo-prime-1500",
+      "nox-setagrip"
+    ],
+    "output": "public/samplebook-assets/optimized/nox-lvt-catalog-8416dbddad60.pdf",
+    "parts": [
+      "catalog-parts/optimized/nox-lvt-catalog-8416dbddad60.0.part",
+      "catalog-parts/optimized/nox-lvt-catalog-8416dbddad60.1.part",
+      "catalog-parts/optimized/nox-lvt-catalog-8416dbddad60.2.part"
+    ],
+    "sha256": "8416dbddad6036464588673fe81690e46a0b3809c68f902a757683e33ca8b106",
+    "bytes": 28403882,
+    "pages": 30,
+    "originalUrl": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
+    "originalBytes": 47504885,
+    "originalSha256": "0dd9d80112d6155f0fe7ddb62b608e79fcaabb9d3e93b87b8ef24a6f15a7aa30",
+    "optimizationMethod": "lossless_linearization",
+    "jpegQuality": null,
+    "targetImageDpi": null,
+    "linearized": true,
+    "firstPageSectionBytes": 2777117
+  }
+]

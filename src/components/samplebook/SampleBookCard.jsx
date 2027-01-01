@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
-import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget, getOriginalPdfLink } from '../../utils/samplebookResolver';
+import { getAutoMatchedCover, safeEncodeURI, getSampleBookTarget, getOriginalPdfLink, getOptimizedPdfLink } from '../../utils/samplebookResolver';
 import { getComputedBrand } from '../../utils/brandUtils';
 import './SampleBookCard.css';
 import { maruCatalogPath } from '../../utils/maruCatalogSeo';
@@ -16,6 +16,10 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
     const target = getSampleBookTarget(book);
     const catalogDetails = maruCatalogPath(book);
     const originalPdf = getOriginalPdfLink(book);
+    const optimizedPdf = getOptimizedPdfLink(book);
+    const primaryPdf = optimizedPdf || originalPdf;
+    const originalSize = Number.isSafeInteger(book.pdfBytes) && book.pdfBytes > 0
+        ? ` (${(book.pdfBytes / 1_000_000).toFixed(1)}MB)` : '';
 
     return (
         <div 
@@ -56,10 +60,16 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
                 <div className="sb-brand-tag">{brandName}</div>
                 <div className="sb-card-title">{book.title}</div>
                 <div className="sb-card-desc">{book.description}</div>
-                {originalPdf && (
-                    <a className="sb-original-pdf" href={originalPdf.url} target="_blank" rel="noopener noreferrer"
+                {primaryPdf && (
+                    <a className="sb-original-pdf" href={primaryPdf.url} title={`${book.title} · ${primaryPdf.label}`} target="_blank" rel="noopener noreferrer"
                        onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                        {originalPdf.label} ↗
+                        {primaryPdf.label} ↗
+                    </a>
+                )}
+                {optimizedPdf && (
+                    <a className="sb-original-pdf sb-original-pdf-secondary" href={originalPdf.url} title={originalPdf.label} target="_blank" rel="noopener noreferrer"
+                       onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                        고화질 원본{originalSize} ↗
                     </a>
                 )}
                 {catalogDetails && (

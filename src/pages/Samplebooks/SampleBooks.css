@@ -454,3 +454,12 @@
   .samplebooks-page .sb-original-pdf:active {background:#dbeafe}
   .samplebooks-page .sb-card:hover,.samplebooks-page .sb-card:hover .sb-card-cover img{transform:none}
 }
+.samplebooks-page .sb-original-pdf-secondary {
+  padding:6px 10px;
+  border:1px solid #d1d5db;
+  border-radius:9px;
+  color:#4b5563;
+  background:#f3f4f6;
+}
+.samplebooks-page .sb-original-pdf-secondary:hover,
+.samplebooks-page .sb-original-pdf-secondary:active {background:#e5e7eb}
