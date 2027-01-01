@@ -1,4 +1,5 @@
 import { getUniqueProductImages } from './galleryNormalizer.js';
+import { isImportedCatalogProduct } from './importedCatalog.mjs';
 
 import { imageManifest as syncGeneratedManifest } from '../data/materialImageManifest.generated.js';
 let syncMappedManifest = null;
@@ -217,6 +218,14 @@ export function getKccLineup(product) {
  */
 export function getProductImageCandidates(product) {
   if (!product) return ['/images/no-image.svg'];
+  if (isImportedCatalogProduct(product)) {
+    // Numeric ERP codes can collide with another brand after punctuation removal.
+    // Only images explicitly attached to this imported product are eligible.
+    const direct = [product.image_url, product.thumbnail_url, product.main_image_url,
+      product.image, product.thumbnail, ...(Array.isArray(product.images) ? product.images : [])]
+      .map(normalizeProductImageUrl).filter(url => url && url !== '/images/no-image.svg');
+    return direct.length ? [...new Set(direct)] : ['/images/no-image.svg'];
+  }
 
   const candidates = [];
 
@@ -553,6 +562,7 @@ export function sortProductImagesByType(images, productCode = '') {
  */
 export function getAllProductImages(product) {
   if (!product) return [];
+  if (isImportedCatalogProduct(product)) return getProductImageCandidates(product);
 
   const candidates = getProductImageCandidates(product);
 

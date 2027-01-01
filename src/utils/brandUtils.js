@@ -1,3 +1,5 @@
+import { isImportedCatalogProduct, importedProductFacts } from './importedCatalog.mjs';
+
 /**
  * 브랜드 및 두께 관련 유틸리티
  */
@@ -289,6 +291,7 @@ export function getKccTrendyInfo(item) {
 
 export function getKccLineup(item) {
   if (!item) return "미분류";
+  if (isImportedCatalogProduct(item)) return item.line || '';
 
   const code = String(item.code || item.product_code || item.productCode || "").trim();
   const name = String(item.name || item.product_name || item.productName || item.title || "").trim();
@@ -611,6 +614,7 @@ import { NOX_PRODUCT_BY_CODE } from "../data/noxProductData.generated.js";
 
 export function normalizeProductDetails(item) {
   if (!item) return item;
+  if (isImportedCatalogProduct(item)) return item;
   try {
     if (isDecoTile(item)) {
       item.adhesive = "데코타일 본드";
@@ -742,6 +746,7 @@ export function getCleanProductName(product, explicitCode) {
 
 export function formatProductTitle(product) {
   if (!product) return '상품정보 확인 중';
+  if (isImportedCatalogProduct(product)) return importedProductFacts(product).name;
   const code = getCleanProductCode(product);
   const brand = (product.brand || '').trim();
   const family = product.family || product.line || '';
@@ -857,6 +862,7 @@ export const formatFlooringProductName = formatProductTitle;
 
 export const getProductUnit = (product) => {
   if (!product) return '평';
+  if (isImportedCatalogProduct(product)) return importedProductFacts(product).unit;
   if (product.category === '장판') return 'm';
   if (product.category === '데코타일') return 'BOX';
   if (product.category === '마루') return '평';
