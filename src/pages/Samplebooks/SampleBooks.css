@@ -432,5 +432,25 @@
   .samplebooks-page .sb-grid {grid-template-columns:minmax(0,1fr);gap:12px}
   .samplebooks-page .sb-card-cover {height:clamp(145px,44vw,220px)}
   .samplebooks-page .sb-card-info {padding:13px}
+  .samplebooks-page .sb-original-pdf {
+    display:flex;
+    align-self:stretch;
+    align-items:center;
+    justify-content:center;
+    min-height:48px;
+    box-sizing:border-box;
+    padding:10px 12px;
+    border:1px solid #bfdbfe;
+    border-radius:9px;
+    background:#eff6ff;
+    font-size:14px;
+    line-height:1.4;
+    text-align:center;
+    text-decoration:none;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .samplebooks-page .sb-original-pdf:hover,
+  .samplebooks-page .sb-original-pdf:active {background:#dbeafe}
   .samplebooks-page .sb-card:hover,.samplebooks-page .sb-card:hover .sb-card-cover img{transform:none}
 }
