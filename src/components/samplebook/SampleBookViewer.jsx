@@ -473,7 +473,7 @@ export default function SampleBookViewer({ book, onClose }) {
         <div className="sb-viewer-modal-body">
           <div className="sb-viewer-card-preview">
             {coverSrc ? (
-              <img src={coverSrc} alt={book.title} className="sb-viewer-cover-img" />
+              <img src={coverSrc} alt={book.title} className="sb-viewer-cover-img" style={{ objectFit: book.coverFit || undefined }} />
             ) : (
               <div className="sb-viewer-cover-placeholder">
                 <span className="sb-viewer-placeholder-brand">{brandName}</span>

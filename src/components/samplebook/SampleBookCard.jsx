@@ -28,6 +28,7 @@ const SampleBookCard = ({ book, onClick, shareSelected, onShareToggle }) => {
                         src={coverSrc}
                         alt={`${book.brand ? `${book.brand} ` : ''}${book.title} 샘플북 표지`}
                         loading="lazy"
+                        style={{ objectFit: book.coverFit || undefined }}
                         onError={(e) => {
                             e.target.style.display = 'none';
                             if (e.target.nextSibling) {

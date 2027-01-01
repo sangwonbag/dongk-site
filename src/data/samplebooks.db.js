@@ -21,7 +21,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_5.0T/LX장판_5.0T.png",
-        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/6/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-xcomfort-2025-9e1d5d70123a.pdf",
         "description": "고급 안심 매트 장판",
         "isRecommended": false,
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/xcomfort/",
@@ -30,9 +30,10 @@ export const sampleBooks = [
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
         "unverifiedReason": null,
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (29쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 29
     },
     {
         "id": "lx-unhaengmok-2025",
@@ -40,7 +41,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.0T/LX장판_2.0T.png",
-        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/5/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-unhaengmok-2025-997ba12d66d0.pdf",
         "description": "LX 실용적인 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/eunhaengmok/",
         "catalogType": "external_viewer",
@@ -48,9 +49,10 @@ export const sampleBooks = [
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
         "unverifiedReason": null,
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (17쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 17
     },
     {
         "id": "lx-jiasarang-2025",
@@ -58,7 +60,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.7T_3.2T/LX장판_2.7T_3.2T.png",
-        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/7/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-jiasarang-2025-e1c7f6c0a948.pdf",
         "description": "친환경 지아(ZIA) 컬렉션",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeasarangae/",
         "catalogType": "external_viewer",
@@ -66,9 +68,10 @@ export const sampleBooks = [
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
         "unverifiedReason": null,
-        "pdfLabel": "2.7T 공식 PDF 보기 (3.2T 제외)",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "3.2T/2.7T 원본 PDF 보기 (23쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 23
     },
     {
         "id": "lx-jiasorijam-2025",
@@ -76,7 +79,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/images/Thumbnail_Image/materials/%EC%9E%A5%ED%8C%90/LX/LX%ED%95%98%EC%9A%B0%EC%8B%9C%EC%8A%A4_%EC%A7%80%EC%95%84%EC%86%8C%EB%A6%AC%EC%9E%A0_4.5T/ZS80021-11.jpg",
-        "pdf": "https://www.ebooklxfloors.com/pc/sheet/heterogeneous/10/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-jiasorijam-2025-bdc3d71b7396.pdf",
         "description": "충격 흡수 및 소음 저감 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeasorijam/",
         "catalogType": "external_viewer",
@@ -84,9 +87,10 @@ export const sampleBooks = [
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
         "unverifiedReason": null,
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (29쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 29
     },
     {
         "id": "lx-jiajayeonae-2026",
@@ -94,7 +98,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "장판",
         "cover": "/samplebook-assets/Thumbnail_image/장판/LX/LX장판_2.2T/LX장판_2.2T.png",
-        "pdf": "https://ebooklxfloors.com/pc/sheet/heterogeneous/3/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-jiajayeonae-2026-7040d99cdebc.pdf",
         "description": "트렌디한 디자인의 바닥재",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/zeajayeonae/",
         "catalogType": "external_viewer",
@@ -102,9 +106,10 @@ export const sampleBooks = [
         "catalogStatus": "verified",
         "verifiedAt": "2026-10-12",
         "unverifiedReason": null,
-        "pdfLabel": "2026 공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (29쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 29
     },
     {
         "id": "lx-botanic-2025",
@@ -112,7 +117,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 보타닉/cover.png",
-        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/13/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-botanic-2025-f9c1a18c0d2f.pdf",
         "description": "친환경 주거용 바닥재",
         "isRecommended": false,
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/botanic/",
@@ -167,9 +172,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 보타닉/43.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 보타닉/44.jpg"
         ],
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (44쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 44
     },
     {
         "id": "lx-econoplus-2025",
@@ -220,7 +226,7 @@ export const sampleBooks = [
         "title": "2025 LX 프레스티지",
         "brand": "LX",
         "category": "데코타일",
-        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/1/2025_prestg.pdf",
+        "pdf": "/samplebook-assets/lx/lx-prestige-2025-5d440d10f549.pdf",
         "description": "프리미엄 데코타일 컬렉션",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 프레스티지/02.jpg",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/prestg/",
@@ -253,9 +259,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 프레스티지/21.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 프레스티지/22.jpg"
         ],
-        "pdfLabel": "2025 공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (22쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 22
     },
     {
         "id": "lx-house-2025",
@@ -263,7 +270,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 하우스/cover.png",
-        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/5/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-house-2025-86278bc6b843.pdf",
         "description": "주거용 리모델링 최적화 데코타일",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/house/",
         "catalogType": "internal_pages",
@@ -300,9 +307,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스/26.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스/27.jpg"
         ],
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (27쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 27
     },
     {
         "id": "lx-housestyle-2025",
@@ -310,7 +318,7 @@ export const sampleBooks = [
         "brand": "LX",
         "category": "데코타일",
         "cover": "/images/샘플북/썸네일/데코타일/LX/2025 하우스스타일/cover.png",
-        "pdf": "https://ebooklxfloors.com/pc/tile/lvt/4/pdf.pdf",
+        "pdf": "/samplebook-assets/lx/lx-housestyle-2025-320b44d6262d.pdf",
         "description": "LX 하우스스타일 컬렉션",
         "catalogUrl": "https://www.b2bzincatalog.com/digital/samplebook/housestyle/",
         "catalogType": "internal_pages",
@@ -345,9 +353,10 @@ export const sampleBooks = [
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스스타일/24.jpg",
             "/images/샘플북/샘플북내용/데코타일/LX/2025 하우스스타일/25.jpg"
         ],
-        "pdfLabel": "공식 PDF 보기",
-        "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfLabel": "원본 PDF 보기 (25쪽)",
+        "pdfCheckedAt": "2027-01-01",
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "pdfPages": 25
     },
     {
         "id": "lx-eq-floor-2025",
@@ -2124,7 +2133,9 @@ export const sampleBooks = [
         "pdf": "https://www.noxglobal.com/kor/m/_interface/down.php?filePath=%2Fupload%2Fsupport%2F&newName=%2Fupload%2Fsupport%2FE17616251909334.pdf&orgName=LVT%EC%B9%B4%EB%8B%AC%EB%A1%9C%EA%B7%B8.pdf",
         "pdfLabel": "녹수 종합 PDF 보기",
         "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "cover": "/samplebook-assets/covers/nox-setagrip-6f44dc101341.webp",
+        "coverFit": "contain"
     },
     {
         "id": "daejin-decoria-tile-2024",
@@ -2137,7 +2148,9 @@ export const sampleBooks = [
         "catalogType": "official_page",
         "catalogStatus": "verified",
         "verifiedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_listing_only"
+        "pdfCheckMethod": "manufacturer_listing_only",
+        "cover": "/samplebook-assets/covers/daejin-decoria-tile-2024-8f8f77a03d35.jpg",
+        "coverFit": "contain"
     },
     {
         "id": "hansol-sb-strong",
@@ -2153,7 +2166,9 @@ export const sampleBooks = [
         "pdf": "https://www.hansolhomedeco.com/download/catalogue_sb_kang.pdf",
         "pdfLabel": "공식 PDF 보기",
         "pdfCheckedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_pdf_content"
+        "pdfCheckMethod": "manufacturer_pdf_content",
+        "cover": "/samplebook-assets/covers/hansol-sb-strong-b8d8128a80a1.webp",
+        "coverFit": "contain"
     },
     {
         "id": "hansol-sb-stone-vol4",
@@ -2166,7 +2181,9 @@ export const sampleBooks = [
         "catalogType": "official_page",
         "catalogStatus": "verified",
         "verifiedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_listing_only"
+        "pdfCheckMethod": "manufacturer_listing_only",
+        "cover": "/samplebook-assets/covers/hansol-sb-stone-vol4-f3a4acc8f3d9.webp",
+        "coverFit": "contain"
     },
     {
         "id": "hansol-ultrastrong",
@@ -2179,6 +2196,8 @@ export const sampleBooks = [
         "catalogType": "official_page",
         "catalogStatus": "verified",
         "verifiedAt": "2026-12-28",
-        "pdfCheckMethod": "manufacturer_listing_only"
+        "pdfCheckMethod": "manufacturer_listing_only",
+        "cover": "/samplebook-assets/covers/hansol-ultrastrong-1dba95fd1534.webp",
+        "coverFit": "contain"
     }
 ];
