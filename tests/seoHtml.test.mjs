@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { resolve } from 'node:path';
 import { makeProductIndex, renderProductIndex, productPath, productIndexCategory } from '../scripts/lib/productIndex.mjs';
 import assert from 'node:assert/strict';
 import { createProductMeta, htmlEscape, productOutputPath, renderPageHtml, serializeJsonLd } from '../scripts/lib/seoHtml.mjs';
@@ -68,7 +69,7 @@ test('route output rejects traversal, encoded separators and oversized paths', (
   for (const key of ['../admin', '..', '.', 'x/y', 'x\\y', '%2e%2e', 'x%2fy', 'x\0y', 'x'.repeat(241)]) {
     assert.throws(() => productOutputPath('/tmp/dist', key));
   }
-  assert.equal(productOutputPath('/tmp/dist', '유성-FSU6101'), '/tmp/dist/materials/유성-FSU6101/index.html');
+  assert.equal(productOutputPath('/tmp/dist', '유성-FSU6101'), resolve('/tmp/dist', 'materials', '유성-FSU6101', 'index.html'));
 });
 
 test('unsafe image schemes fail rendering instead of becoming a public image tag', () => {
