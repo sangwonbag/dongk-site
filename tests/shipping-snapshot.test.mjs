@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { addCartQuantities, checkedCheckoutLines } from "../src/utils/checkoutLines.mjs";
+import { getItemUnitPrice } from "../src/utils/orderPricing.mjs";
 import { customerOrder } from "../src/services/customerBilling.mjs";
 import { getShippingQuote, getShippingOrderFields } from "../src/utils/shippingUtils.js";
 import {
@@ -281,4 +283,46 @@ test("optional consent-based visit ID is passed with the order header only",asyn
   await service.createOrder({cartItems:mixedItems,customer:{name:"테스트",phone:"01000000000",address:"테스트 주소",shipping_preference:"auto"},paymentMethod:"계좌이체"});
   assert.equal(service.writes.find(w=>w.table==="orders").payload.dk_traffic_visit_input,visit);
   assert.ok(service.writes.find(w=>w.table==="order_items").payload.every(item=>!("dk_traffic_visit_input" in item)));
+});
+
+for (const [label, rows, fees, gross] of [
+  ["whole decimal", [tile("KCC", "50.0")], ["free"], 1375000],
+  ["combined", [tile("KCC", "30.0"), tile("KCC", 20)], ["free"], 1375000],
+  ["split", [tile("KCC", 30), tile("동신", "20.00")], ["cod", "cod"], 1375000],
+  ["partial", [tile("KCC", " 50.00 "), tile("동신", "20")], ["free", "cod"], 1925000]
+]) {
+  test("restored cart to mocked order: " + label, async () => {
+    const restored = clone(rows);
+    const displayed = restored.reduce((sum, item) =>
+      sum + getItemUnitPrice(item) * Number(item.quantity), 0);
+    assert.equal(displayed, gross);
+    assert.deepEqual(getShippingQuote(restored).groups.map(g => g.feeStatus), fees);
+    const lines = checkedCheckoutLines(restored);
+    assert.ok(lines);
+    assert.deepEqual(restored, rows);
+    const service = makeMockService(true);
+    await service.createOrder({
+      cartItems: lines,
+      customer: {name:"테스트", phone:"01000000000", address:"테스트 주소", shipping_preference:"auto"},
+      paymentMethod:"계좌이체"
+    });
+    const [header, details] = service.writes.map(write => write.payload);
+    assert.equal(header.total_amount, gross);
+    assert.deepEqual(readShippingMemo(header.memo).groups.map(g => g.feeStatus), fees);
+    assert.deepEqual(details.map(row => row.quantity), rows.map(row => Number(row.quantity)));
+    assert.ok(details.every(row => row.unit_price === 27500));
+  });
+}
+
+test("cart addition and guest merge use numeric quantities, not string concatenation", () => {
+  assert.equal(addCartQuantities("30.0", "20"), 50);
+  assert.equal(addCartQuantities(" 49 ", 1), 50);
+  assert.equal(addCartQuantities(49, "1.00"), 50);
+  const invalid = ["49.5", 1.5, "50.00000000000000001", "50.", "0.0", "1e2", false, "100001.0"];
+  for (const qty of invalid) {
+    for (const count of [qty, addCartQuantities(qty, 1), addCartQuantities(1, qty)]) {
+      assert.equal(checkedCheckoutLines([tile("KCC", count)]), null);
+    }
+  }
+  assert.equal(checkedCheckoutLines([tile("KCC", addCartQuantities("100000.0", 1))]), null);
 });

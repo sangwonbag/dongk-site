@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { addCartQuantities } from '../utils/checkoutLines.mjs';
 import { logCartAdd } from '../lib/analytics.js';
 import { useAuth } from './AuthContext';
 
@@ -168,7 +169,7 @@ export function EstimateCartProvider({ children }) {
         guestCart.forEach(gItem => {
           const existing = mergedCart.find(uItem => uItem.id === gItem.id);
           if (existing) {
-            existing.quantity = (existing.quantity || 1) + (gItem.quantity || 1);
+            existing.quantity = addCartQuantities(existing.quantity, gItem.quantity);
           } else {
             mergedCart.push(gItem);
           }
@@ -234,7 +235,7 @@ export function EstimateCartProvider({ children }) {
       if (exists) {
         return prev.map(i => 
           i.id === item.id 
-            ? { ...i, quantity: i.quantity + (item.quantity || 1) }
+            ? { ...i, quantity: addCartQuantities(i.quantity, item.quantity ?? 1) }
             : i
         );
       }

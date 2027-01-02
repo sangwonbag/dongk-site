@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bot, X, Send, Phone, ClipboardList } from 'lucide-react';
 import ChatContactForm from './ChatContactForm';
-import { SYSTEM_PROMPT, getNextRuleBasedMessage } from '../../lib/chatLogic';
+import { getNextRuleBasedMessage } from '../../lib/chatLogic';
 
 const INITIAL_ACTIONS = [
     "장판 추천",
@@ -107,8 +107,7 @@ export default function ChatWindow({ onClose, sessionId }) {
         setShowForm(false);
 
         try {
-            const apiMessages = newHistory.map(m => ({ role: m.role, content: m.content }));
-            apiMessages.unshift({ role: 'system', content: SYSTEM_PROMPT });
+            const apiMessages = newHistory.slice(-16).map(m => ({ role: m.role, content: m.content }));
 
             const response = await fetch('/api/chat', {
                 method: 'POST',

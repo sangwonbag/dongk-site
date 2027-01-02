@@ -7,6 +7,9 @@ const calls = [];
 let rejectInsert = false;
 globalThis.fetch = async (url, init) => {
   calls.push({ url: new URL(url), method: init.method, headers: new Headers(init.headers), row: JSON.parse(init.body) });
+  if (!rejectInsert && new URL(url).pathname === '/rest/v1/rpc/dk_submit_quote_request') {
+    return Response.json({id:'12345678-1111-4000-8000-111111111111'});
+  }
   return rejectInsert
     ? Response.json({ code: '42501', message: 'Mock denial' }, { status: 403 })
     : new Response(null, { status: 201 });
@@ -42,18 +45,24 @@ test.beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
 });
 
-test('estimate requires sign-in and gets the Gmail receipt number from one write without returning data', async () => {
-  await assert.rejects(createEstimateInquiry({}), /UNAUTHORIZED/);
-  assert.equal(calls.length, 0);
+test('quote submission never grants ownership from an unverified local account', async () => {
   globalThis.localStorage.getItem = key => key === 'dk_auth_user' ? JSON.stringify({ id: 'local-qa' }) : null;
   const receipt = await createEstimateInquiry({
     customer_name: '가상고객', phone: '000-0000-0000', site_address: '가상동',
     work_type: '시공', site_type: '사무실', area_pyeong: 15,
     selected_items: [{ product_name: '가상 자재', product_code: 'TEST-11', quantity: 3, unit: 'BOX', unit_price: 87543 }]
   });
-  const row = expectWrite(receipt.id);
-  assert.equal(receipt.estimate_no, 'EST-' + row.id);
-  assert.equal(receipt.user_id, 'local-qa');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].method,'POST');
+  assert.equal(calls[0].url.href,'https://inquiry-write.example.test/rest/v1/rpc/dk_submit_quote_request');
+  assert.equal(calls[0].row.p_customer,null);
+  const row=calls[0].row.p_request;
+  assert.equal(row.is_read,false);
+  assert.equal(row.status,'new');
+  assert.equal('user_id' in row,false);
+  assert.equal('admin_memo' in row,false);
+  assert.equal(receipt.estimate_no,'EST-12345678');
+  assert.equal(receipt.user_id,undefined);
   assert.equal(row.inquiry_type, '견적문의');
   assert.equal(row.request_details.selected_items[0].code, 'TEST-11');
   assert.equal(row.request_details.selected_items[0].unit, 'BOX');
@@ -85,4 +94,11 @@ test('legacy browsers use cryptographic version 4 IDs or fail without sending a 
   const source = { getRandomValues: bytes => bytes.fill(255) };
   assert.equal(newInquiryId(source), 'ffffffff-ffff-4fff-bfff-ffffffffffff');
   assert.throws(() => newInquiryId({}), /접수번호/);
+});
+
+test('a denied quote is never resubmitted as another user or read back', async () => {
+  rejectInsert=true;
+  await assert.rejects(createEstimateInquiry({customer_name:'가상 고객'}), {code:'42501'});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].method,'POST');
 });
