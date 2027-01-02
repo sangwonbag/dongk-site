@@ -279,14 +279,14 @@ export const requestPasswordReset = async (email) => {
     });
 
     if (error) {
-      console.warn('resetPasswordForEmail error:', error);
+      console.warn('[password-reset] unavailable');
       if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.message?.includes('rate limit')) {
         return {
           success: false,
           message: '이메일 발송 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.'
         };
       }
-      return { success: false, message: error.message || '비밀번호 재설정 이메일 발송에 실패했습니다.' };
+      return { success: false, message: '비밀번호 재설정 이메일 발송에 실패했습니다.' };
     }
 
     return {
@@ -294,9 +294,9 @@ export const requestPasswordReset = async (email) => {
       message: '가입하신 이메일로 비밀번호 재설정 안내를 요청했습니다. 메일함을 확인해 주세요.'
     };
 
-  } catch (err) {
-    console.error('requestPasswordReset exception:', err);
-    return { success: false, message: `비밀번호 재설정 요청 중 오류가 발생했습니다. (${err.message || err.toString()})` };
+  } catch {
+    console.error('[password-reset] unavailable');
+    return { success: false, message: '비밀번호 재설정 요청 중 오류가 발생했습니다.' };
   }
 };
 

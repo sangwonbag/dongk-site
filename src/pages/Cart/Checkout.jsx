@@ -1,3 +1,4 @@
+import { checkedCheckoutLines } from "../../utils/checkoutLines.mjs";
 import { getItemUnitPrice, includedAmounts } from "../../utils/orderPricing.mjs";
 import { deliveryDateError, koreaClock } from "../../utils/checkoutDelivery.mjs";
 import RecentDeliveries from "./RecentDeliveries";
@@ -605,14 +606,9 @@ function CartCheckout() {
       return;
     }
 
-    // 가격 미정 상품 재검사
-    const hasUnpriced = checkoutItems.some(item => {
-      const price = getItemUnitPrice(item, item.quantity);
-      return price <= 0;
-    });
-
-    if (hasUnpriced) {
-      reportOrderError("가격 확인이 필요한 자재가 포함되어 있어 주문을 진행할 수 없습니다. 견적문의를 이용해 주세요.");
+    const orderLines = checkedCheckoutLines(checkoutItems);
+    if (!orderLines) {
+      reportOrderError("자재 수량과 가격을 다시 확인해 주세요. 가격이 미정이면 견적문의를 이용해 주세요.");
       return;
     }
 
@@ -682,7 +678,7 @@ function CartCheckout() {
       // 주문 생성 API 호출 (DB orders + order_items 삽입)
       createStarted = true;
       const orderData = await createOrder({
-        cartItems: checkoutItems.map(item => ({ ...item, price: getItemUnitPrice(item, Math.max(1, parseInt(item.quantity) || 1)) })),
+        cartItems: orderLines,
         customer: orderPayloadCustomer,
         paymentMethod,
         expectedOwnerId: user.id

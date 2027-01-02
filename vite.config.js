@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { publicBuildGuard } from './scripts/publicBuildPolicy.mjs'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { pathToFileURL } from 'url'
@@ -54,7 +55,7 @@ function apiDevPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), apiDevPlugin()],
+  plugins: [publicBuildGuard(), react(), apiDevPlugin()],
   server: {
     host: '0.0.0.0',
     port: 5173,

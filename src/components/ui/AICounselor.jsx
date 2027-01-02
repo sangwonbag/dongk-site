@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bot, X, Send, Phone, MessageSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { SYSTEM_PROMPT, getNextRuleBasedMessage } from '../../lib/chatLogic';
+import { getNextRuleBasedMessage } from '../../lib/chatLogic';
 import './AICounselor.css';
 
 export default function AICounselor() {
@@ -87,10 +87,8 @@ export default function AICounselor() {
 
         try {
             // Remove options from previous messages before sending to API
-            const apiMessages = newHistory.map(m => ({ role: m.role, content: m.content }));
+            const apiMessages = newHistory.slice(-16).map(m => ({ role: m.role, content: m.content }));
             
-            // Prepend system prompt
-            apiMessages.unshift({ role: 'system', content: SYSTEM_PROMPT });
 
             const response = await fetch('/api/chat', {
                 method: 'POST',

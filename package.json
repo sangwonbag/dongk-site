@@ -8,7 +8,7 @@
     "prebuild": "node scripts/checkBuildEnv.mjs && node scripts/generateCaseMaterialIndex.mjs && node scripts/assembleMaru.mjs && node scripts/assembleLx.mjs && node scripts/assembleOptimizedCatalogs.mjs && node scripts/generateImageManifest.cjs && node scripts/generate-image-manifest.mjs",
     "dev": "vite",
     "build": "vite build",
-    "postbuild": "node scripts/prepareSeoCatalog.mjs && node scripts/prerender.mjs && node scripts/generateSitemap.mjs && node scripts/verifySeoArtifacts.mjs && node scripts/packageCaseSeo.mjs",
+    "postbuild": "node scripts/prepareSeoCatalog.mjs && node scripts/prerender.mjs && node scripts/generateSitemap.mjs && node scripts/verifySeoArtifacts.mjs && node scripts/packageCaseSeo.mjs && node scripts/verifyPublicFiles.mjs",
     "test:build-env": "node --test tests/checkBuildEnv.test.mjs",
     "test:seo": "node --test tests/checkBuildEnv.test.mjs tests/seoCatalog.test.mjs tests/seoHtml.test.mjs tests/maruCatalogSeo.test.mjs tests/guideQuantityLocalSeo.test.mjs tests/knowledgePages.test.mjs tests/seoReviewedCopies.test.mjs tests/guestQuoteSeo.test.mjs tests/uniCatalogSpecs.test.mjs tests/uniArrangement.test.mjs tests/uniSeoOps.test.mjs",
     "generate:image-manifest": "node scripts/generate-image-manifest.mjs",

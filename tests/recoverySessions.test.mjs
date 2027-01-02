@@ -4,8 +4,9 @@ import { registerHooks } from 'node:module';
 
 // Node 22.15+ or 24. Import the actual auth helpers with an in-memory client only.
 // Do not read secrets, run a real reset request, or invoke the SDK over a network.
-const shop = { sent: [], profile: null,
+const shop = { sent: [], profile: null, reads: 0,
   from(name) {
+    shop.reads++;
     assert.equal(name, 'profiles');
     return {
       select() { return this; }, or() { return this; }, limit() { return this; },
@@ -77,7 +78,7 @@ function fixture() {
 const pair = { access: 'fixture', refresh: 'temporary' };
 const otp = { tokenHash: 'demo' };
 
-test('email requests target the customer path and an OAuth-only profile gets Kakao guidance', async () => {
+test('reset requests use the customer path without consulting or disclosing the profile provider', async () => {
   globalThis.window = { location: new URL('https://shop.example.invalid') };
   try {
     const address = 'customer@example.invalid';
@@ -85,9 +86,10 @@ test('email requests target the customer path and an OAuth-only profile gets Kak
     assert.deepEqual(shop.sent, [[address, { redirectTo: 'https://dkfloor.co.kr/reset-password' }]]);
     shop.profile = { memo: 'OAuth: kakao' };
     const result = await requestPasswordReset('kakao@example.invalid');
-    assert.equal(result.isKakao, true);
-    assert.equal(result.success, false);
-    assert.equal(shop.sent.length, 1);
+    assert.equal(result.isKakao, undefined);
+    assert.equal(result.success, true);
+    assert.equal(shop.reads, 0);
+    assert.equal(shop.sent.length, 2);
   } finally { delete globalThis.window; }
 });
 
@@ -100,7 +102,7 @@ test('customer proof and save stay on B with local cleanup, no operator RPC', as
     assert.equal(f.proof, link === otp ? 0 : 1);
     assert.equal((await updatePasswordWithSession('fixture-value', recovery)).success, true);
     assert.deepEqual(f.saved, ['customer-B']);
-    assert.deepEqual(f.synced, ['customer-B']);
+    assert.deepEqual(f.synced, []);
     assert.equal(f.rpc, 0);
     await releaseTemporary(recovery.client);
     assert.deepEqual(f.logout, [{ scope: 'local' }]);
@@ -157,11 +159,13 @@ test('operator access is required at both open and save, and respects session ex
   }
 });
 
-test('profile sync failures show partial success without a second Auth mutation', async () => {
+test('customer recovery uses the Auth provider only; no credential copy to profiles', async () => {
   const f = fixture();
-  f.syncError = true;
+  let profileCalls = 0;
+  f.client.from = () => { profileCalls++; throw Error('unexpected profile access'); };
   const recovery = await openCustomerRecovery(otp, () => f.client);
-  assert.deepEqual(await updatePasswordWithSession('fixture-value', recovery), { success: true, syncWarning: true });
+  assert.deepEqual(await updatePasswordWithSession('fixture-value', recovery), { success: true });
+  assert.equal(profileCalls, 0);
   assert.equal(f.saved.length, 1);
 });
 
