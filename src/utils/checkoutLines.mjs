@@ -1,5 +1,23 @@
 import { getItemUnitPrice } from './orderPricing.mjs';
 
+// Match the freight parser: only an all-zero fractional part denotes whole units.
+// Validate text before Number() so precision loss cannot hide a fraction.
+function wholeQuantity(value) {
+  if (typeof value !== 'number' &&
+      !(typeof value === 'string' && /^\d+(?:\.0+)?$/.test(value.trim()))) return null;
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count >= 1 && count <= 100000 ? count : null;
+}
+
+// Never concatenate saved strings or make an invalid row valid by rounding it.
+export function addCartQuantities(current, incoming) {
+  const left = wholeQuantity(current);
+  const right = wholeQuantity(incoming);
+  if (left === null) return current;
+  if (right === null) return incoming;
+  return left + right;
+}
+
 // Cart/direct/reorder only. A signed quote is priced by its separate server flow.
 // These are user-facing input checks, never an authoritative price or payment decision.
 export function checkedCheckoutLines(items) {
@@ -7,10 +25,8 @@ export function checkedCheckoutLines(items) {
   const result = [];
   let sum = 0;
   for (const row of items) {
-    const q = row?.quantity;
-    if (typeof q !== 'number' && !(typeof q === 'string' && /^\d+$/.test(q.trim()))) return null;
-    const quantity = Number(q);
-    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) return null;
+    const quantity = wholeQuantity(row?.quantity);
+    if (quantity === null) return null;
     const price = getItemUnitPrice(row, quantity);
     if (!Number.isSafeInteger(price) || price <= 0 || price > 1000000000) return null;
     sum += price * quantity;
